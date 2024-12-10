@@ -2,11 +2,11 @@ start <- Sys.time()
 
 pkgload::load_all()
 
-message("This program plots working concentration determination.")
+message("This program plots matrices before and after vocabulary curation.")
 message("Authors: \n", "AR")
 message("Contributors: \n", "...")
 
-plot_concentration()
+plot_matrices()
 
 end <- Sys.time()
 

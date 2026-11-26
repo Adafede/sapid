@@ -576,6 +576,30 @@ expect_error(
   fit_afc_psychometric(c(0, -1), c(0, 0), c(5, 5), m = 3L),
   "At least one valid positive concentration"
 )
+# A threshold is not identifiable from a single concentration.
+expect_error(
+  fit_afc_psychometric(c(1, 1), c(5, 6), c(10, 10)),
+  "two distinct concentrations"
+)
+# All-correct or all-wrong series place the threshold outside the tested
+# range; the estimate is an extrapolation and must be flagged.
+expect_warning(
+  fit_afc_psychometric(c(1, 2), c(10, 10), c(10, 10)),
+  "outside the tested concentration range"
+)
+expect_warning(
+  fit_afc_psychometric(c(0.1, 1, 10), c(0, 0, 0), c(10, 10, 10)),
+  "outside the tested concentration range"
+)
+# Band is the delta-method 95 % interval: ymin <= y <= ymax.
+fit_band <- fit_afc_psychometric(
+  conc = c(0.16, 0.40, 1.00, 2.50, 6.25),
+  k = c(4, 5, 9, 10, 10),
+  n = c(11, 11, 11, 10, 10)
+)
+expect_true(all(fit_band$curve$ymin <= fit_band$curve$y))
+expect_true(all(fit_band$curve$y <= fit_band$curve$ymax))
+expect_false("c_p50" %in% names(fit_band))
 
 expect_error(sigmoid(0, 10, 0, 1, smooth = 0), "positive number")
 expect_error(sigmoid(0, 10, 0, 1, n = 1), ">= 2")

@@ -19,7 +19,7 @@ badge](https://adafede.r-universe.dev/sapid/badges/version?&color=blue&style=cla
 A Strategy to Analyze Plant Extracts Taste in Depth (SAPID).
 
 `sapid` integrates sensory panel data (free profiling, projective
-napping, Chasselas model-wine modulation, and 3-AFC recognition
+napping, Chasselas model-wine modulation, and 3-AFC detection
 threshold testing) with untargeted LC-MS feature tables, Charged Aerosol
 Detection (CAD) semi-quantification, taxonomically informed metabolite
 annotations (TIMA), and 1D proton NMR spectral clustering. It

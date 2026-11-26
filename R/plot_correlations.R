@@ -38,7 +38,9 @@
 #' @param imputation_factor Zero or missing taste ratings are replaced by
 #'   `imputation_factor` times the smallest positive rating before summing
 #'   over jurors (default `0.5`). Ion areas are not imputed.
-#' @param max_pval Maximum BH-adjusted p-value threshold (default `0.05`).
+#' @param max_pval Maximum `p_adjusted` (default `0.05`). Its meaning depends
+#'   on `fdr_scope` in [correlate_ion_taste_intensities()]; with the default
+#'   per-window scope it is a screening threshold, not a family-wide FDR.
 #' @param min_area_ion Minimum feature peak area threshold (default `1L`).
 #' @param min_confidence Minimum TIMA final annotation score (default `0.45`).
 #' @param min_consistency Minimum chemical class consistency score

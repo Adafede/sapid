@@ -131,7 +131,7 @@ binary, with reason. Findings refer to section 2 (F, T), 5 (O) and 7 (S).
 | `NEWS.md` | y | 2 | F15,F09  |
 | `R/cluster_nmr.R` | y | 3 | F04,F09,S07  |
 | `R/colors.R` | y | 2 | S08,O10  |
-| `R/correlate_ion_taste_intensities.R` | y | 4 | F06,O01,O02,O05  |
+| `R/correlate_ion_taste_intensities.R` | y | 6 | F06,F18,F19,O01,O02,O05 |
 | `R/data.R` | y | 6 | F10,F11,F12,F13,F14,O06  |
 | `R/geom_sigmoid.R` | y | 1 | S03  |
 | `R/get_session_info.R` | y | 1 | F02  |
@@ -271,10 +271,15 @@ binary, with reason. Findings refer to section 2 (F, T), 5 (O) and 7 (S).
 | F12 | MINOR | semantic | `R/data.R` `napping_coordinates` | `fraction` documented as `"fraction_17"`, stored as `"17"` | Data | Doc corrected | `b3544c0` |
 | F13 | MINOR | semantic | `R/data.R` `profiles` | `session_<k>` is the fraction cluster, not chronological session | `get_session_info()`; per-session fraction ranges | Documented | `b3544c0` |
 | F14 | MINOR | semantic | `R/data.R` `fractions` | Final samples given as `V_xx`; fractions are `M_01`..`M_82` | Data | Doc corrected | `b3544c0` |
-| F15 | MINOR | semantic | `NEWS.md` | EC50 stated as 0.525 mg/L; code gives 0.566 mg/L | `fit_afc_psychometric()` on `concentration_afc` | Corrected | `b3544c0` |
+| F15 | MINOR | semantic | `NEWS.md` | EC50 stated as 0.525 mg/L; code gives 0.566 mg/L | rows with per-window BH p < 0.05 (local data) | 45048 (`"auto"`) | 42001 (`"kendall"`) | F18 |
+| rows with per-window BH p < 0.05 and Greiner r > 0.95 | 14341, 2941 ions | 13962, 3223 ions; UMAMI and WOODY no longer reach the figure | F18 |
+| same, `fdr_scope = "taste"` or `"global"` | 0 | 0 | F19 (no change; documented) |
+| `fit_afc_psychometric()` on `concentration_afc` | Corrected | `b3544c0` |
 | F16 | MINOR | semantic | `R/load_consistent_profiles.R` | RMS doc omitted that only positive ratings enter and did not define `s_global` | Code | Doc corrected | `b3544c0` |
 | F17 | MINOR | semantic | `R/plot_descriptors_network.R` | Claimed Fruchterman-Reingold layout; ggraph uses stress ("Using \"stress\" as default layout" in test log) | Test log | Doc corrected | `b3544c0` |
 | T01 | MINOR | test | `inst/tinytest/test_globals_and_colors.R` | Pratt test checked against one hand value only | — | Oracle: conditional moments sum(r)/2, sum(r^2)/4 on 50 seeded samples; all agree to 1e-12. Pearson, exact and tied Kendall already compared with `cor.test()` | `5f9bfa4` |
+| F18 | MAJOR | math | `R/correlate_ion_taste_intensities.R` | Shapiro-Wilk pretest on the same data chose Pearson or Kendall per pair (two-stage testing; nominal type I error not kept). Was O02 | Pretest design | `correlation_method`, default `"kendall"`; `"auto"` keeps the old rule; test against `cor.test()` | `8d13cea` and next commit |
+| F19 | MAJOR | semantic | same, `R/plot_correlations.R` | `p_adjusted` with default `fdr_scope = "window"` read as an FDR, but corrects only within one window. Was O01 | Local data: 0 rows with adjusted p < 0.05 under `"taste"` or `"global"`, 42001 under `"window"` (Kendall); smallest exact two-sided Kendall p is 2/120 (n = 5) to 2/9! (n = 9) | Kept default (maintainer decision); docs state it is a screening score | next commit |
 | E01 | MINOR | test/env | `inst/tinytest/test_core_functions.R` | Suite aborts under `LANG=C` (unmarked UTF-8 literal) | Baseline run | Not fixed; see section 6 | — |
 
 ## 3. Behavior changes
@@ -305,8 +310,8 @@ No exported function signature changed.
 
 | ID | Location | Question | Interpretations | Recommendation |
 | --- | --- | --- | --- | --- |
-| O01 | `correlate_ion_taste_intensities()` | Default `fdr_scope = "window"` corrects only within one window, while all tastes x widths x windows are tested | (a) exploratory screen, per-window correction intended; (b) family = all tests | Default `"global"` or `"taste"`; report the family in the paper |
-| O02 | same | Shapiro-Wilk pretest selects Pearson or Kendall per pair; two-stage testing does not control the nominal error | (a) keep; (b) always rank-based | Use Kendall (or Spearman) throughout |
+| O01 | `correlate_ion_taste_intensities()` | Resolved as F19: default scope kept, documented as a screen. Any significance claim in the article should name the per-window family | — | — |
+| O02 | same | Resolved as F18 | — | — |
 | O03 | `plot_correlations()` | Ranking score applies Fisher z to Kendall / Greiner values; constants 3, 0.1, 0.9999 | heuristic vs. test statistic | Keep as heuristic (now documented) or use Kendall SE |
 | O04 | `plot_correlations()` vs `correlate_ion_taste_intensities()` | `greiner_kendall` defaults differ (TRUE vs FALSE) | intended | Align defaults |
 | O05 | `prepare_taste_intensities_df()` | `complete_grid` fills a missing fraction x taste cell with one rating-level baseline, while observed cells are sums over jurors with per-juror imputation | scale mismatch vs. intended floor | Impute at juror level or fill with n_jurors x baseline |

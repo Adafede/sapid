@@ -606,6 +606,11 @@ prepare_ion_intensities_df <- function(
     gsub("[^0-9]+", "", area_cols)
   )
   frac_nums <- suppressWarnings(as.integer(frac_chr))
+  # MZmine does not write area columns in fraction order; `min_width` runs
+  # must be counted over adjacent fractions.
+  frac_ord <- order(frac_nums)
+  area_cols <- area_cols[frac_ord]
+  frac_nums <- frac_nums[frac_ord]
 
   n_ions <- nrow(sub_ions)
   n_fracs <- length(area_cols)

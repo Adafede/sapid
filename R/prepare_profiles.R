@@ -69,8 +69,8 @@ prepare_profiles <- function(
     x = expanded$name_21
   )
 
-  ## problem due to FIZZ export
-  ## replace by the median of correct values or divide by 10
+  # FIZZ exports some 0-10 ratings multiplied by 10; values still > 10 after
+  # dividing by 10 take the median of valid ratings of that product and term.
   pn_key <- paste(expanded$ProductName, expanded$name, sep = "\r")
   med_fallback <- stats::ave(
     expanded$value,

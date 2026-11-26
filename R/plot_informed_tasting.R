@@ -35,7 +35,6 @@ plot_informed_tasting <- function(
   min_panelists = 2,
   normalize_panelists = TRUE
 ) {
-  # Extract fraction masses
   raw_fractions <- load_dataset_or_file(file_fractions_mass, "fractions")
   fraction_masses <- data.frame(
     fraction = gsub(
@@ -44,11 +43,10 @@ plot_informed_tasting <- function(
       as.character(raw_fractions$label),
       fixed = TRUE
     ),
-    mass = as.numeric(raw_fractions[[3L]]),
+    mass = as.numeric(raw_fractions$mass),
     stringsAsFactors = FALSE
   )
 
-  # Extract raw taste descriptors
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
   conc_sub <- raw_conc[
     as.numeric(raw_conc$concentration) == 3.10,
@@ -82,7 +80,6 @@ plot_informed_tasting <- function(
     prof_filtered$value <- prof_filtered$value / pmax(1, sess_n_jury)
   }
 
-  # Weigh descriptors with fraction mass
   prof_joined <- merge(
     prof_filtered,
     fraction_masses,
@@ -97,7 +94,6 @@ plot_informed_tasting <- function(
   )
   names(taste_informed)[names(taste_informed) == "weighted"] <- "value"
 
-  # Scale to relative overall contributions
   taste_informed$value <- taste_informed$value / sum(taste_informed$value)
   taste_informed <- taste_informed[
     order(taste_informed$value, decreasing = TRUE),

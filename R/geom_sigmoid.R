@@ -1,8 +1,5 @@
-# Taken from https://raw.githubusercontent.com/davidsjoberg/ggbump/refs/heads/master/R/geom_sigmoid.R
-# as it was removed from CRAN
-# adapted to use base R
-
-# ** StatSigmoid ------------------------------------------------------------------
+# Adapted from ggbump (D. Sjoberg, MIT license), R/geom_sigmoid.R:
+# https://github.com/davidsjoberg/ggbump
 
 StatSigmoid <- ggplot2::ggproto(
   "StatSigmoid",
@@ -27,8 +24,6 @@ StatSigmoid <- ggplot2::ggproto(
   },
   required_aes = c("x", "y", "xend", "yend")
 )
-
-# ** geom_sigmoid -----------------------------------------------------------------
 
 #' Smooth sigmoid curve layer for ggplot2
 #'

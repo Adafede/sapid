@@ -15,7 +15,7 @@ correlate_ion_taste_intensities(
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   greiner_kendall = FALSE,
-  correlation_method = c("auto", "kendall"),
+  correlation_method = c("kendall", "auto"),
   fdr_scope = c("window", "taste", "global")
 )
 }
@@ -52,14 +52,20 @@ Pearson-equivalent scale via \eqn{r = \sin(\frac{\pi}{2}\tau)} and mark
 those rows with \code{method = "kendall_greiner"} so downstream functions do not
 apply the transformation twice (default \code{FALSE}).}
 
-\item{correlation_method}{\code{"auto"} (default) uses Pearson when both the ion
-and the taste vector of a window pass a Shapiro-Wilk test
-(\eqn{p > 0.05}) and Kendall's \eqn{\tau_b} otherwise; \code{"kendall"} uses
-Kendall's \eqn{\tau_b} for every pair. Choosing the test from a normality
-pretest on the same data does not keep the nominal type I error rate.}
+\item{correlation_method}{\code{"kendall"} (default) uses Kendall's
+\eqn{\tau_b} for every pair. \code{"auto"} uses Pearson when both the ion and
+the taste vector of a window pass a Shapiro-Wilk test (\eqn{p > 0.05})
+and Kendall otherwise; choosing the test from a normality pretest on the
+same data does not keep the nominal type I error rate.}
 
-\item{fdr_scope}{Scope of Benjamini-Hochberg FDR adjustment: \code{"window"}
-(default), \code{"taste"}, or \code{"global"}.}
+\item{fdr_scope}{Family over which Benjamini-Hochberg adjustment is applied:
+\code{"window"} (default; the ions of one taste in one fraction window),
+\code{"taste"} (all windows and widths of one taste) or \code{"global"} (all tests).
+With the default, \code{p_adjusted} does not control the false discovery rate
+across windows, widths or tastes; treat it as a screening score. With 5
+to 9 fractions per window the smallest attainable exact Kendall p-value is
+2/120 to 2/9!, which on the study data leaves no test below 0.05 under
+\code{"taste"} or \code{"global"}.}
 }
 \value{
 Path to the written \code{output} TSV file.

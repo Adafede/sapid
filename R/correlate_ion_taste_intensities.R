@@ -30,13 +30,19 @@
 #'   Pearson-equivalent scale via \eqn{r = \sin(\frac{\pi}{2}\tau)} and mark
 #'   those rows with `method = "kendall_greiner"` so downstream functions do not
 #'   apply the transformation twice (default `FALSE`).
-#' @param correlation_method `"auto"` (default) uses Pearson when both the ion
-#'   and the taste vector of a window pass a Shapiro-Wilk test
-#'   (\eqn{p > 0.05}) and Kendall's \eqn{\tau_b} otherwise; `"kendall"` uses
-#'   Kendall's \eqn{\tau_b} for every pair. Choosing the test from a normality
-#'   pretest on the same data does not keep the nominal type I error rate.
-#' @param fdr_scope Scope of Benjamini-Hochberg FDR adjustment: `"window"`
-#'   (default), `"taste"`, or `"global"`.
+#' @param correlation_method `"kendall"` (default) uses Kendall's
+#'   \eqn{\tau_b} for every pair. `"auto"` uses Pearson when both the ion and
+#'   the taste vector of a window pass a Shapiro-Wilk test (\eqn{p > 0.05})
+#'   and Kendall otherwise; choosing the test from a normality pretest on the
+#'   same data does not keep the nominal type I error rate.
+#' @param fdr_scope Family over which Benjamini-Hochberg adjustment is applied:
+#'   `"window"` (default; the ions of one taste in one fraction window),
+#'   `"taste"` (all windows and widths of one taste) or `"global"` (all tests).
+#'   With the default, `p_adjusted` does not control the false discovery rate
+#'   across windows, widths or tastes; treat it as a screening score. With 5
+#'   to 9 fractions per window the smallest attainable exact Kendall p-value is
+#'   2/120 to 2/9!, which on the study data leaves no test below 0.05 under
+#'   `"taste"` or `"global"`.
 #'
 #' @return Path to the written `output` TSV file.
 #' @export
@@ -55,7 +61,7 @@ correlate_ion_taste_intensities <- function(
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   greiner_kendall = FALSE,
-  correlation_method = c("auto", "kendall"),
+  correlation_method = c("kendall", "auto"),
   fdr_scope = c("window", "taste", "global")
 ) {
   correlation_method <- match.arg(correlation_method)

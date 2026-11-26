@@ -49,7 +49,9 @@ plot_correlations(
 \code{imputation_factor} times the smallest positive rating before summing
 over jurors (default \code{0.5}). Ion areas are not imputed.}
 
-\item{max_pval}{Maximum BH-adjusted p-value threshold (default \code{0.05}).}
+\item{max_pval}{Maximum \code{p_adjusted} (default \code{0.05}). Its meaning depends
+on \code{fdr_scope} in \code{\link[=correlate_ion_taste_intensities]{correlate_ion_taste_intensities()}}; with the default
+per-window scope it is a screening threshold, not a family-wide FDR.}
 
 \item{min_area_ion}{Minimum feature peak area threshold (default \code{1L}).}
 

@@ -258,7 +258,8 @@ withr::with_tempdir({
       output = out_w2,
       min_jury = 2L,
       min_area_ion = 1L,
-      widths = 2L
+      widths = 2L,
+      correlation_method = "auto"
     )
   )
   # Window 1:2 has n == 2; Window 2:3 has n == 1; Windows 3:4 & 4:5 have 0 valid fractions
@@ -352,7 +353,8 @@ withr::with_tempdir({
       output = out_large,
       min_jury = 2L,
       min_area_ion = 1L,
-      widths = n_large
+      widths = n_large,
+      correlation_method = "auto"
     )
   )
   expect_true(any(grepl(

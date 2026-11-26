@@ -1,5 +1,11 @@
 # sapid
 
+- `correlate_ion_taste_intensities()`: new `correlation_method`, default
+  `"kendall"` (Kendall's tau_b for every pair). The previous behavior, a
+  Shapiro-Wilk pretest choosing Pearson or Kendall, is `"auto"`. On the study
+  data, rows with per-window adjusted p < 0.05 go from 45048 to 42001.
+- `fdr_scope = "window"` (default) is documented as a per-window screen: on
+  the study data no test passes 0.05 under `"taste"` or `"global"`.
 - `correlate_ion_taste_intensities()` and `plot_correlations()`: the
   `min_width` detection filter counted runs over MZmine column order instead of
   adjacent fractions. Results change; on the study data the number of retained

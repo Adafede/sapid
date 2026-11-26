@@ -277,4 +277,31 @@ withr::with_tempdir({
   expect_identical(names(grp_df), c("group", "rowname"))
   expect_identical(nrow(grp_df), 3L)
   expect_identical(sort(grp_df$rowname), 17:19)
+
+  # Cluster membership must not depend on the order of experiments_fractions.
+  out_grp_rev <- file.path(getwd(), "nmr_groups_rev.tsv")
+  cluster_nmr(
+    nmr_dir = nmr_dir,
+    output_figure = file.path(getwd(), "nmr_fig_rev.pdf"),
+    output_groups = out_grp_rev,
+    experiment_raw = "proton_00",
+    experiment_ref = "proton_98",
+    experiments_fractions = c("proton_19", "proton_18", "proton_17"),
+    experiments_to_fix = "proton_19",
+    k = 2,
+    ppm_min = 1.0,
+    ppm_max = 2.4,
+    area_min = 0,
+    range_exclude_area = c(1.5, 1.6),
+    range_without_peaks = c(2.2, 2.4)
+  )
+  grp_rev <- utils::read.delim(out_grp_rev, stringsAsFactors = FALSE)
+  partition <- function(g) {
+    sort(vapply(
+      split(g$rowname, g$group),
+      function(r) paste(sort(r), collapse = ","),
+      character(1L)
+    ))
+  }
+  expect_identical(unname(partition(grp_rev)), unname(partition(grp_df)))
 })

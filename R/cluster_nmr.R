@@ -227,8 +227,14 @@ cluster_nmr <- function(
     AlpsNMR::get_integration_with_metadata(peak_table_integration),
     stringsAsFactors = FALSE
   )
-  frac_short <- gsub("proton_", "", experiments_fractions, fixed = TRUE)
-  rownames(meta_df) <- experiments_fractions
+  # Label rows from the dataset itself: AlpsNMR keeps the on-disk sample
+  # order, not the order of `experiments_fractions`.
+  frac_short <- gsub(
+    "proton_",
+    "",
+    as.character(meta_df$NMRExperiment),
+    fixed = TRUE
+  )
 
   is_num <- vapply(meta_df, is.numeric, logical(1L))
   num_mat <- as.matrix(meta_df[, is_num, drop = FALSE])
@@ -279,13 +285,22 @@ cluster_nmr <- function(
   summed_mat <- rowsum(t(data_mat), axis_ppm, reorder = TRUE, na.rm = TRUE)
   ppm_vals <- as.numeric(rownames(summed_mat))
   n_ppm <- length(ppm_vals)
-  n_fr <- length(frac_short)
+  spectra_short <- gsub(
+    "proton_",
+    "",
+    AlpsNMR::nmr_meta_get_column(dataset_fractions, "NMRExperiment"),
+    fixed = TRUE
+  )
+  n_fr <- length(spectra_short)
 
   table_xy_ready <- data.frame(
-    rowname = rep(frac_short, each = n_ppm),
+    rowname = rep(spectra_short, each = n_ppm),
     name = rep(ppm_vals, times = n_fr),
     value = as.numeric(summed_mat),
-    group = rep(groups$group, each = n_ppm),
+    group = rep(
+      groups$group[match(spectra_short, groups$rowname)],
+      each = n_ppm
+    ),
     stringsAsFactors = FALSE
   )
   table_xy_ready$rowname <- fct_rev_base(table_xy_ready$rowname)

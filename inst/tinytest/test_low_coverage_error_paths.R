@@ -91,7 +91,7 @@ withr::with_tempdir({
       min_jury = 1L,
       min_area_ion = 1L
     ),
-    "fractions.x"
+    "No confident iridoid annotations"
   )
   expect_true(file.exists(file.path(getwd(), "c1.pdf")))
 })

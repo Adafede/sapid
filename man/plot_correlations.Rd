@@ -90,6 +90,21 @@ publication figures: (1) top positive ion-taste linear regressions per taste,
 (2) bitter iridoid regressions colored by correlation strength, and (3)
 stacked sensory and ion intensity profiles across fractions.
 }
+\details{
+Within each taste, the plotted ion is the one maximizing
+\deqn{s = \operatorname{sign}(r)\tanh\left(\frac{z}{3}\right) S,\quad
+  z = \operatorname{atanh}(|r|)\sqrt{\max(1, n - 3)},}
+where \eqn{r} is the window correlation (after the optional Greiner
+transform), \eqn{n} the window width, and \eqn{S} the TIMA \code{score_final}
+(multiplied by \code{0.1} when below \code{min_confidence}). \eqn{z} is the Fisher
+statistic for a Pearson coefficient; for Kendall rows it is used as a
+monotone ranking heuristic, not as a test statistic. Ties are broken by the
+smallest \code{p_adjusted}, then the widest window.
+
+In the third figure, ion areas of \code{BITTER} and \code{PUNGENT} features are
+divided by 300 and 100 respectively so they share an axis with the other
+tastes; the axis label states the factors.
+}
 \examples{
 \dontrun{
 plot_correlations()

@@ -43,23 +43,26 @@ NULL
 #' table(chasselas$taste)
 "chasselas"
 
-#' Concentration AFC (Ascending Forced Choice) Test Results
+#' 3-AFC Threshold Test and Intensity Ratings of the Raw Extract
 #'
-#' Results from an Ascending Forced Choice (AFC) sensory test
-#' with concentration-dependent taste evaluation.
-#' Includes AFC accuracy metrics (number correct out of total trials).
+#' 3-alternative forced choice (3-AFC) detection test over an ascending
+#' concentration series of the raw extract, with juror intensity ratings and
+#' free descriptors at each concentration. AFC counts are panel totals per
+#' concentration and are repeated on every juror row of that concentration.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_2269 Statistics and probability
 #' @concept EDAM:data_2048 Report
 #' @format A data frame with 76 rows and 6 columns:
 #' \describe{
-#'   \item{concentration}{Concentration level of the tested compound}
+#'   \item{concentration}{Raw extract concentration in mg/L}
 #'   \item{jury}{Juror identifier (e.g., `"jury_01"`)}
-#'   \item{taste}{Taste attribute tested (e.g., `"amer"`, `"acide"`)}
-#'   \item{value}{Numerical rating or intensity value}
-#'   \item{afc_correct}{Number of correct responses in the AFC trial}
-#'   \item{afc_total}{Total number of trials in the AFC session}
+#'   \item{taste}{Free descriptor given by the juror, in French
+#'     (e.g., `"amer"`, `"acide"`)}
+#'   \item{value}{Intensity rating on the 0--10 scale}
+#'   \item{afc_correct}{Panel count of correct 3-AFC responses at this
+#'     concentration}
+#'   \item{afc_total}{Panel count of 3-AFC responses at this concentration}
 #' }
 #'
 #' @source \doi{10.1016/j.crfs.2025.101043};
@@ -88,10 +91,14 @@ NULL
 #'   \item{jury}{Juror identifier (e.g., `"jury_03"`)}
 #'   \item{taste_original}{Original taste descriptor as entered by panelist}
 #'   \item{taste_harmonized}{Standardized/harmonized taste descriptor}
-#'   \item{value}{Numerical rating or intensity score}
+#'   \item{value}{Intensity rating on the 0--10 scale}
 #' }
 #'
 #' @details
+#' `session_<k>` labels the tasting session of fraction cluster `k`
+#' (`session_01` = fractions 17--21, ..., `session_07` = fractions 64--71),
+#' not the chronological order; see [get_session_info()].
+#'
 #' Missing or empty harmonized values indicate descriptors that could not
 #' be consistently mapped across panelists or were deemed non-informative
 #' (e.g., `"RIEN"` meaning `"nothing"`).
@@ -117,8 +124,9 @@ NULL
 #' @concept EDAM:data_2048 Report
 #' @format A data frame with 64 rows and multiple columns:
 #' \describe{
-#'   \item{fraction}{Fraction identifier (e.g., `"fraction_17"`)}
-#'   \item{session}{Session identifier (e.g., `"session_01"`)}
+#'   \item{fraction}{Fraction number as character (e.g., `"17"`)}
+#'   \item{session}{Session identifier (e.g., `"session_01"`); see
+#'     [profiles]}
 #'   \item{J01X, J01Y, J02X, J02Y, J03X, J03Y, J04X, J04Y, J05X, J05Y, J06X,
 #'     J06Y, J07X, J07Y, J08X, J08Y, J09X, J09Y, J10X, J10Y, J11X, J11Y, J12X,
 #'     J12Y, J13X, J13Y, J14X, J14Y}{Napping coordinates for each juror;
@@ -192,8 +200,8 @@ NULL
 #' @details
 #' The hierarchy starts with raw plant material and initial solvents
 #' (EtOH, water) and traces through extraction, decanting, drying, and
-#' sub-fractionation steps leading to final analytic samples
-#' (`V_01`, `V_02`, etc.).
+#' sub-fractionation steps (`V_01` to `V_04`) leading to the fractions
+#' `M_01` to `M_82`.
 #'
 #' @source \doi{10.1016/j.crfs.2025.101043};
 #'   Zenodo \url{https://zenodo.org/records/14616396}
@@ -204,24 +212,22 @@ NULL
 #' subset(fractions, !is.na(parent))
 "fractions"
 
-#' Sample Grouping and Cluster Assignments
+#' NMR Cluster Assignments of Fractions
 #'
-#' Cluster or group assignments for sample fractions, including
-#' group identifiers (typically color codes used in visualizations)
-#' and corresponding sample row identifiers.
+#' Cluster of each fraction from [cluster_nmr()] (Ward linkage on
+#' square-root-transformed 1H NMR peak areas, `k = 7`). The cluster is
+#' encoded by its plot color.
 #'
 #' @concept EDAM:operation_3432 Clustering
 #' @concept EDAM:data_2048 Report
 #' @format A data frame with 54 rows and 2 columns:
 #' \describe{
-#'   \item{group}{Group identifier, often a color code (e.g., `"#e31a1c"`)}
-#'   \item{rowname}{Sample or fraction row identifier (e.g., `"17"`)}
+#'   \item{group}{Cluster color (e.g., `"#e31a1c"`)}
+#'   \item{rowname}{Fraction number (e.g., `17`)}
 #' }
 #'
 #' @details
-#' Used for coloring plots and visualizations based on clustering
-#' or hierarchical analysis results. Typically derived from dendrogram
-#' or other unsupervised classification of sample sensory profiles.
+#' Used by [plot_chromatograms()] to color fractions.
 #'
 #' @source \doi{10.1016/j.crfs.2025.101043};
 #'   Zenodo \url{https://zenodo.org/records/14616396}

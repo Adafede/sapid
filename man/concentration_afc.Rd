@@ -3,16 +3,18 @@
 \docType{data}
 \name{concentration_afc}
 \alias{concentration_afc}
-\title{Concentration AFC (Ascending Forced Choice) Test Results}
+\title{3-AFC Threshold Test and Intensity Ratings of the Raw Extract}
 \format{
 A data frame with 76 rows and 6 columns:
 \describe{
-\item{concentration}{Concentration level of the tested compound}
+\item{concentration}{Raw extract concentration in mg/L}
 \item{jury}{Juror identifier (e.g., \code{"jury_01"})}
-\item{taste}{Taste attribute tested (e.g., \code{"amer"}, \code{"acide"})}
-\item{value}{Numerical rating or intensity value}
-\item{afc_correct}{Number of correct responses in the AFC trial}
-\item{afc_total}{Total number of trials in the AFC session}
+\item{taste}{Free descriptor given by the juror, in French
+(e.g., \code{"amer"}, \code{"acide"})}
+\item{value}{Intensity rating on the 0--10 scale}
+\item{afc_correct}{Panel count of correct 3-AFC responses at this
+concentration}
+\item{afc_total}{Panel count of 3-AFC responses at this concentration}
 }
 }
 \source{
@@ -23,9 +25,10 @@ Zenodo \url{https://zenodo.org/records/14616396}
 concentration_afc
 }
 \description{
-Results from an Ascending Forced Choice (AFC) sensory test
-with concentration-dependent taste evaluation.
-Includes AFC accuracy metrics (number correct out of total trials).
+3-alternative forced choice (3-AFC) detection test over an ascending
+concentration series of the raw extract, with juror intensity ratings and
+free descriptors at each concentration. AFC counts are panel totals per
+concentration and are repeated on every juror row of that concentration.
 }
 \examples{
 data(concentration_afc)

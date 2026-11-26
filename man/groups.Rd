@@ -3,12 +3,12 @@
 \docType{data}
 \name{groups}
 \alias{groups}
-\title{Sample Grouping and Cluster Assignments}
+\title{NMR Cluster Assignments of Fractions}
 \format{
 A data frame with 54 rows and 2 columns:
 \describe{
-\item{group}{Group identifier, often a color code (e.g., \code{"#e31a1c"})}
-\item{rowname}{Sample or fraction row identifier (e.g., \code{"17"})}
+\item{group}{Cluster color (e.g., \code{"#e31a1c"})}
+\item{rowname}{Fraction number (e.g., \code{17})}
 }
 }
 \source{
@@ -19,14 +19,12 @@ Zenodo \url{https://zenodo.org/records/14616396}
 groups
 }
 \description{
-Cluster or group assignments for sample fractions, including
-group identifiers (typically color codes used in visualizations)
-and corresponding sample row identifiers.
+Cluster of each fraction from \code{\link[=cluster_nmr]{cluster_nmr()}} (Ward linkage on
+square-root-transformed 1H NMR peak areas, \code{k = 7}). The cluster is
+encoded by its plot color.
 }
 \details{
-Used for coloring plots and visualizations based on clustering
-or hierarchical analysis results. Typically derived from dendrogram
-or other unsupervised classification of sample sensory profiles.
+Used by \code{\link[=plot_chromatograms]{plot_chromatograms()}} to color fractions.
 }
 \examples{
 data(groups)

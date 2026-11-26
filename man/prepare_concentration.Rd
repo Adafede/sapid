@@ -2,7 +2,7 @@
 % Please edit documentation in R/prepare_concentration.R
 \name{prepare_concentration}
 \alias{prepare_concentration}
-\title{Prepare Ascending Forced Choice (AFC) concentration dataset}
+\title{Prepare 3-AFC concentration dataset}
 \usage{
 prepare_concentration(
   input_xlsx = paste0("~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory/",

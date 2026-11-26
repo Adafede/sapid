@@ -32,7 +32,9 @@ that are used by only one panelist (potentially idiosyncratic terms). When
 \code{normalize_panelists = TRUE}, each juror's ratings \eqn{y_{ij}} are scaled by
 \eqn{s_{\text{global}} / s_j}, where
 \eqn{s_j = \sqrt{\frac{1}{N_j}\sum_i y_{ij}^2}}
-is the juror's root-mean-square intensity.
+is the root-mean-square of the juror's \eqn{N_j} positive ratings and
+\eqn{s_{\text{global}}} the same quantity over all positive ratings.
+Zero ratings stay zero.
 }
 \examples{
 data(profiles)

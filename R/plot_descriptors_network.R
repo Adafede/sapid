@@ -8,7 +8,7 @@
 #' Duplicate parallel edges (when multiple panelists assign the same descriptor
 #' to the same fraction, or when multiple original terms map to the same
 #' harmonized taste) are collapsed into a single weighted directed graph
-#' (`weight` attribute) prior to Fruchterman--Reingold layout computation, while
+#' (`weight` attribute) prior to layout computation (`ggraph` default stress majorization), while
 #' preserving total vertex in-strength (`size`) for node scaling.
 #'
 #' @concept EDAM:topic_0092 Data visualisation

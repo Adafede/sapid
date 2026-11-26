@@ -8,7 +8,7 @@
 \description{
 \if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
 
-Provides the infrastructure to implement a Strategy to Analyze Plant Extracts Taste In Depth (SAPID) by combining sensory panel profiling, projective napping, and Ascending Forced Choice (AFC) threshold testing with untargeted LC-MS feature tables, Charged Aerosol Detection (CAD) semi-quantification, taxonomically informed metabolite annotations (TIMA), and 1D proton NMR spectral clustering.
+Provides the infrastructure to implement a Strategy to Analyze Plant Extracts Taste In Depth (SAPID) by combining sensory panel profiling, projective napping, and 3-alternative forced choice (3-AFC) threshold testing over an ascending concentration series with untargeted LC-MS feature tables, Charged Aerosol Detection (CAD) semi-quantification, taxonomically informed metabolite annotations (TIMA), and 1D proton NMR spectral clustering.
 }
 \seealso{
 Useful links:

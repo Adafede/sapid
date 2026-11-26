@@ -12,7 +12,7 @@ A data frame with 1,665 rows and 6 columns:
 \item{jury}{Juror identifier (e.g., \code{"jury_03"})}
 \item{taste_original}{Original taste descriptor as entered by panelist}
 \item{taste_harmonized}{Standardized/harmonized taste descriptor}
-\item{value}{Numerical rating or intensity score}
+\item{value}{Intensity rating on the 0--10 scale}
 }
 }
 \source{
@@ -29,6 +29,10 @@ by panelists) and harmonized (standardized) taste descriptor terms.
 This is the main table for sensory-MS correlation analyses.
 }
 \details{
+\verb{session_<k>} labels the tasting session of fraction cluster \code{k}
+(\code{session_01} = fractions 17--21, ..., \code{session_07} = fractions 64--71),
+not the chronological order; see \code{\link[=get_session_info]{get_session_info()}}.
+
 Missing or empty harmonized values indicate descriptors that could not
 be consistently mapped across panelists or were deemed non-informative
 (e.g., \code{"RIEN"} meaning \code{"nothing"}).

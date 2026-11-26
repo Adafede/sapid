@@ -27,7 +27,7 @@ least two panelists.
 Duplicate parallel edges (when multiple panelists assign the same descriptor
 to the same fraction, or when multiple original terms map to the same
 harmonized taste) are collapsed into a single weighted directed graph
-(\code{weight} attribute) prior to Fruchterman--Reingold layout computation, while
+(\code{weight} attribute) prior to layout computation (\code{ggraph} default stress majorization), while
 preserving total vertex in-strength (\code{size}) for node scaling.
 }
 \examples{

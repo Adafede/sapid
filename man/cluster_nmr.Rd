@@ -67,7 +67,7 @@ normalization and clustering.}
 \item{ylim}{Numeric length-2 y-axis limits for spectral traces.}
 
 \item{dist_method}{Distance metric on square-root-transformed peak areas:
-\code{"euclidean"} (default, Hellinger distance) or \code{"canberra"}.}
+\code{"euclidean"} (default) or \code{"canberra"}.}
 }
 \value{
 Named list with elements \code{figure} and \code{groups}.
@@ -76,8 +76,8 @@ Named list with elements \code{figure} and \code{groups}.
 Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude
 solvent/artifact regions before total-area normalization, merge overlapping
 detected peak positions within \code{peak_width_ppm / 2}, integrate peaks,
-cluster fractions using Hellinger (Euclidean on square-root areas) or
-Canberra distance with Ward's minimum-variance hierarchical linkage
+cluster fractions using Euclidean distance on square-root-transformed areas
+or Canberra distance with Ward's minimum-variance hierarchical linkage
 (\code{ward.D2}), and export a dendrogram-aligned spectral figure and cluster
 group table.
 }
@@ -92,11 +92,14 @@ distort total-area normalization across fractions.
 closer than \code{peak_width_ppm / 2} are merged via single-linkage grouping
 to their mean chemical shift before integration, preventing double
 counting of multiplet splittings.
-\item \strong{Zero-preserving Hellinger/Ward.D2 clustering}: Sub-threshold peak
-areas (\verb{<= area_min}) are set to \code{0} (not \code{NA}) prior to the Hellinger
-square-root transformation so that absent peaks contribute well-defined
-zero coordinates compatible with Euclidean/Hellinger and Ward.D2
-minimum-variance geometry.
+\item \strong{Zero-preserving square-root/Ward.D2 clustering}: Sub-threshold
+peak areas (\verb{<= area_min}) are set to \code{0} (not \code{NA}) before the
+square-root transformation, so absent peaks contribute zero coordinates
+compatible with Euclidean distance and Ward.D2. Spectra are area-normalized
+before integration, but the integrated peak areas are not re-closed to
+row sums of 1, so the distance approximates, and is not equal to, the
+Hellinger distance (Legendre and Gallagher, 2001,
+\doi{10.1007/s004420100716}).
 \item \strong{Dendrogram leaf-to-fraction alignment}: After sorting the
 dendrogram (\code{sort(dend)}), leaf colors (\code{lab.col}) are matched back to
 \code{frac_short} via \code{labels(dend)} so each fraction receives its true

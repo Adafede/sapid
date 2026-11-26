@@ -180,6 +180,13 @@ fit_afc_psychometric <- function(
   if (any(k < 0 | k > n)) {
     stop("'k' must satisfy 0 <= k <= n.", call. = FALSE)
   }
+  if (length(unique(conc)) < 2L) {
+    stop(
+      "At least two distinct concentrations are required to estimate a ",
+      "threshold.",
+      call. = FALSE
+    )
+  }
   gamma <- 1 / as.numeric(m)
   x <- log10(conc)
 
@@ -202,9 +209,20 @@ fit_afc_psychometric <- function(
   log_slope_hat <- opt$par[2L]
   slope_hat <- exp(log_slope_hat)
 
+  if (opt$convergence != 0L) {
+    warning("optim() did not converge: ", opt$message, call. = FALSE)
+  }
+  if (mu_hat < min(x) || mu_hat > max(x)) {
+    warning(
+      "Estimated threshold lies outside the tested concentration range; ",
+      "it is an extrapolation.",
+      call. = FALSE
+    )
+  }
+  # A singular Hessian gives no covariance; the band is then undefined (NA).
   cov_mat <- tryCatch(
     solve(opt$hessian),
-    error = function(e) diag(c(0.05, 0.05))
+    error = function(e) matrix(NA_real_, 2L, 2L)
   )
 
   x_grid <- seq(min(x), max(x), length.out = as.integer(n_grid))
@@ -221,17 +239,12 @@ fit_afc_psychometric <- function(
   )
   se_eta <- sqrt(var_eta)
 
+  z_975 <- stats::qnorm(0.975)
   y_hat <- gamma + (1 - gamma) * stats::plogis(eta)
-  y_lo <- gamma + (1 - gamma) * stats::plogis(eta - 1.96 * se_eta)
-  y_hi <- gamma + (1 - gamma) * stats::plogis(eta + 1.96 * se_eta)
+  y_lo <- gamma + (1 - gamma) * stats::plogis(eta - z_975 * se_eta)
+  y_hi <- gamma + (1 - gamma) * stats::plogis(eta + z_975 * se_eta)
 
   ec50 <- 10^mu_hat
-  p_target_50 <- (0.5 - gamma) / (1 - gamma)
-  c_p50 <- if (p_target_50 > 0 && p_target_50 < 1) {
-    10^(mu_hat + stats::qlogis(p_target_50) / slope_hat)
-  } else {
-    ec50
-  }
 
   list(
     curve = data.frame(
@@ -244,7 +257,6 @@ fit_afc_psychometric <- function(
     mu = mu_hat,
     slope = slope_hat,
     ec50 = ec50,
-    c_p50 = c_p50,
     gamma = gamma,
     p_threshold = (1 + gamma) / 2
   )

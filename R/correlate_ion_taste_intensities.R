@@ -2,8 +2,7 @@
 #'
 #' Compute rolling-window correlations between LC-MS feature peak areas and
 #' panel-consistent sensory taste ratings across contiguous chromatographic
-#' fractions, automatically selecting Pearson or Kendall correlation based on
-#' Shapiro-Wilk normality tests and applying Benjamini-Hochberg FDR adjustment.
+#' fractions, with Benjamini-Hochberg FDR adjustment.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_2269 Statistics and probability
@@ -31,6 +30,11 @@
 #'   Pearson-equivalent scale via \eqn{r = \sin(\frac{\pi}{2}\tau)} and mark
 #'   those rows with `method = "kendall_greiner"` so downstream functions do not
 #'   apply the transformation twice (default `FALSE`).
+#' @param correlation_method `"auto"` (default) uses Pearson when both the ion
+#'   and the taste vector of a window pass a Shapiro-Wilk test
+#'   (\eqn{p > 0.05}) and Kendall's \eqn{\tau_b} otherwise; `"kendall"` uses
+#'   Kendall's \eqn{\tau_b} for every pair. Choosing the test from a normality
+#'   pretest on the same data does not keep the nominal type I error rate.
 #' @param fdr_scope Scope of Benjamini-Hochberg FDR adjustment: `"window"`
 #'   (default), `"taste"`, or `"global"`.
 #'
@@ -51,8 +55,10 @@ correlate_ion_taste_intensities <- function(
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   greiner_kendall = FALSE,
+  correlation_method = c("auto", "kendall"),
   fdr_scope = c("window", "taste", "global")
 ) {
+  correlation_method <- match.arg(correlation_method)
   fdr_scope <- match.arg(fdr_scope)
   min_width <- min(widths)
 
@@ -230,7 +236,8 @@ correlate_ion_taste_intensities <- function(
       }
 
       y_const <- length(unique(taste_vec)) <= 1L
-      y_norm <- !y_const &&
+      y_norm <- correlation_method == "auto" &&
+        !y_const &&
         n >= 3L &&
         n <= 5000L &&
         stats::shapiro.test(taste_vec)$p.value > 0.05
@@ -251,12 +258,12 @@ correlate_ion_taste_intensities <- function(
           "All values in x or y are identical. ",
           "Defaulting to Kendall correlation."
         )
-      } else if (n < 3L) {
+      } else if (correlation_method == "auto" && n < 3L) {
         warning(
           "Sample size too small for Shapiro-Wilk test. ",
           "Defaulting to Kendall correlation."
         )
-      } else if (n > 5000L) {
+      } else if (correlation_method == "auto" && n > 5000L) {
         warning(
           "Sample size too large for Shapiro-Wilk test. ",
           "Defaulting to Kendall correlation."

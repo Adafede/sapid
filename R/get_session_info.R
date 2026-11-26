@@ -13,6 +13,14 @@
 #' get_session_info(1)
 get_session_info <- function(session) {
   key <- as.character(session)
+  if (length(key) != 1L || !key %in% as.character(1:8)) {
+    stop(
+      "Unknown session '",
+      paste(key, collapse = ", "),
+      "'; expected 1 to 8.",
+      call. = FALSE
+    )
+  }
   cluster <- switch(
     key,
     "1" = 6,

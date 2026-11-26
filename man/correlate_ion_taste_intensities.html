@@ -240,7 +240,7 @@ window.Quarto = {
 <h2 class="unnumbered anchored" data-anchor-id="correlate-lc-ms-ion-intensities-with-sensory-taste-intensities">Correlate LC-MS ion intensities with sensory taste intensities</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Compute rolling-window correlations between LC-MS feature peak areas and panel-consistent sensory taste ratings across contiguous chromatographic fractions, automatically selecting Pearson or Kendall correlation based on Shapiro-Wilk normality tests and applying Benjamini-Hochberg FDR adjustment.</p>
+<p>Compute rolling-window correlations between LC-MS feature peak areas and panel-consistent sensory taste ratings across contiguous chromatographic fractions, with Benjamini-Hochberg FDR adjustment.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -255,6 +255,7 @@ window.Quarto = {
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   greiner_kendall = FALSE,
+  correlation_method = c("kendall", "auto"),
   fdr_scope = c("window", "taste", "global")
 )
 </code></pre>
@@ -307,7 +308,7 @@ Minimum feature peak area threshold (default <code>1L</code>).
 <code id="imputation_factor">imputation_factor</code>
 </td>
 <td>
-Multiplicative factor applied to the minimum observed intensity when imputing missing values (default <code>0.5</code>).
+Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before summing over jurors (default <code>0.5</code>). Ion areas are not imputed.
 </td>
 </tr>
 <tr>
@@ -344,10 +345,18 @@ Logical; if <code>TRUE</code>, map Kendall’s <span class="math inline">\(\tau\
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="correlation_method">correlation_method</code>
+</td>
+<td>
+<code>“kendall”</code> (default) uses Kendall’s <span class="math inline">\(\tau_b\)</span> for every pair. <code>“auto”</code> uses Pearson when both the ion and the taste vector of a window pass a Shapiro-Wilk test (<span class="math inline">\(p &gt; 0.05\)</span>) and Kendall otherwise; choosing the test from a normality pretest on the same data does not keep the nominal type I error rate.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
 <code id="fdr_scope">fdr_scope</code>
 </td>
 <td>
-Scope of Benjamini-Hochberg FDR adjustment: <code>“window”</code> (default), <code>“taste”</code>, or <code>“global”</code>.
+Family over which Benjamini-Hochberg adjustment is applied: <code>“window”</code> (default; the ions of one taste in one fraction window), <code>“taste”</code> (all windows and widths of one taste) or <code>“global”</code> (all tests). With the default, <code>p_adjusted</code> does not control the false discovery rate across windows, widths or tastes; treat it as a screening score. With 5 to 9 fractions per window the smallest attainable exact Kendall p-value is 2/120 to 2/9!, which on the study data leaves no test below 0.05 under <code>“taste”</code> or <code>“global”</code>.
 </td>
 </tr>
 </tbody></table>

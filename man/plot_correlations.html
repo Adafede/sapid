@@ -224,6 +224,7 @@ window.Quarto = {
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
   <li><a href="#arguments" id="toc-arguments" class="nav-link" data-scroll-target="#arguments">Arguments</a></li>
+  <li><a href="#details" id="toc-details" class="nav-link" data-scroll-target="#details">Details</a></li>
   <li><a href="#value" id="toc-value" class="nav-link" data-scroll-target="#value">Value</a></li>
   <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
   </ul></li>
@@ -333,7 +334,7 @@ Path to the TIMA fraction annotations TSV.
 <code id="imputation_factor">imputation_factor</code>
 </td>
 <td>
-Multiplicative factor for missing value imputation (default <code>0.5</code>).
+Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before summing over jurors (default <code>0.5</code>). Ion areas are not imputed.
 </td>
 </tr>
 <tr>
@@ -341,7 +342,7 @@ Multiplicative factor for missing value imputation (default <code>0.5</code>).
 <code id="max_pval">max_pval</code>
 </td>
 <td>
-Maximum BH-adjusted p-value threshold (default <code>0.05</code>).
+Maximum <code>p_adjusted</code> (default <code>0.05</code>). Its meaning depends on <code>fdr_scope</code> in <code>correlate_ion_taste_intensities()</code>; with the default per-window scope it is a screening threshold, not a family-wide FDR.
 </td>
 </tr>
 <tr>
@@ -433,6 +434,14 @@ Logical; if <code>TRUE</code> (default), complete the <code style="white-space: 
 </td>
 </tr>
 </tbody></table>
+</section>
+<section id="details" class="level3">
+<h3 class="anchored" data-anchor-id="details">Details</h3>
+<p>Within each taste, the plotted ion is the one maximizing</p>
+<p style="text-align: center;">
+</p><p><code class="reqn">s = (r)() S, z = (|r|),</code></p>
+<p>where <span class="math inline">\(r\)</span> is the window correlation (after the optional Greiner transform), <span class="math inline">\(n\)</span> the window width, and <span class="math inline">\(S\)</span> the TIMA <code>score_final</code> (multiplied by <code>0.1</code> when below <code>min_confidence</code>). <span class="math inline">\(z\)</span> is the Fisher statistic for a Pearson coefficient; for Kendall rows it is used as a monotone ranking heuristic, not as a test statistic. Ties are broken by the smallest <code>p_adjusted</code>, then the widest window.</p>
+<p>In the third figure, ion areas of <code>BITTER</code> and <code>PUNGENT</code> features are divided by 300 and 100 respectively so they share an axis with the other tastes; the axis label states the factors.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Adriano Rutz">
-<meta name="dcterms.date" content="2026-11-20">
+<meta name="dcterms.date" content="2026-11-26">
 
 <title>2 Chemical profiling &amp; ion-taste correlations – sapid</title>
 <style>
@@ -158,10 +158,10 @@ window.Quarto = {
 
 <meta name="citation_title" content="2 Chemical profiling &amp; ion-taste correlations">
 <meta name="citation_author" content="Adriano Rutz">
-<meta name="citation_publication_date" content="2026-11-20">
-<meta name="citation_cover_date" content="2026-11-20">
+<meta name="citation_publication_date" content="2026-11-26">
+<meta name="citation_cover_date" content="2026-11-26">
 <meta name="citation_year" content="2026">
-<meta name="citation_online_date" content="2026-11-20">
+<meta name="citation_online_date" content="2026-11-26">
 <meta name="citation_fulltext_html_url" content="https://adafede.github.io/sapid/vignettes/articles/II-correlations.html">
 <meta name="citation_language" content="en">
 </head>
@@ -269,7 +269,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 20, 2026</p>
+      <p class="date">November 26, 2026</p>
     </div>
   </div>
   
@@ -288,7 +288,7 @@ window.Quarto = {
 <ol type="1">
 <li><strong>Pre-normalization solvent exclusion</strong>: excludes <code>range_exclude_area</code> (e.g., residual DMSO-<span class="math inline">\(d_6\)</span> at 2.5–2.6 ppm) prior to <code>AlpsNMR::nmr_normalize()</code>.</li>
 <li><strong>Peak position merging</strong>: merges detected peak positions closer than <code>peak_width_ppm / 2</code> before integration.</li>
-<li><strong>Zero-preserving Hellinger + Ward.D2 clustering</strong>: sets sub-threshold areas (<code>&lt;= area_min</code>) to <code>0</code>, applies the square-root Hellinger transformation, and clusters with Euclidean distance (<code>dist_method = "euclidean"</code>) and <code>ward.D2</code> linkage.</li>
+<li><strong>Zero-preserving square-root + Ward.D2 clustering</strong>: sets sub-threshold areas (<code>&lt;= area_min</code>) to <code>0</code>, takes square roots of the peak areas, and clusters with Euclidean distance (<code>dist_method = "euclidean"</code>) and <code>ward.D2</code> linkage.</li>
 <li><strong>Leaf-to-fraction alignment</strong>: matches sorted dendrogram leaf colors back to fraction labels via <code>labels(dend)</code>.</li>
 </ol>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cluster_nmr</span>(</span>
@@ -339,11 +339,14 @@ window.Quarto = {
 <span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">fdr_scope =</span> <span class="st">"window"</span></span>
 <span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpjhUNt5/file216812ac4015.tsv"</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmplOtXPq/file205459240cdf.tsv"</span></span>
 <span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation      p_value   p_adjusted  method</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35   0.9955695 0.0003537782 0.0007075563 pearson</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35   0.9811306 0.0031026750 0.0031026750 pearson</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            method</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 kendall_greiner</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 kendall_greiner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="candidate-ranking-isomer-preservation-plot_correlations" class="level2">
@@ -371,13 +374,13 @@ window.Quarto = {
 <div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{rutz2026,
   author = {Rutz, Adriano},
   title = {2 {Chemical} Profiling \&amp; Ion-Taste Correlations},
-  date = {2026-11-20},
+  date = {2026-11-26},
   url = {https://adafede.github.io/sapid/vignettes/articles/II-correlations.html},
   langid = {en}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-rutz2026" class="csl-entry quarto-appendix-citeas" role="listitem">
 Rutz, Adriano. 2026. <span>“2 Chemical Profiling &amp; Ion-Taste
-Correlations.”</span> November 20. <a href="https://adafede.github.io/sapid/vignettes/articles/II-correlations.html">https://adafede.github.io/sapid/vignettes/articles/II-correlations.html</a>.
+Correlations.”</span> November 26. <a href="https://adafede.github.io/sapid/vignettes/articles/II-correlations.html">https://adafede.github.io/sapid/vignettes/articles/II-correlations.html</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {

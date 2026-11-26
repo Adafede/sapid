@@ -257,12 +257,13 @@ Standardized/harmonized taste descriptor
 value
 </dt>
 <dd>
-Numerical rating or intensity score
+Intensity rating on the 0–10 scale
 </dd>
 </dl>
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
+<p><code style="white-space: pre;">session_&lt;k&gt;</code> labels the tasting session of fraction cluster <code>k</code> (<code>session_01</code> = fractions 17–21, …, <code>session_07</code> = fractions 64–71), not the chronological order; see <code>get_session_info()</code>.</p>
 <p>Missing or empty harmonized values indicate descriptors that could not be consistently mapped across panelists or were deemed non-informative (e.g., <code>“RIEN”</code> meaning <code>“nothing”</code>). Use <code>!is.na(taste_harmonized) &amp; taste_harmonized != ““</code> to filter for valid descriptors in analyses.</p>
 </section>
 <section id="source" class="level3">

@@ -279,7 +279,7 @@ Logical; if <code>TRUE</code>, apply multiplicative RMS scaling per juror (defau
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>This function filters sensory data to keep only taste descriptors that appear consistently across at least <code>min_jury</code> panelists. It removes descriptors that are used by only one panelist (potentially idiosyncratic terms). When <code>normalize_panelists = TRUE</code>, each juror’s ratings <span class="math inline">\(y_{ij}\)</span> are scaled by <span class="math inline">\(s_{\text{global}} / s_j\)</span>, where <span class="math inline">\(s_j = \sqrt{\frac{1}{N_j}\sum_i y_{ij}^2}\)</span> is the juror’s root-mean-square intensity.</p>
+<p>This function filters sensory data to keep only taste descriptors that appear consistently across at least <code>min_jury</code> panelists. It removes descriptors that are used by only one panelist (potentially idiosyncratic terms). When <code>normalize_panelists = TRUE</code>, each juror’s ratings <span class="math inline">\(y_{ij}\)</span> are scaled by <span class="math inline">\(s_{\text{global}} / s_j\)</span>, where <span class="math inline">\(s_j = \sqrt{\frac{1}{N_j}\sum_i y_{ij}^2}\)</span> is the root-mean-square of the juror’s <span class="math inline">\(N_j\)</span> positive ratings and <span class="math inline">\(s_{\text{global}}\)</span> the same quantity over all positive ratings. Zero ratings stay zero.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>

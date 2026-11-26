@@ -190,7 +190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#concentration-afc-ascending-forced-choice-test-results" id="toc-concentration-afc-ascending-forced-choice-test-results" class="nav-link active" data-scroll-target="#concentration-afc-ascending-forced-choice-test-results">Concentration AFC (Ascending Forced Choice) Test Results</a>
+  <li><a href="#afc-threshold-test-and-intensity-ratings-of-the-raw-extract" id="toc-afc-threshold-test-and-intensity-ratings-of-the-raw-extract" class="nav-link active" data-scroll-target="#afc-threshold-test-and-intensity-ratings-of-the-raw-extract">3-AFC Threshold Test and Intensity Ratings of the Raw Extract</a>
   <ul class="collapse">
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
@@ -207,11 +207,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 
-<section id="concentration-afc-ascending-forced-choice-test-results" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="concentration-afc-ascending-forced-choice-test-results">Concentration AFC (Ascending Forced Choice) Test Results</h2>
+<section id="afc-threshold-test-and-intensity-ratings-of-the-raw-extract" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="afc-threshold-test-and-intensity-ratings-of-the-raw-extract">3-AFC Threshold Test and Intensity Ratings of the Raw Extract</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Results from an Ascending Forced Choice (AFC) sensory test with concentration-dependent taste evaluation. Includes AFC accuracy metrics (number correct out of total trials).</p>
+<p>3-alternative forced choice (3-AFC) detection test over an ascending concentration series of the raw extract, with juror intensity ratings and free descriptors at each concentration. AFC counts are panel totals per concentration and are repeated on every juror row of that concentration.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -226,7 +226,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 concentration
 </dt>
 <dd>
-Concentration level of the tested compound
+Raw extract concentration in mg/L
 </dd>
 <dt>
 jury
@@ -238,25 +238,25 @@ Juror identifier (e.g., <code>“jury_01”</code>)
 taste
 </dt>
 <dd>
-Taste attribute tested (e.g., <code>“amer”</code>, <code>“acide”</code>)
+Free descriptor given by the juror, in French (e.g., <code>“amer”</code>, <code>“acide”</code>)
 </dd>
 <dt>
 value
 </dt>
 <dd>
-Numerical rating or intensity value
+Intensity rating on the 0–10 scale
 </dd>
 <dt>
 afc_correct
 </dt>
 <dd>
-Number of correct responses in the AFC trial
+Panel count of correct 3-AFC responses at this concentration
 </dd>
 <dt>
 afc_total
 </dt>
 <dd>
-Total number of trials in the AFC session
+Panel count of 3-AFC responses at this concentration
 </dd>
 </dl>
 </section>

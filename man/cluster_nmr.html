@@ -212,7 +212,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="unnumbered anchored" data-anchor-id="cluster-proton-nmr-spectra-of-fractions">Cluster proton NMR spectra of fractions</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude solvent/artifact regions before total-area normalization, merge overlapping detected peak positions within <code>peak_width_ppm / 2</code>, integrate peaks, cluster fractions using Hellinger (Euclidean on square-root areas) or Canberra distance with Ward’s minimum-variance hierarchical linkage (<code>ward.D2</code>), and export a dendrogram-aligned spectral figure and cluster group table.</p>
+<p>Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude solvent/artifact regions before total-area normalization, merge overlapping detected peak positions within <code>peak_width_ppm / 2</code>, integrate peaks, cluster fractions using Euclidean distance on square-root-transformed areas or Canberra distance with Ward’s minimum-variance hierarchical linkage (<code>ward.D2</code>), and export a dendrogram-aligned spectral figure and cluster group table.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -374,7 +374,7 @@ Numeric length-2 y-axis limits for spectral traces.
 <code id="dist_method">dist_method</code>
 </td>
 <td>
-Distance metric on square-root-transformed peak areas: <code>“euclidean”</code> (default, Hellinger distance) or <code>“canberra”</code>.
+Distance metric on square-root-transformed peak areas: <code>“euclidean”</code> (default) or <code>“canberra”</code>.
 </td>
 </tr>
 </tbody></table>
@@ -390,7 +390,7 @@ Distance metric on square-root-transformed peak areas: <code>“euclidean”</co
 <p><strong>Non-overlapping peak integration windows</strong>: Detected peak positions closer than <code>peak_width_ppm / 2</code> are merged via single-linkage grouping to their mean chemical shift before integration, preventing double counting of multiplet splittings.</p>
 </li>
 <li>
-<p><strong>Zero-preserving Hellinger/Ward.D2 clustering</strong>: Sub-threshold peak areas (<code style="white-space: pre;">&lt;= area_min</code>) are set to <code>0</code> (not <code>NA</code>) prior to the Hellinger square-root transformation so that absent peaks contribute well-defined zero coordinates compatible with Euclidean/Hellinger and Ward.D2 minimum-variance geometry.</p>
+<p><strong>Zero-preserving square-root/Ward.D2 clustering</strong>: Sub-threshold peak areas (<code style="white-space: pre;">&lt;= area_min</code>) are set to <code>0</code> (not <code>NA</code>) before the square-root transformation, so absent peaks contribute zero coordinates compatible with Euclidean distance and Ward.D2. Spectra are area-normalized before integration, but the integrated peak areas are not re-closed to row sums of 1, so the distance approximates, and is not equal to, the Hellinger distance (Legendre and Gallagher, 2001, <a href="https://doi.org/10.1007/s004420100716">doi:10.1007/s004420100716</a>).</p>
 </li>
 <li>
 <p><strong>Dendrogram leaf-to-fraction alignment</strong>: After sorting the dendrogram (<code>sort(dend)</code>), leaf colors (<code>lab.col</code>) are matched back to <code>frac_short</code> via <code>labels(dend)</code> so each fraction receives its true cluster color.</p>

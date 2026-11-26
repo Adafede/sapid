@@ -86,8 +86,8 @@ install.packages(
 3. **1D proton NMR & LC-MS/CAD correlation**:
    - `cluster_nmr()` excludes solvent regions prior to total-area normalization,
      merges detected peak positions within `peak_width_ppm / 2`, and clusters
-     fractions using Hellinger distance (`dist_method = "euclidean"` on
-     square-root areas) with `ward.D2` linkage.
+     fractions using Euclidean distance on square-root peak areas
+     (`dist_method = "euclidean"`) with `ward.D2` linkage.
    - `correlate_ion_taste_intensities()` and `plot_correlations()` compute
      rolling-window correlations across contiguous fractions, map Kendall's
      $\tau$ onto the Pearson-equivalent scale via Greiner's relation

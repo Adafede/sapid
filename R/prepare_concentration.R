@@ -1,4 +1,4 @@
-#' Prepare Ascending Forced Choice (AFC) concentration dataset
+#' Prepare 3-AFC concentration dataset
 #'
 #' Extract and join intensity ratings, AFC correct/total counts, and qualitative
 #' taste attributes from the raw concentration determination Excel workbook.

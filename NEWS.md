@@ -4,12 +4,12 @@
 
 ## Mathematical & Algorithmic Improvements
 
-- **3-AFC psychometric MLE curve (`fit_afc_psychometric()`,
+- **3-AFC psychometric curve (`fit_afc_psychometric()`,
   `plot_concentration()`)**: Replaced the decorative 2-point sigmoid and
   hardcoded `0.12` mg/L threshold with a guessing-corrected binomial
-  log-logistic MLE ($\gamma = 1/3$, Gaussian (L2) log-slope penalty
+  log-logistic penalized maximum-likelihood fit ($\gamma = 1/3$, Gaussian (L2) log-slope penalty
   $\lambda = 0.05$), delta-method 95% confidence ribbons, and analytical
-  $\text{EC}_{50}$ threshold ($0.525\text{ mg/L}$ at $P = 2/3$). Preserved
+  $\text{EC}_{50}$ threshold ($0.566\text{ mg/L}$ at $P = 2/3$ on `concentration_afc`). Preserved
   individual juror ratings in Panel A violins instead of per-taste means.
 - **Pratt's zero-preserving signed-rank test (`pratt_wilcox_pvalue()`,
   `plot_chasselas_modulation()`)**: Replaced the binomial sign test with Pratt's (1959)
@@ -51,7 +51,7 @@
 - **1D proton NMR chemometrics (`cluster_nmr()`)**: Excluded
   `range_exclude_area` prior to total-area normalization, merged detected peak
   positions closer than `peak_width_ppm / 2`, preserved sub-threshold areas as
-  `0` for Hellinger + `ward.D2` clustering (`dist_method = "euclidean"`), and
+  `0` for square-root + `ward.D2` clustering (`dist_method = "euclidean"`), and
   aligned sorted dendrogram leaf colors to fraction labels via `labels(dend)`.
 
 ## Bug Fixes & Hardening

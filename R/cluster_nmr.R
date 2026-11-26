@@ -3,8 +3,8 @@
 #' Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude
 #' solvent/artifact regions before total-area normalization, merge overlapping
 #' detected peak positions within `peak_width_ppm / 2`, integrate peaks,
-#' cluster fractions using Hellinger (Euclidean on square-root areas) or
-#' Canberra distance with Ward's minimum-variance hierarchical linkage
+#' cluster fractions using Euclidean distance on square-root-transformed areas
+#' or Canberra distance with Ward's minimum-variance hierarchical linkage
 #' (`ward.D2`), and export a dendrogram-aligned spectral figure and cluster
 #' group table.
 #'
@@ -19,11 +19,14 @@
 #'     closer than `peak_width_ppm / 2` are merged via single-linkage grouping
 #'     to their mean chemical shift before integration, preventing double
 #'     counting of multiplet splittings.
-#'   \item **Zero-preserving Hellinger/Ward.D2 clustering**: Sub-threshold peak
-#'     areas (`<= area_min`) are set to `0` (not `NA`) prior to the Hellinger
-#'     square-root transformation so that absent peaks contribute well-defined
-#'     zero coordinates compatible with Euclidean/Hellinger and Ward.D2
-#'     minimum-variance geometry.
+#'   \item **Zero-preserving square-root/Ward.D2 clustering**: Sub-threshold
+#'     peak areas (`<= area_min`) are set to `0` (not `NA`) before the
+#'     square-root transformation, so absent peaks contribute zero coordinates
+#'     compatible with Euclidean distance and Ward.D2. Spectra are area-normalized
+#'     before integration, but the integrated peak areas are not re-closed to
+#'     row sums of 1, so the distance approximates, and is not equal to, the
+#'     Hellinger distance (Legendre and Gallagher, 2001,
+#'     \doi{10.1007/s004420100716}).
 #'   \item **Dendrogram leaf-to-fraction alignment**: After sorting the
 #'     dendrogram (`sort(dend)`), leaf colors (`lab.col`) are matched back to
 #'     `frac_short` via `labels(dend)` so each fraction receives its true
@@ -54,7 +57,7 @@
 #' @param range_without_peaks Numeric length-2 baseline noise ppm range.
 #' @param ylim Numeric length-2 y-axis limits for spectral traces.
 #' @param dist_method Distance metric on square-root-transformed peak areas:
-#'   `"euclidean"` (default, Hellinger distance) or `"canberra"`.
+#'   `"euclidean"` (default) or `"canberra"`.
 #'
 #' @return Named list with elements `figure` and `groups`.
 #' @export

@@ -28,8 +28,8 @@ and mass balance through extraction and purification.
 \details{
 The hierarchy starts with raw plant material and initial solvents
 (EtOH, water) and traces through extraction, decanting, drying, and
-sub-fractionation steps leading to final analytic samples
-(\code{V_01}, \code{V_02}, etc.).
+sub-fractionation steps (\code{V_01} to \code{V_04}) leading to the fractions
+\code{M_01} to \code{M_82}.
 }
 \examples{
 data(fractions)

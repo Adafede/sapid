@@ -1,9 +1,21 @@
-#' Plot concentration-response and Ascending Forced Choice (AFC) results
+#' Plot concentration-response and m-AFC threshold results
 #'
-#' Visualize perceived taste intensity, a guessing-corrected $m$-AFC
-#' psychometric binomial maximum-likelihood detection curve with 95% confidence
-#' interval and estimated detection threshold, and raw/weighted descriptor
+#' Visualize perceived taste intensity, a guessing-corrected m-alternative
+#' forced choice (m-AFC) psychometric detection curve with 95% confidence
+#' band and estimated detection threshold, and raw/weighted descriptor
 #' counts across tested extract concentrations.
+#'
+#' @details
+#' The proportion correct is modeled as
+#' \deqn{P(c) = \gamma + (1 - \gamma)\,
+#'   \operatorname{logistic}(\beta(\log_{10} c - \mu)),\quad \gamma = 1/m,}
+#' fitted by penalized binomial maximum likelihood with penalty
+#' \eqn{\tfrac{\lambda}{2}(\log\beta)^2}, \eqn{\lambda = 0.05}, which keeps
+#' the slope finite when no concentration lies on the rising part of the curve.
+#' The band is the delta-method 95% interval on the linear predictor. The
+#' threshold \eqn{10^{\mu}} (vertical line) is the concentration at which
+#' \eqn{P = (1 + \gamma)/2}. A warning is raised when it lies outside the
+#' tested range.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_0092 Data visualisation

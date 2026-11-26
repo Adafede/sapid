@@ -51,8 +51,8 @@ four chemometric steps:
    residual DMSO-$d_6$ at 2.5--2.6 ppm) prior to `AlpsNMR::nmr_normalize()`.
 2. **Peak position merging**: merges detected peak positions closer than
    `peak_width_ppm / 2` before integration.
-3. **Zero-preserving Hellinger + Ward.D2 clustering**: sets sub-threshold areas
-   (`<= area_min`) to `0`, applies the square-root Hellinger transformation, and
+3. **Zero-preserving square-root + Ward.D2 clustering**: sets sub-threshold
+   areas (`<= area_min`) to `0`, takes square roots of the peak areas, and
    clusters with Euclidean distance (`dist_method = "euclidean"`) and `ward.D2`
    linkage.
 4. **Leaf-to-fraction alignment**: matches sorted dendrogram leaf colors back to

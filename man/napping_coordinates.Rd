@@ -7,8 +7,9 @@
 \format{
 A data frame with 64 rows and multiple columns:
 \describe{
-\item{fraction}{Fraction identifier (e.g., \code{"fraction_17"})}
-\item{session}{Session identifier (e.g., \code{"session_01"})}
+\item{fraction}{Fraction number as character (e.g., \code{"17"})}
+\item{session}{Session identifier (e.g., \code{"session_01"}); see
+\link{profiles}}
 \item{J01X, J01Y, J02X, J02Y, J03X, J03Y, J04X, J04Y, J05X, J05Y, J06X,
 J06Y, J07X, J07Y, J08X, J08Y, J09X, J09Y, J10X, J10Y, J11X, J11Y, J12X,
 J12Y, J13X, J13Y, J14X, J14Y}{Napping coordinates for each juror;

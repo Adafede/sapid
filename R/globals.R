@@ -586,8 +586,7 @@ load_dataset_or_file <- function(input, dataset_name) {
 prepare_ion_intensities_df <- function(
   input_ions,
   min_width,
-  min_area_ion,
-  imputation_factor = NULL
+  min_area_ion
 ) {
   raw_ions <- if (is.data.frame(input_ions)) {
     as.data.frame(input_ions, stringsAsFactors = FALSE)

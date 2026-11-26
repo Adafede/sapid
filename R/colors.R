@@ -13,6 +13,8 @@ paired <- c(
   "#b15928"
 )
 
+# Paul Tol's discrete rainbow (14 colors) plus grey #777777 as a 15th entry
+# for overflow groups.
 discrete_rainbow_14 <- c(
   "#D1BBD7",
   "#AE76A3",

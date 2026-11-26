@@ -181,8 +181,7 @@ cluster_nmr <- function(
   message(
     "The ppm resolution of the experiments is: ",
     format(ppm_res, digits = 2),
-    " ppm. \n",
-    "Using it for interpolation ..."
+    " ppm; used as interpolation step."
   )
 
   dataset_interpolated <- dataset_autophased |>

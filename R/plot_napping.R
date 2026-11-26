@@ -113,8 +113,6 @@ plot_napping <- function(
     fixed = TRUE
   )
 
-  # Clean descriptor contingency block
-
   words_cleaned <- FactoMineR::textual(
     tab = file_text_cleaned,
     maj.in.min = TRUE,
@@ -143,7 +141,6 @@ plot_napping <- function(
     graph.mfa = FALSE
   )
 
-  # MFA with supplementary descriptor frequencies
   n_coord_groups <- ncol(df_coord) / 2
   res_nap <- FactoMineR::MFA(
     base = nap_tot,
@@ -154,7 +151,6 @@ plot_napping <- function(
     axes = c(1, 2)
   )
 
-  # HCPC on product coordinates
   res_hcpc <- FactoMineR::HCPC(
     res = res_nap,
     nb.clust = -1,

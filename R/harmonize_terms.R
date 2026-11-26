@@ -32,10 +32,8 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   mode <- match.arg(mode, c("word", "substring", "fixed"))
 
   dict_df <- if (is.character(dictionary)) {
-    # Legacy: load from file path
     data.table::fread(dictionary, data.table = FALSE)
   } else {
-    # Modern: use pre-loaded data frame
     as.data.frame(dictionary, stringsAsFactors = FALSE)
   }
 
@@ -63,7 +61,6 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   u_out <- u_str
   placeholders <- paste0("\x01", seq_along(patterns), "\x02")
 
-  # Pass 1: Replace matched spans with protected placeholders
   match_patterns <- if (mode == "word") {
     escaped <- gsub(
       pattern = "([][{}()+*^$|\\\\?.])",
@@ -90,7 +87,6 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
     )
   }
 
-  # Pass 2: Expand placeholders to target replacements
   for (i in seq_along(patterns)) {
     if (is.na(replacement[[i]])) {
       has_ph <- !is.na(u_out) & grepl(placeholders[[i]], u_out, fixed = TRUE)

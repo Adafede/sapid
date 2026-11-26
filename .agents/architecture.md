@@ -37,4 +37,4 @@
 7. **Numeric fraction ordering (`R/globals.R:order_numeric_labels`, `R/plot_profiles.R`, `R/plot_correlations.R`)**:
    - Order `"fraction_2"` before `"fraction_10"` numerically via `order_numeric_labels()`, not lexicographically.
 8. **Backward-compatible unused parameters**:
-   - `plot_profiles()` keeps unused `*_extract` parameters and `prepare_ion_intensities_df()` keeps `imputation_factor = NULL` to avoid breaking callers; do not remove them without a deprecation cycle, and document them as ignored.
+   - `plot_profiles()` keeps unused `*_extract` parameters to avoid breaking callers; do not remove them without a deprecation cycle, and document them as ignored. Internal helpers carry no such parameters.

@@ -6,6 +6,21 @@
 #' (2) bitter iridoid regressions colored by correlation strength, and (3)
 #' stacked sensory and ion intensity profiles across fractions.
 #'
+#' @details
+#' Within each taste, the plotted ion is the one maximizing
+#' \deqn{s = \operatorname{sign}(r)\tanh\left(\frac{z}{3}\right) S,\quad
+#'   z = \operatorname{atanh}(|r|)\sqrt{\max(1, n - 3)},}
+#' where \eqn{r} is the window correlation (after the optional Greiner
+#' transform), \eqn{n} the window width, and \eqn{S} the TIMA `score_final`
+#' (multiplied by `0.1` when below `min_confidence`). \eqn{z} is the Fisher
+#' statistic for a Pearson coefficient; for Kendall rows it is used as a
+#' monotone ranking heuristic, not as a test statistic. Ties are broken by the
+#' smallest `p_adjusted`, then the widest window.
+#'
+#' In the third figure, ion areas of `BITTER` and `PUNGENT` features are
+#' divided by 300 and 100 respectively so they share an axis with the other
+#' tastes; the axis label states the factors.
+#'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_3465 Correlation
@@ -114,6 +129,11 @@ plot_correlations <- function(
   } else if ("feature_rt" %in% names(candidates_confident_fractions)) {
     as.numeric(candidates_confident_fractions$feature_rt)
   } else {
+    warning(
+      "No 'rt' or 'feature_rt' column; isomers sharing an InChIKey 2D ",
+      "are collapsed regardless of retention time.",
+      call. = FALSE
+    )
     rep(0, nrow(candidates_confident_fractions))
   }
   rt_bin <- if (is.finite(rt_window) && rt_window > 0) {
@@ -191,7 +211,7 @@ plot_correlations <- function(
   }
 
   corr_sig <- correlations[
-    abs(correlations$p_adjusted) < max_pval &
+    correlations$p_adjusted < max_pval &
       correlations$id_ion %in% ion_ids_int,
     ,
     drop = FALSE
@@ -357,7 +377,7 @@ plot_correlations <- function(
 
   if (nrow(iridoids) == 0L) {
     stop(
-      "No confident iridoid annotations found for fractions.x.",
+      "No confident iridoid annotations among fraction features.",
       call. = FALSE
     )
   }
@@ -371,7 +391,7 @@ plot_correlations <- function(
   ]
   bitter_irid <- merge(bitter_corr, iridoids, by = "id_ion")
   if (nrow(bitter_irid) == 0L) {
-    stop("No bitter iridoid correlations found for fractions.x.", call. = FALSE)
+    stop("No BITTER correlations found for iridoid features.", call. = FALSE)
   }
 
   bitter_irid <- filter_overlapping_windows(bitter_irid)
@@ -610,7 +630,7 @@ plot_correlations <- function(
   profiles_correlation_2 <- build_profile_bar(
     prof_sub_2,
     "Fraction",
-    "Feature intensity"
+    "Feature intensity (BITTER / 300, PUNGENT / 100)"
   )
 
   .cascade_check_export_dir(dirname(output_3))

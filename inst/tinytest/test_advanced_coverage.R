@@ -510,7 +510,7 @@ withr::with_tempdir({
       min_area_ion = 1L,
       min_consistency = 0.9
     ),
-    pattern = "No bitter iridoid correlations found for fractions\\.x\\."
+    pattern = "No BITTER correlations found for iridoid features"
   )
 })
 

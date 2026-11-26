@@ -1,5 +1,24 @@
 # sapid
 
+- `correlate_ion_taste_intensities()` and `plot_correlations()`: the
+  `min_width` detection filter counted runs over MZmine column order instead of
+  adjacent fractions. Results change; on the study data the number of retained
+  feature rows goes from 179489 to 195821.
+- `cluster_nmr()`: fraction labels came from the order of
+  `experiments_fractions` rather than from the spectra; unsorted input
+  mislabeled clusters.
+- `plot_concentration()` / internal `fit_afc_psychometric()`: error for a
+  single concentration, warning when the threshold lies outside the tested
+  range, no confidence band when the Hessian is singular (previously an
+  invented fixed covariance).
+- `get_session_info()`: explicit error for sessions outside 1 to 8.
+- `plot_correlations()`: the third figure's axis label states the BITTER / 300
+  and PUNGENT / 100 scaling.
+- Documentation: AFC means alternative forced choice; the NMR distance is
+  Euclidean on square-root areas, not Hellinger; corrected dataset
+  descriptions (`groups`, `concentration_afc`, `napping_coordinates`,
+  `profiles`, `fractions`).
+
 # sapid 0.0.0.9002
 
 ## Mathematical & Algorithmic Improvements

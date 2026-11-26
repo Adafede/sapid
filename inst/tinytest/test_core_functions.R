@@ -24,11 +24,11 @@ for (s_chr in names(expected_sessions)) {
   expect_identical(get_session_info(s_chr), expected_sessions[[s_chr]])
 }
 
-expect_error(get_session_info(0), pattern = "EXPR must be a length 1 vector")
-expect_error(get_session_info(9), pattern = "EXPR must be a length 1 vector")
+expect_error(get_session_info(0), pattern = "Unknown session")
+expect_error(get_session_info(9), pattern = "Unknown session")
 expect_error(
   get_session_info("invalid"),
-  pattern = "EXPR must be a length 1 vector"
+  pattern = "Unknown session"
 )
 
 

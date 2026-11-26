@@ -110,7 +110,8 @@ withr::with_tempdir({
       output = corr_out,
       min_jury = 2L,
       min_area_ion = 1L,
-      widths = 5L
+      widths = 5L,
+      correlation_method = "auto"
     )
   )
   expect_identical(res_c$value, corr_out)
@@ -134,6 +135,33 @@ withr::with_tempdir({
     tolerance = 1e-12
   )
   expect_equal(row_101_b$p_value, ref_101_b$p.value, tolerance = 1e-12)
+
+  # correlation_method = "kendall": no pretest, Kendall for the normal pair
+  corr_k_out <- file.path(getwd(), "corr_kendall.tsv")
+  suppressWarnings(correlate_ion_taste_intensities(
+    input_ions = ions_df,
+    input_tastes = tastes_df,
+    output = corr_k_out,
+    min_jury = 2L,
+    min_area_ion = 1L,
+    widths = 5L,
+    correlation_method = "kendall"
+  ))
+  res_k <- utils::read.delim(corr_k_out, stringsAsFactors = FALSE)
+  expect_false("pearson" %in% res_k$method)
+  row_101_k <- res_k[res_k$id_ion == 101L & res_k$id_taste == "BITTER", ]
+  ref_101_k <- stats::cor.test(
+    x_norm,
+    y_bitter,
+    method = "kendall",
+    exact = TRUE
+  )
+  expect_equal(
+    row_101_k$correlation,
+    unname(ref_101_k$estimate),
+    tolerance = 1e-12
+  )
+  expect_equal(row_101_k$p_value, ref_101_k$p.value, tolerance = 1e-12)
 
   # Check Ion 102 vs BITTER (Kendall exact LUT, positive)
   row_102_b <- res_c[res_c$id_ion == 102L & res_c$id_taste == "BITTER", ]

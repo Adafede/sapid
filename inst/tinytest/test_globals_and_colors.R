@@ -323,12 +323,11 @@ ions_df <- data.frame(
   check.names = FALSE,
   stringsAsFactors = FALSE
 )
-# Ion 10: non-NA run of length 3 across all 3 cols; values are 1000, 999, 1500.
-#   With min_width = 3, min_area_ion = 1000:
-#   col 1 (frac 3, 1000) and col 3 (frac 2, 1500) pass; col 2 (999 < 1000) fails!
-# Ion 20: non-NA run of length 2 in cols 1-2, then NA in col 3.
-#   With min_width = 3: run_counts = c(2, 2, 0) < 3 -> all fail!
-#   With min_width = 2: cols 1-2 pass!
+# Columns are deliberately out of fraction order (3, 1, 2), as in MZmine
+# exports. Runs are counted over fractions 1, 2, 3:
+# Ion 10: 999, 1500, 1000 -> run 3; fraction 1 fails min_area_ion = 1000.
+# Ion 20: 6000, NA, 5000 -> runs of 1; never passes min_width >= 2.
+# Ion 30: NA, 2500, 2000 -> run 2; passes min_width = 2 only.
 res_w3 <- prepare_ion_intensities_df(
   ions_df,
   min_width = 3L,
@@ -345,9 +344,16 @@ res_w2 <- prepare_ion_intensities_df(
   min_area_ion = 1000,
   imputation_factor = 0.1
 )
-expect_identical(res_w2$fraction, c(1L, 2L, 3L, 3L))
-expect_identical(res_w2$id_ion, c(20L, 10L, 10L, 20L))
-expect_identical(res_w2$intensity_ion, c(6000, 1500, 1000, 5000))
+expect_identical(res_w2$fraction, c(2L, 2L, 3L, 3L))
+expect_identical(res_w2$id_ion, c(10L, 30L, 10L, 30L))
+expect_identical(res_w2$intensity_ion, c(1500, 2500, 1000, 2000))
+
+# Permutation invariance: column order must not change the result.
+ions_sorted <- ions_df[, c(1:3, 5L, 6L, 4L)]
+expect_identical(
+  prepare_ion_intensities_df(ions_sorted, min_width = 2L, min_area_ion = 1000),
+  res_w2
+)
 
 # Empty result when min_area_ion filters out everything
 res_empty_ions <- prepare_ion_intensities_df(

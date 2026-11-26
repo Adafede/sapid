@@ -431,6 +431,27 @@ expect_equal(
   tolerance = 1e-12
 )
 
+# Independent oracle: conditional on the observed ranks, W+ has mean
+# sum(r) / 2 and variance sum(r^2) / 4 over the non-zero ranks (Pratt 1959),
+# which must equal the closed-form zero and tie corrections.
+pratt_oracle <- function(d) {
+  r_all <- rank(abs(d), ties.method = "average")
+  r <- r_all[d != 0]
+  z <- (abs(sum(r[d[d != 0] > 0]) - sum(r) / 2) - 0.5) / sqrt(sum(r^2) / 4)
+  if (z <= 0) 1 else 2 * stats::pnorm(-z)
+}
+set.seed(20261126L)
+for (i in 1:50) {
+  d_rand <- round(stats::rnorm(sample(5:30, 1L), mean = 0.3), 0)
+  if (any(d_rand != 0)) {
+    expect_equal(
+      pratt_wilcox_pvalue(d_rand),
+      pratt_oracle(d_rand),
+      tolerance = 1e-12
+    )
+  }
+}
+
 # 14. fit_afc_psychometric: 3-AFC binomial psychometric MLE with guessing asymptote 1/3
 afc_fit <- fit_afc_psychometric(
   conc = c(0.16, 0.40, 1.00, 2.50, 6.25),

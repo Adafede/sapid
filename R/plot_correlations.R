@@ -20,8 +20,9 @@
 #' @param output_2 Output PDF path for bitter iridoid correlations.
 #' @param output_3 Output PDF path for stacked sensory vs. ion profiles.
 #' @param annotation_path_fractions Path to the TIMA fraction annotations TSV.
-#' @param imputation_factor Multiplicative factor for missing value imputation
-#'   (default `0.5`).
+#' @param imputation_factor Zero or missing taste ratings are replaced by
+#'   `imputation_factor` times the smallest positive rating before summing
+#'   over jurors (default `0.5`). Ion areas are not imputed.
 #' @param max_pval Maximum BH-adjusted p-value threshold (default `0.05`).
 #' @param min_area_ion Minimum feature peak area threshold (default `1L`).
 #' @param min_confidence Minimum TIMA final annotation score (default `0.45`).
@@ -85,8 +86,7 @@ plot_correlations <- function(
   df_ion_intensities <- prepare_ion_intensities_df(
     input_ions = input_ions,
     min_width = min_width,
-    min_area_ion = min_area_ion,
-    imputation_factor = imputation_factor
+    min_area_ion = min_area_ion
   )
 
   conf_cand <- load_confident_candidates(

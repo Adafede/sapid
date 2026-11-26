@@ -32,8 +32,9 @@ fractions.}
 
 \item{min_area_ion}{Minimum feature peak area threshold (default \code{1L}).}
 
-\item{imputation_factor}{Multiplicative factor applied to the minimum
-observed intensity when imputing missing values (default \code{0.5}).}
+\item{imputation_factor}{Zero or missing taste ratings are replaced by
+\code{imputation_factor} times the smallest positive rating before summing
+over jurors (default \code{0.5}). Ion areas are not imputed.}
 
 \item{widths}{Integer vector of rolling fraction window widths
 (default \code{5:9}).}

@@ -45,8 +45,9 @@ plot_correlations(
 
 \item{annotation_path_fractions}{Path to the TIMA fraction annotations TSV.}
 
-\item{imputation_factor}{Multiplicative factor for missing value imputation
-(default \code{0.5}).}
+\item{imputation_factor}{Zero or missing taste ratings are replaced by
+\code{imputation_factor} times the smallest positive rating before summing
+over jurors (default \code{0.5}). Ion areas are not imputed.}
 
 \item{max_pval}{Maximum BH-adjusted p-value threshold (default \code{0.05}).}
 

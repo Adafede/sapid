@@ -300,8 +300,7 @@ no_area_df <- data.frame(id = 1:2, rt = c(1.1, 2.2), mz = c(100, 200))
 res_no_area <- prepare_ion_intensities_df(
   no_area_df,
   min_width = 2L,
-  min_area_ion = 100,
-  imputation_factor = 0.5
+  min_area_ion = 100
 )
 expect_identical(
   res_no_area,
@@ -331,8 +330,7 @@ ions_df <- data.frame(
 res_w3 <- prepare_ion_intensities_df(
   ions_df,
   min_width = 3L,
-  min_area_ion = 1000,
-  imputation_factor = 0.1
+  min_area_ion = 1000
 )
 expect_identical(res_w3$fraction, c(2L, 3L))
 expect_identical(res_w3$id_ion, c(10L, 10L))
@@ -341,8 +339,7 @@ expect_identical(res_w3$intensity_ion, c(1500, 1000))
 res_w2 <- prepare_ion_intensities_df(
   ions_df,
   min_width = 2L,
-  min_area_ion = 1000,
-  imputation_factor = 0.1
+  min_area_ion = 1000
 )
 expect_identical(res_w2$fraction, c(2L, 2L, 3L, 3L))
 expect_identical(res_w2$id_ion, c(10L, 30L, 10L, 30L))
@@ -359,8 +356,7 @@ expect_identical(
 res_empty_ions <- prepare_ion_intensities_df(
   ions_df,
   min_width = 2L,
-  min_area_ion = 99999,
-  imputation_factor = 0.1
+  min_area_ion = 99999
 )
 expect_identical(nrow(res_empty_ions), 0L)
 expect_identical(

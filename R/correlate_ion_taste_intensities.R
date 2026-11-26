@@ -17,8 +17,9 @@
 #' @param min_jury Minimum number of distinct jurors required for a taste term
 #'   (default `2L`).
 #' @param min_area_ion Minimum feature peak area threshold (default `1L`).
-#' @param imputation_factor Multiplicative factor applied to the minimum
-#'   observed intensity when imputing missing values (default `0.5`).
+#' @param imputation_factor Zero or missing taste ratings are replaced by
+#'   `imputation_factor` times the smallest positive rating before summing
+#'   over jurors (default `0.5`). Ion areas are not imputed.
 #' @param widths Integer vector of rolling fraction window widths
 #'   (default `5:9`).
 #' @param complete_grid Logical; if `TRUE` (default), complete the
@@ -58,8 +59,7 @@ correlate_ion_taste_intensities <- function(
   df_ion_intensities <- prepare_ion_intensities_df(
     input_ions = input_ions,
     min_width = min_width,
-    min_area_ion = min_area_ion,
-    imputation_factor = imputation_factor
+    min_area_ion = min_area_ion
   )
 
   df_taste_intensities <- prepare_taste_intensities_df(

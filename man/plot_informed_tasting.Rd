@@ -10,7 +10,8 @@ plot_informed_tasting(
   file_taste_informed = NULL,
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
-  normalize_panelists = TRUE
+  normalize_panelists = TRUE,
+  raw_concentration = 3.1
 )
 }
 \arguments{
@@ -30,6 +31,9 @@ harmonized taste descriptor (default \code{2}).}
 
 \item{normalize_panelists}{Logical; if \code{TRUE} (default), apply RMS juror
 scaling and session panel-size weighting before mass reconstitution.}
+
+\item{raw_concentration}{Raw extract concentration in mg/L whose free
+descriptors form the classical tasting panel (default \code{3.10}).}
 }
 \value{
 Output file path (\code{output}).

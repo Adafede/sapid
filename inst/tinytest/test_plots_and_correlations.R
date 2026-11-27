@@ -172,3 +172,25 @@ withr::with_tempdir({
   expect_true(all(corr$method %in% c("kendall", "pearson")))
   expect_false(any(grepl("^Rplots", list.files(tmp_dir))))
 })
+
+# Session labels agree with the fraction ranges stored in `profiles`.
+data(profiles, package = "sapid")
+labels_ns <- get("session_fraction_labels", envir = asNamespace("sapid"))
+frac_num <- as.integer(sub("fraction_", "", profiles$fraction, fixed = TRUE))
+ranges <- tapply(frac_num, profiles$session, function(f) {
+  sprintf("Fractions %d-%d", min(f), max(f))
+})
+expect_identical(labels_ns[names(ranges)], c(ranges))
+
+# p_adjust accepts stats::p.adjust methods and rejects others.
+withr::with_tempdir({
+  expect_identical(
+    plot_chasselas_modulation(output = "bh.pdf", p_adjust = "none"),
+    "bh.pdf"
+  )
+  expect_error(
+    plot_chasselas_modulation(output = "x.pdf", p_adjust = "bogus"),
+    "should be one of"
+  )
+})
+

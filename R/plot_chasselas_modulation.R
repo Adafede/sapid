@@ -2,8 +2,9 @@
 #'
 #' Compute before/after rating differences (`delta`) for Chasselas sensory
 #' sessions, evaluate two-sided paired tests around median zero using Pratt's
-#' zero-preserving signed-rank test (or exact binomial sign test), and save a
-#' 2-panel violin/jitter summary figure.
+#' zero-preserving signed-rank test (or exact binomial sign test), adjust the
+#' p-values of all taste x group tests for multiplicity, and save a 2-panel
+#' violin/jitter summary figure.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_0092 Data visualisation
@@ -13,6 +14,9 @@
 #' @param output Output PDF file path.
 #' @param test_method Paired test method: `"pratt"` (default, Pratt's
 #'   zero-preserving Wilcoxon signed-rank test) or `"sign"` (binomial sign test).
+#' @param p_adjust Multiplicity adjustment across all taste x group tests,
+#'   passed to [stats::p.adjust()] (default `"BH"`). `"none"` gives
+#'   unadjusted p-values.
 #'
 #' @return Output file path (`output`).
 #' @export
@@ -24,9 +28,11 @@
 plot_chasselas_modulation <- function(
   input = NULL,
   output = "./data/figures/figure_modulation.pdf",
-  test_method = c("pratt", "sign")
+  test_method = c("pratt", "sign"),
+  p_adjust = "BH"
 ) {
   test_method <- match.arg(test_method)
+  p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
   input_data <- load_dataset_or_file(input, "chasselas")
 
   wide <- stats::reshape(
@@ -39,26 +45,21 @@ plot_chasselas_modulation <- function(
 
   deltas_3 <- wide[wide$taste %in% chasselas_tastes, , drop = FALSE]
 
-  date_map <- c(
-    "2021-06-07" = "Fractions 17-21",
-    "2021-04-19" = "Fractions 22-31",
-    "2021-05-17" = "Fractions 32-39",
-    "2021-05-31" = "Fractions 40-45",
-    "2021-04-26" = "Fractions 46-54",
-    "2021-04-12" = "Fractions 55-63",
-    "2021-05-10" = "Fractions 64-71"
-  )
-  date_keys <- substr(as.character(deltas_3$date), 1L, 10L)
-  deltas_3$group <- unname(date_map[date_keys])
+  deltas_3$group <- unname(session_fraction_labels[deltas_3$session])
 
   grp_key <- paste(deltas_3$taste, deltas_3$group, sep = "\r")
   is_pratt <- test_method == "pratt"
   test_fn <- if (is_pratt) pratt_wilcox_pvalue else sign_test_pvalue
+  p_raw <- stats::ave(deltas_3$delta, grp_key, FUN = test_fn)
+  u_key <- !duplicated(grp_key)
+  p_adj <- stats::p.adjust(p_raw[u_key], method = p_adjust)
+  p_vals <- p_adj[match(grp_key, grp_key[u_key])]
   caption_label <- sprintf(
-    "* = p-value < 0.05 (%s)",
-    if (is_pratt) "Pratt signed-rank test" else "Sign test"
+    "* p < 0.05, ** p < 0.01, *** p < 0.001 (%s, %s adjustment over %d tests)",
+    if (is_pratt) "Pratt signed-rank test" else "sign test",
+    p_adjust,
+    sum(u_key)
   )
-  p_vals <- stats::ave(deltas_3$delta, grp_key, FUN = test_fn)
 
   deltas_3$stars <- ifelse(
     p_vals < 0.001,

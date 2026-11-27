@@ -43,8 +43,9 @@ Components (\code{\link[FactoMineR:HCPC]{FactoMineR::HCPC()}}), tablecloth plott
 Following standard Napping + Ultra-Flash Profiling methodology (Pagès, 2005),
 the 2D tablecloth coordinates of each panelist are analyzed as active
 unstandardized continuous blocks (\code{type = "c"}), while the descriptor word
-contingency table is projected as a supplementary standardized block
-(\code{type = "s"}, \code{num.group.sup = n_coord_groups + 1L}). Hierarchical
+contingency table is projected as a supplementary scaled block
+(\code{type = "s"}, \code{num.group.sup = n_coord_groups + 1L}); being supplementary,
+it does not change the MFA axes. Hierarchical
 clustering on principal components (\code{\link[FactoMineR:HCPC]{FactoMineR::HCPC()}}) uses Ward's
 minimum-variance criterion (\code{method = "ward"}) to avoid centroid reversals.
 }

@@ -345,6 +345,17 @@ expect_identical(res_w2$fraction, c(2L, 2L, 3L, 3L))
 expect_identical(res_w2$id_ion, c(10L, 30L, 10L, 30L))
 expect_identical(res_w2$intensity_ion, c(1500, 2500, 1000, 2000))
 
+# Area columns without an "_M_<n>" fraction tag are rejected.
+ions_untagged <- data.frame(
+  id = 1L,
+  `datafile:sample2_fr10.mzML:area` = 5,
+  check.names = FALSE
+)
+expect_error(
+  prepare_ion_intensities_df(ions_untagged, min_width = 1L, min_area_ion = 1),
+  "Cannot read a fraction number"
+)
+
 # Permutation invariance: column order must not change the result.
 ions_sorted <- ions_df[, c(1:3, 5L, 6L, 4L)]
 expect_identical(

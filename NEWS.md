@@ -1,5 +1,18 @@
 # sapid
 
+- `correlate_ion_taste_intensities()` / `plot_correlations()`
+  (`complete_grid = TRUE`): every juror who tasted a fraction now contributes
+  to every descriptor sum, with unnamed descriptors imputed as zero ratings.
+  Missing cells were previously a single baseline value.
+- `plot_chasselas_modulation()`: p-values are adjusted across all taste x
+  group tests (`p_adjust = "BH"`); on `chasselas` no test remains below 0.05.
+  `p_adjust = "none"` gives the previous unadjusted stars.
+- `plot_napping()`: an odd number of coordinate columns is an error.
+- `plot_informed_tasting()`: new `raw_concentration` (default 3.10 mg/L);
+  missing fraction masses warn.
+- `plot_profiles()`: `*_extract` arguments are deprecated and warn.
+- `harmonize_terms()`: accepts UTF-8 text not marked as UTF-8 (C locale).
+- MZmine area columns without `_M_<n>` in the file name are an error.
 - `correlate_ion_taste_intensities()`: new `correlation_method`, default
   `"kendall"` (Kendall's tau_b for every pair). The previous behavior, a
   Shapiro-Wilk pretest choosing Pearson or Kendall, is `"auto"`. On the study

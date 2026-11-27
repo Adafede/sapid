@@ -55,9 +55,11 @@
 #'   `inchikey_2D` deduplication (default `0.5`).
 #' @param greiner_kendall Logical; if `TRUE` (default), map Kendall's \eqn{\tau}
 #'   to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}.
-#' @param complete_grid Logical; if `TRUE` (default), complete the
-#'   `fraction x taste` grid across evaluated fractions with baseline
-#'   imputation (`imputation_factor * min_v`).
+#' @param complete_grid Logical; if `TRUE` (default), every juror who tasted a
+#'   fraction contributes to every descriptor of that fraction: a descriptor
+#'   the juror did not name counts as a zero rating and is imputed like one
+#'   (`imputation_factor` times the smallest positive rating). The
+#'   `fraction x taste` grid is completed on that basis.
 #'
 #' @return Named list with elements `plot_correlations_1`,
 #'   `plot_correlations_2`, and `plot_correlations_3`.

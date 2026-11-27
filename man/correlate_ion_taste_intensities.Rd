@@ -40,9 +40,11 @@ over jurors (default \code{0.5}). Ion areas are not imputed.}
 \item{widths}{Integer vector of rolling fraction window widths
 (default \code{5:9}).}
 
-\item{complete_grid}{Logical; if \code{TRUE} (default), complete the
-\verb{fraction x taste} grid across evaluated fractions using baseline
-imputation (\code{imputation_factor * min_v}).}
+\item{complete_grid}{Logical; if \code{TRUE} (default), every juror who tasted a
+fraction contributes to every descriptor of that fraction: a descriptor
+the juror did not name counts as a zero rating and is imputed like one
+(\code{imputation_factor} times the smallest positive rating). The
+\verb{fraction x taste} grid is completed on that basis.}
 
 \item{normalize_panelists}{Logical; if \code{TRUE}, apply RMS scale normalization
 per juror before summing (default \code{FALSE}).}

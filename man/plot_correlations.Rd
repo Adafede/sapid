@@ -77,9 +77,11 @@ fractions (default \code{0.8}).}
 \item{greiner_kendall}{Logical; if \code{TRUE} (default), map Kendall's \eqn{\tau}
 to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}.}
 
-\item{complete_grid}{Logical; if \code{TRUE} (default), complete the
-\verb{fraction x taste} grid across evaluated fractions with baseline
-imputation (\code{imputation_factor * min_v}).}
+\item{complete_grid}{Logical; if \code{TRUE} (default), every juror who tasted a
+fraction contributes to every descriptor of that fraction: a descriptor
+the juror did not name counts as a zero rating and is imputed like one
+(\code{imputation_factor} times the smallest positive rating). The
+\verb{fraction x taste} grid is completed on that basis.}
 }
 \value{
 Named list with elements \code{plot_correlations_1},

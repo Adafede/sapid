@@ -707,29 +707,41 @@ prepare_taste_intensities_df <- function(
     fraction = as.integer(gsub("fraction_", "", prof$fraction, fixed = TRUE)),
     id_taste = as.character(prof$taste),
     intensity_taste = as.numeric(sum_val),
+    n_raters = as.numeric(stats::ave(
+      seq_along(prof$jury),
+      frac_taste_key,
+      FUN = function(i) length(unique(prof$jury[i]))
+    )),
     stringsAsFactors = FALSE
   ))
 
-  if (complete_grid && nrow(out) > 0L) {
-    u_fracs <- sort(unique(out$fraction))
-    u_tastes <- unique(out$id_taste)
-    if (length(u_fracs) > 1L && length(u_tastes) > 1L) {
-      grid_df <- expand.grid(
-        fraction = u_fracs,
-        id_taste = u_tastes,
-        KEEP.OUT.ATTRS = FALSE,
-        stringsAsFactors = FALSE
-      )
-      out <- merge(
-        grid_df,
-        out,
-        by = c("fraction", "id_taste"),
-        all.x = TRUE,
-        sort = FALSE
-      )
-      out$intensity_taste[is.na(out$intensity_taste)] <- baseline_v
-    }
+  if (complete_grid) {
+    # A juror who tasted a fraction but did not name a descriptor rated it 0,
+    # imputed to baseline_v like any other zero rating.
+    jury_frac <- unique(raw_tastes[, c("fraction", "jury"), drop = FALSE])
+    n_tasters <- table(as.integer(
+      gsub("fraction_", "", jury_frac$fraction, fixed = TRUE)
+    ))
+    grid_df <- expand.grid(
+      fraction = sort(unique(out$fraction)),
+      id_taste = unique(out$id_taste),
+      KEEP.OUT.ATTRS = FALSE,
+      stringsAsFactors = FALSE
+    )
+    out <- merge(
+      grid_df,
+      out,
+      by = c("fraction", "id_taste"),
+      all.x = TRUE,
+      sort = FALSE
+    )
+    out$intensity_taste[is.na(out$intensity_taste)] <- 0
+    out$n_raters[is.na(out$n_raters)] <- 0
+    n_f <- as.numeric(n_tasters[as.character(out$fraction)])
+    out$intensity_taste <- out$intensity_taste +
+      pmax(0, n_f - out$n_raters) * baseline_v
   }
+  out$n_raters <- NULL
 
   out <- out[order(out$fraction), , drop = FALSE]
   rownames(out) <- NULL

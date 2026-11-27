@@ -12,8 +12,9 @@
 #' Following standard Napping + Ultra-Flash Profiling methodology (Pagès, 2005),
 #' the 2D tablecloth coordinates of each panelist are analyzed as active
 #' unstandardized continuous blocks (`type = "c"`), while the descriptor word
-#' contingency table is projected as a supplementary standardized block
-#' (`type = "s"`, `num.group.sup = n_coord_groups + 1L`). Hierarchical
+#' contingency table is projected as a supplementary scaled block
+#' (`type = "s"`, `num.group.sup = n_coord_groups + 1L`); being supplementary,
+#' it does not change the MFA axes. Hierarchical
 #' clustering on principal components ([FactoMineR::HCPC()]) uses Ward's
 #' minimum-variance criterion (`method = "ward"`) to avoid centroid reversals.
 #'
@@ -141,6 +142,14 @@ plot_napping <- function(
     graph.mfa = FALSE
   )
 
+  if (ncol(df_coord) %% 2L != 0L) {
+    stop(
+      "Napping coordinates must come in X/Y column pairs; got ",
+      ncol(df_coord),
+      " non-empty columns.",
+      call. = FALSE
+    )
+  }
   n_coord_groups <- ncol(df_coord) / 2
   res_nap <- FactoMineR::MFA(
     base = nap_tot,

@@ -760,6 +760,17 @@ chasselas_tastes <- c(
   "mouthwatering"
 )
 
+# Tasting session -> fractions it covered (session_<k> = fraction cluster k).
+session_fraction_labels <- c(
+  session_01 = "Fractions 17-21",
+  session_02 = "Fractions 22-31",
+  session_03 = "Fractions 32-39",
+  session_04 = "Fractions 40-45",
+  session_05 = "Fractions 46-54",
+  session_06 = "Fractions 55-63",
+  session_07 = "Fractions 64-71"
+)
+
 id_protected_cols <- c(
   "ProductName",
   "Produit",

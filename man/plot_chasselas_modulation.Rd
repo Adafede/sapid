@@ -7,7 +7,8 @@
 plot_chasselas_modulation(
   input = NULL,
   output = "./data/figures/figure_modulation.pdf",
-  test_method = c("pratt", "sign")
+  test_method = c("pratt", "sign"),
+  p_adjust = "BH"
 )
 }
 \arguments{
@@ -18,6 +19,10 @@ built-in \link{chasselas}).}
 
 \item{test_method}{Paired test method: \code{"pratt"} (default, Pratt's
 zero-preserving Wilcoxon signed-rank test) or \code{"sign"} (binomial sign test).}
+
+\item{p_adjust}{Multiplicity adjustment across all taste x group tests,
+passed to \code{\link[stats:p.adjust]{stats::p.adjust()}} (default \code{"BH"}). \code{"none"} gives
+unadjusted p-values.}
 }
 \value{
 Output file path (\code{output}).
@@ -25,8 +30,9 @@ Output file path (\code{output}).
 \description{
 Compute before/after rating differences (\code{delta}) for Chasselas sensory
 sessions, evaluate two-sided paired tests around median zero using Pratt's
-zero-preserving signed-rank test (or exact binomial sign test), and save a
-2-panel violin/jitter summary figure.
+zero-preserving signed-rank test (or exact binomial sign test), adjust the
+p-values of all taste x group tests for multiplicity, and save a 2-panel
+violin/jitter summary figure.
 }
 \examples{
 \donttest{

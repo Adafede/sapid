@@ -21,9 +21,11 @@
 #'   over jurors (default `0.5`). Ion areas are not imputed.
 #' @param widths Integer vector of rolling fraction window widths
 #'   (default `5:9`).
-#' @param complete_grid Logical; if `TRUE` (default), complete the
-#'   `fraction x taste` grid across evaluated fractions using baseline
-#'   imputation (`imputation_factor * min_v`).
+#' @param complete_grid Logical; if `TRUE` (default), every juror who tasted a
+#'   fraction contributes to every descriptor of that fraction: a descriptor
+#'   the juror did not name counts as a zero rating and is imputed like one
+#'   (`imputation_factor` times the smallest positive rating). The
+#'   `fraction x taste` grid is completed on that basis.
 #' @param normalize_panelists Logical; if `TRUE`, apply RMS scale normalization
 #'   per juror before summing (default `FALSE`).
 #' @param greiner_kendall Logical; if `TRUE`, map Kendall's \eqn{\tau} to

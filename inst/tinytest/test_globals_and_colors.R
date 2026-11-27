@@ -491,38 +491,54 @@ expect_equal(p_at_ec50, 2 / 3, tolerance = 1e-3)
 expect_true(all(afc_fit$curve$ymin <= afc_fit$curve$y + 1e-12))
 expect_true(all(afc_fit$curve$y <= afc_fit$curve$ymax + 1e-12))
 
-# 15. prepare_taste_intensities_df: complete_grid = TRUE & normalize_panelists = TRUE
+# 15. prepare_taste_intensities_df: complete_grid = TRUE
+# Every juror who tasted a fraction contributes to every descriptor sum; an
+# unrated descriptor counts as the baseline 0.25 * min(2, 4, 6, 8) = 0.5.
 tastes_grid_in <- data.frame(
-  fraction = c("fraction_01", "fraction_01", "fraction_02", "fraction_02"),
-  session = rep("session_01", 4),
-  jury = c("jury_01", "jury_02", "jury_01", "jury_02"),
-  taste_original = c("AMER", "AMER", "ACIDE", "ACIDE"),
-  taste_harmonized = c("BITTER", "BITTER", "ACID", "ACID"),
-  value = c(2, 6, 4, 8),
+  fraction = c(
+    "fraction_01",
+    "fraction_01",
+    "fraction_02",
+    "fraction_02",
+    "fraction_03",
+    "fraction_03"
+  ),
+  session = rep("session_01", 6),
+  jury = rep(c("jury_01", "jury_02"), 3),
+  taste_original = c("AMER", "AMER", "ACIDE", "ACIDE", "AMER", "ACIDE"),
+  taste_harmonized = c("BITTER", "BITTER", "ACID", "ACID", "BITTER", "ACID"),
+  value = c(2, 6, 4, 8, 4, 2),
   stringsAsFactors = FALSE
 )
-# min_v = 2, baseline = 0.25 * 2 = 0.5
-# Without complete_grid: 2 rows (BITTER in frac 1, ACID in frac 2)
-# With complete_grid: 4 rows (both BITTER and ACID in frac 1 and frac 2, missing imputed to 0.5)
 res_grid <- prepare_taste_intensities_df(
   tastes_grid_in,
   min_jury = 2L,
   imputation_factor = 0.25,
   complete_grid = TRUE
 )
-expect_identical(nrow(res_grid), 4L)
-expect_equal(
-  res_grid$intensity_taste[
-    res_grid$fraction == 2L & res_grid$id_taste == "BITTER"
-  ],
-  0.5,
-  tolerance = 1e-12
+grid_val <- function(f, t) {
+  res_grid$intensity_taste[res_grid$fraction == f & res_grid$id_taste == t]
+}
+expect_identical(nrow(res_grid), 6L)
+expect_equal(grid_val(1L, "BITTER"), 2 + 6, tolerance = 1e-12)
+expect_equal(grid_val(2L, "BITTER"), 2 * 0.5, tolerance = 1e-12)
+expect_equal(grid_val(1L, "ACID"), 2 * 0.5, tolerance = 1e-12)
+expect_equal(grid_val(3L, "BITTER"), 4 + 0.5, tolerance = 1e-12)
+expect_equal(grid_val(3L, "ACID"), 2 + 0.5, tolerance = 1e-12)
+
+# Without complete_grid only observed ratings are summed.
+res_nogrid <- prepare_taste_intensities_df(
+  tastes_grid_in,
+  min_jury = 2L,
+  imputation_factor = 0.25,
+  complete_grid = FALSE
 )
+expect_identical(nrow(res_nogrid), 4L)
 expect_equal(
-  res_grid$intensity_taste[
-    res_grid$fraction == 1L & res_grid$id_taste == "ACID"
+  res_nogrid$intensity_taste[
+    res_nogrid$fraction == 3L & res_nogrid$id_taste == "BITTER"
   ],
-  0.5,
+  4,
   tolerance = 1e-12
 )
 

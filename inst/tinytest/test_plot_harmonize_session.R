@@ -243,3 +243,17 @@ expect_identical(names(loaded_single), "session")
 expect_identical(loaded_single$session, "session_02")
 
 unlink(input_dir, recursive = TRUE)
+
+# plot_profiles(): deprecated *_extract arguments warn before any I/O
+plot_profiles <- get("plot_profiles", envir = asNamespace("sapid"))
+expect_warning(
+  try(
+    plot_profiles(
+      annotation_path_extract = "unused.tsv",
+      features_path_fractions = tempfile(fileext = ".csv"),
+      output = tempfile(fileext = ".pdf")
+    ),
+    silent = TRUE
+  ),
+  "Deprecated and ignored argument\\(s\\): annotation_path_extract"
+)

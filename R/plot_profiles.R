@@ -11,14 +11,11 @@
 #' @param input Optional path or `data.frame` of sensory profiles (defaults to
 #'   built-in [profiles]).
 #' @param output Output PDF file path.
-#' @param annotation_path_extract Path to TIMA annotations for raw extract.
-#'   Retained for backward compatibility; currently unused.
+#' @param annotation_path_extract Deprecated and ignored; supplying it warns.
 #' @param annotation_path_fractions Path to TIMA annotations for fractions.
-#' @param features_path_extract Path to mzmine feature table for raw extract.
-#'   Retained for backward compatibility; currently unused.
+#' @param features_path_extract Deprecated and ignored; supplying it warns.
 #' @param features_path_fractions Path to mzmine feature table for fractions.
-#' @param peaks_dir_extract Directory of CAD peak comparison tables for extract.
-#'   Retained for backward compatibility; currently unused.
+#' @param peaks_dir_extract Deprecated and ignored; supplying it warns.
 #' @param peaks_dir_fractions Directory of CAD peak comparison tables for
 #'   fractions.
 #' @param min_confidence Minimum TIMA final confidence score (default `0.45`).
@@ -52,6 +49,18 @@ plot_profiles <- function(
   detector = "ms",
   type = "analysis"
 ) {
+  supplied <- c(
+    annotation_path_extract = !missing(annotation_path_extract),
+    features_path_extract = !missing(features_path_extract),
+    peaks_dir_extract = !missing(peaks_dir_extract)
+  )
+  if (any(supplied)) {
+    warning(
+      "Deprecated and ignored argument(s): ",
+      paste(names(supplied)[supplied], collapse = ", "),
+      call. = FALSE
+    )
+  }
   raw_profiles <- load_dataset_or_file(input, "profiles")
   profiles_consistent <- load_consistent_profiles(raw_profiles)
 

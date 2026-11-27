@@ -620,12 +620,15 @@ prepare_ion_intensities_df <- function(
   sub_ions <- unique(raw_ions[, keep_cols, drop = FALSE])
 
   has_m_tag <- grepl("_M_[0-9]+", area_cols)
-  frac_chr <- ifelse(
-    has_m_tag,
-    sub("^.*_M_([0-9]+).*$", "\\1", area_cols),
-    gsub("[^0-9]+", "", area_cols)
-  )
-  frac_nums <- suppressWarnings(as.integer(frac_chr))
+  if (!all(has_m_tag)) {
+    stop(
+      "Cannot read a fraction number from area column(s): ",
+      paste(area_cols[!has_m_tag], collapse = ", "),
+      ". Expected '_M_<n>' in the sample file name.",
+      call. = FALSE
+    )
+  }
+  frac_nums <- as.integer(sub("^.*_M_([0-9]+).*$", "\\1", area_cols))
   # MZmine does not write area columns in fraction order; `min_width` runs
   # must be counted over adjacent fractions.
   frac_ord <- order(frac_nums)

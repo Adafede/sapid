@@ -15,6 +15,8 @@
 #' @param file_taste_informed Optional path or `data.frame` of fraction sensory
 #'   profiles (defaults to built-in [profiles]).
 #' @param output Output PDF file path.
+#' @param raw_concentration Raw extract concentration in mg/L whose free
+#'   descriptors form the classical tasting panel (default `3.10`).
 #' @param min_panelists Minimum number of distinct jurors required to retain a
 #'   harmonized taste descriptor (default `2`).
 #' @param normalize_panelists Logical; if `TRUE` (default), apply RMS juror
@@ -33,7 +35,8 @@ plot_informed_tasting <- function(
   file_taste_informed = NULL,
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
-  normalize_panelists = TRUE
+  normalize_panelists = TRUE,
+  raw_concentration = 3.10
 ) {
   raw_fractions <- load_dataset_or_file(file_fractions_mass, "fractions")
   fraction_masses <- data.frame(
@@ -49,10 +52,18 @@ plot_informed_tasting <- function(
 
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
   conc_sub <- raw_conc[
-    as.numeric(raw_conc$concentration) == 3.10,
+    abs(as.numeric(raw_conc$concentration) - raw_concentration) < 1e-9,
     ,
     drop = FALSE
   ]
+  if (nrow(conc_sub) == 0L) {
+    stop(
+      "No ratings at raw_concentration = ",
+      raw_concentration,
+      " mg/L.",
+      call. = FALSE
+    )
+  }
   taste_raw <- stats::aggregate(value ~ taste, data = conc_sub, FUN = sum)
   taste_raw$value <- taste_raw$value / sum(taste_raw$value)
   raw_map <- c(
@@ -86,6 +97,15 @@ plot_informed_tasting <- function(
     by = "fraction",
     all.x = TRUE
   )
+  no_mass <- unique(prof_joined$fraction[is.na(prof_joined$mass)])
+  if (length(no_mass) > 0L) {
+    warning(
+      "No mass for fraction(s) ",
+      paste(no_mass, collapse = ", "),
+      "; excluded from the informed tasting.",
+      call. = FALSE
+    )
+  }
   prof_joined$weighted <- prof_joined$value * prof_joined$mass
   taste_informed <- stats::aggregate(
     weighted ~ taste,

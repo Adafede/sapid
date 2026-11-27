@@ -194,3 +194,11 @@ withr::with_tempdir({
   )
 })
 
+# plot_informed_tasting(): unknown classical concentration fails loudly
+expect_error(
+  plot_informed_tasting(
+    output = tempfile(fileext = ".pdf"),
+    raw_concentration = 99
+  ),
+  "No ratings at raw_concentration = 99"
+)

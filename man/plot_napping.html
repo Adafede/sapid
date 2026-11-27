@@ -263,7 +263,7 @@ Optional PDF file path to capture all diagnostic plots. When <code>NULL</code> i
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>Following standard Napping + Ultra-Flash Profiling methodology (Pagès, 2005), the 2D tablecloth coordinates of each panelist are analyzed as active unstandardized continuous blocks (<code>type = “c”</code>), while the descriptor word contingency table is projected as a supplementary standardized block (<code>type = “s”</code>, <code>num.group.sup = n_coord_groups + 1L</code>). Hierarchical clustering on principal components (<code>FactoMineR::HCPC()</code>) uses Ward’s minimum-variance criterion (<code>method = “ward”</code>) to avoid centroid reversals.</p>
+<p>Following standard Napping + Ultra-Flash Profiling methodology (Pagès, 2005), the 2D tablecloth coordinates of each panelist are analyzed as active unstandardized continuous blocks (<code>type = “c”</code>), while the descriptor word contingency table is projected as a supplementary scaled block (<code>type = “s”</code>, <code>num.group.sup = n_coord_groups + 1L</code>); being supplementary, it does not change the MFA axes. Hierarchical clustering on principal components (<code>FactoMineR::HCPC()</code>) uses Ward’s minimum-variance criterion (<code>method = “ward”</code>) to avoid centroid reversals.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>

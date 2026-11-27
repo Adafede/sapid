@@ -324,7 +324,7 @@ Integer vector of rolling fraction window widths (default <code>5:9</code>).
 <code id="complete_grid">complete_grid</code>
 </td>
 <td>
-Logical; if <code>TRUE</code> (default), complete the <code style="white-space: pre;">fraction x taste</code> grid across evaluated fractions using baseline imputation (<code>imputation_factor * min_v</code>).
+Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating). The <code style="white-space: pre;">fraction x taste</code> grid is completed on that basis.
 </td>
 </tr>
 <tr>

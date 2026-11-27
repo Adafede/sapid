@@ -204,6 +204,13 @@ window.Quarto = {
 <section id="sapid" class="level1">
 <h1>sapid</h1>
 <ul>
+<li><code>correlate_ion_taste_intensities()</code> / <code>plot_correlations()</code> (<code>complete_grid = TRUE</code>): every juror who tasted a fraction now contributes to every descriptor sum, with unnamed descriptors imputed as zero ratings. Missing cells were previously a single baseline value.</li>
+<li><code>plot_chasselas_modulation()</code>: p-values are adjusted across all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> no test remains below 0.05. <code>p_adjust = "none"</code> gives the previous unadjusted stars.</li>
+<li><code>plot_napping()</code>: an odd number of coordinate columns is an error.</li>
+<li><code>plot_informed_tasting()</code>: new <code>raw_concentration</code> (default 3.10 mg/L); missing fraction masses warn.</li>
+<li><code>plot_profiles()</code>: <code>*_extract</code> arguments are deprecated and warn.</li>
+<li><code>harmonize_terms()</code>: accepts UTF-8 text not marked as UTF-8 (C locale).</li>
+<li>MZmine area columns without <code>_M_&lt;n&gt;</code> in the file name are an error.</li>
 <li><code>correlate_ion_taste_intensities()</code>: new <code>correlation_method</code>, default <code>"kendall"</code> (Kendall’s tau_b for every pair). The previous behavior, a Shapiro-Wilk pretest choosing Pearson or Kendall, is <code>"auto"</code>. On the study data, rows with per-window adjusted p &lt; 0.05 go from 45048 to 42001.</li>
 <li><code>fdr_scope = "window"</code> (default) is documented as a per-window screen: on the study data no test passes 0.05 under <code>"taste"</code> or <code>"global"</code>.</li>
 <li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>: the <code>min_width</code> detection filter counted runs over MZmine column order instead of adjacent fractions. Results change; on the study data the number of retained feature rows goes from 179489 to 195821.</li>

@@ -221,7 +221,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   file_taste_informed = NULL,
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
-  normalize_panelists = TRUE
+  normalize_panelists = TRUE,
+  raw_concentration = 3.1
 )
 </code></pre>
 </section>
@@ -276,6 +277,14 @@ Minimum number of distinct jurors required to retain a harmonized taste descript
 Logical; if <code>TRUE</code> (default), apply RMS juror scaling and session panel-size weighting before mass reconstitution.
 </td>
 </tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="raw_concentration">raw_concentration</code>
+</td>
+<td>
+Raw extract concentration in mg/L whose free descriptors form the classical tasting panel (default <code>3.10</code>).
+</td>
+</tr>
 </tbody></table>
 </section>
 <section id="value" class="level3">
@@ -291,7 +300,7 @@ Logical; if <code>TRUE</code> (default), apply RMS juror scaling and session pan
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "/tmp/RtmpVWQFIL/file1e512adf0063.pdf"</code></pre>
+<pre><code>[1] "/tmp/RtmpwvkolV/file1eab7b95a02.pdf"</code></pre>
 </div>
 </div>
 

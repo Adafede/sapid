@@ -32,6 +32,15 @@ expect_error(
 )
 
 
+# harmonize_terms accepts UTF-8 bytes not marked as UTF-8 (fread in a C locale)
+x_unmarked <- rawToChar(as.raw(c(0x42, 0x4f, 0x49, 0x53, 0xc3, 0x89)))
+Encoding(x_unmarked) <- "unknown"
+data(dictionary_generic, package = "sapid")
+expect_identical(
+  harmonize_terms(dictionary = dictionary_generic, x = x_unmarked),
+  harmonize_terms(dictionary = dictionary_generic, x = "BOIS\u00c9")
+)
+
 # 2. harmonize_terms: mode distinguishing, pattern length ordering, translated_simple, fallback
 # Note: "AMER" is intentionally placed BEFORE "MINERAL AMER" to verify decreasing nchar ordering
 mini_dict <- data.frame(
@@ -160,7 +169,7 @@ data(dictionary_specific, package = "sapid")
 expect_identical(
   harmonize_terms(
     dictionary_generic,
-    x = c("amer", "boisé", "salé", "fruité", "acidité"),
+    x = c("amer", "bois\u00e9", "sal\u00e9", "fruit\u00e9", "acidit\u00e9"),
     mode = "word"
   ),
   c("BITTER", "WOODY", "SALTY", "FRUITY", "ACID")
@@ -168,10 +177,10 @@ expect_identical(
 expect_identical(
   harmonize_terms(
     dictionary_generic,
-    x = c("emboisé", "boisé_fort"),
+    x = c("embois\u00e9", "bois\u00e9_fort"),
     mode = "word"
   ),
-  c("EMBOISÉ", "BOISÉ_FORT")
+  c("EMBOIS\u00c9", "BOIS\u00c9_FORT")
 )
 expect_identical(
   harmonize_terms(

@@ -41,20 +41,20 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
     nzchar(as.character(dict_df$original))
   dict_df <- dict_df[valid_rows, , drop = FALSE]
 
-  processed_string <- toupper(x)
+  processed_string <- toupper(mark_utf8(x))
   if (length(x) == 0L || nrow(dict_df) == 0L) {
     return(processed_string)
   }
 
-  orig_chr <- as.character(dict_df$original)
+  orig_chr <- mark_utf8(dict_df$original)
   ord <- order(nchar(orig_chr), decreasing = TRUE)
   prepared_dict <- dict_df[ord, , drop = FALSE]
-  patterns <- as.character(prepared_dict$original)
+  patterns <- mark_utf8(prepared_dict$original)
 
   replacement <- if ("translated_simple" %in% names(prepared_dict)) {
-    as.character(prepared_dict$translated_simple)
+    mark_utf8(prepared_dict$translated_simple)
   } else {
-    as.character(prepared_dict$translated)
+    mark_utf8(prepared_dict$translated)
   }
 
   u_str <- unique(processed_string)

@@ -180,7 +180,7 @@ expect_true(
 )
 
 # Mojibake check across character/factor columns of all bundled datasets
-bad_char_pat <- "[^\\x09\\x0A\\x0D\\x20-\\x7E\\x{00C0}-\\x{017F}’'–—µ°±×]"
+bad_char_pat <- "[^\\x09\\x0A\\x0D\\x20-\\x7E\u00c0-\u017f\u2019'\u2013\u2014\u00b5\u00b0\u00b1\u00d7]"
 for (ds_obj in list(
   chasselas,
   concentration_afc,

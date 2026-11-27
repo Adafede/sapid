@@ -141,6 +141,15 @@ pratt_wilcox_pvalue <- function(x, md = 0) {
   2 * stats::pnorm(-z)
 }
 
+# Strings read as bytes in a non-UTF-8 locale carry encoding "unknown"; PCRE
+# with (*UCP) then rejects them. Valid UTF-8 bytes are declared as such.
+mark_utf8 <- function(x) {
+  x <- as.character(x)
+  unk <- !is.na(x) & Encoding(x) == "unknown" & validUTF8(x)
+  Encoding(x[unk]) <- "UTF-8"
+  x
+}
+
 order_numeric_labels <- function(x) {
   chr <- as.character(x)
   num <- suppressWarnings(as.numeric(chr))

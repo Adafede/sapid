@@ -138,7 +138,7 @@ withr::with_tempdir({
 
   # correlation_method = "kendall": no pretest, Kendall for the normal pair
   corr_k_out <- file.path(getwd(), "corr_kendall.tsv")
-  suppressWarnings(correlate_ion_taste_intensities(
+  capture_warnings(correlate_ion_taste_intensities(
     input_ions = ions_df,
     input_tastes = tastes_df,
     output = corr_k_out,
@@ -195,14 +195,14 @@ withr::with_tempdir({
   )
   expect_equal(row_103_b$p_value, ref_103_b$p.value, tolerance = 1e-12)
 
-  # Check Ion 104 vs SWEET (Kendall tied normal approximation with ties in BOTH x and y)
+  # Ion 104 vs SWEET: Kendall tied normal approximation (ties in both vectors)
   row_104_s <- res_c[res_c$id_ion == 104L & res_c$id_taste == "SWEET", ]
-  ref_104_s <- suppressWarnings(stats::cor.test(
+  ref_104_s <- stats::cor.test(
     x_tied,
     y_sweet,
     method = "kendall",
     exact = FALSE
-  ))
+  )
   expect_identical(row_104_s$method, "kendall")
   expect_equal(
     row_104_s$correlation,
@@ -221,7 +221,7 @@ withr::with_tempdir({
 
   # Verify greiner_kendall = TRUE and fdr_scope = "global"
   corr_greiner <- file.path(getwd(), "corr_greiner.tsv")
-  suppressWarnings(correlate_ion_taste_intensities(
+  capture_warnings(correlate_ion_taste_intensities(
     input_ions = ions_df,
     input_tastes = tastes_df,
     output = corr_greiner,
@@ -311,7 +311,7 @@ withr::with_tempdir({
     check.names = FALSE
   )
   out_comp <- file.path(getwd(), "corr_comp.tsv")
-  suppressWarnings(correlate_ion_taste_intensities(
+  capture_warnings(correlate_ion_taste_intensities(
     input_ions = ions_comp,
     input_tastes = tastes_df[
       tastes_df$taste_harmonized == "BITTER" &
@@ -399,47 +399,38 @@ withr::with_tempdir({
   corr_path <- file.path(getwd(), "corr.tsv")
   ions_path <- file.path(getwd(), "ions.csv")
   ann_path <- file.path(getwd(), "ann.tsv")
-  utils::write.table(
-    corr,
-    corr_path,
-    sep = "\t",
-    row.names = FALSE,
-    quote = FALSE
-  )
-  utils::write.table(
-    ions,
-    ions_path,
-    sep = ",",
-    row.names = FALSE,
-    quote = FALSE
-  )
-  utils::write.table(
-    ann,
-    ann_path,
-    sep = "\t",
-    row.names = FALSE,
-    quote = FALSE
-  )
+  write_tsv(corr, corr_path)
+  write_csv_plain(ions, ions_path)
+  write_tsv(ann, ann_path)
+
+  run_plot_corr <- function(
+    corr_in,
+    prefix = "c",
+    min_corr = 0.0,
+    greiner_kendall = TRUE
+  ) {
+    plot_correlations(
+      input_correlations = corr_in,
+      input_ions = ions_path,
+      annotation_path_fractions = ann_path,
+      output_1 = file.path(getwd(), paste0(prefix, "1.pdf")),
+      output_2 = file.path(getwd(), paste0(prefix, "2.pdf")),
+      output_3 = file.path(getwd(), paste0(prefix, "3.pdf")),
+      widths = 2:3,
+      min_corr = min_corr,
+      max_pval = 1.0,
+      min_intense_ions_ratio = 0.01,
+      min_jury = 1L,
+      min_area_ion = 1L,
+      min_consistency = 0.9,
+      greiner_kendall = greiner_kendall
+    )
+  }
 
   c1 <- file.path(getwd(), "c1.pdf")
   c2 <- file.path(getwd(), "c2.pdf")
   c3 <- file.path(getwd(), "c3.pdf")
-
-  ret <- plot_correlations(
-    input_correlations = corr_path,
-    input_ions = ions_path,
-    annotation_path_fractions = ann_path,
-    output_1 = c1,
-    output_2 = c2,
-    output_3 = c3,
-    widths = 2:3,
-    min_corr = 0.0,
-    max_pval = 1.0,
-    min_intense_ions_ratio = 0.01,
-    min_jury = 1L,
-    min_area_ion = 1L,
-    min_consistency = 0.9
-  )
+  ret <- run_plot_corr(corr_path)
   expect_identical(
     ret,
     list(
@@ -458,88 +449,25 @@ withr::with_tempdir({
   corr_k_only$correlation <- c(0.75, 0.75)
   corr_k_only$method <- c("kendall", "kendall")
   corr_k_only_path <- file.path(getwd(), "corr_k_only.tsv")
-  utils::write.table(
-    corr_k_only,
-    corr_k_only_path,
-    sep = "\t",
-    row.names = FALSE,
-    quote = FALSE
-  )
-  ret_k <- plot_correlations(
-    input_correlations = corr_k_only_path,
-    input_ions = ions_path,
-    annotation_path_fractions = ann_path,
-    output_1 = file.path(getwd(), "ck1.pdf"),
-    output_2 = file.path(getwd(), "ck2.pdf"),
-    output_3 = file.path(getwd(), "ck3.pdf"),
-    widths = 2:3,
-    min_corr = 0.80,
-    max_pval = 1.0,
-    min_intense_ions_ratio = 0.01,
-    min_jury = 1L,
-    min_area_ion = 1L,
-    min_consistency = 0.9,
-    greiner_kendall = TRUE
-  )
+  write_tsv(corr_k_only, corr_k_only_path)
+  ret_k <- run_plot_corr(corr_k_only_path, prefix = "ck", min_corr = 0.80)
   expect_true(file.exists(ret_k$plot_correlations_1))
 
   corr_kg <- corr_k_only
   corr_kg$method <- c("kendall_greiner", "kendall_greiner")
   corr_kg_path <- file.path(getwd(), "corr_kg.tsv")
-  utils::write.table(
-    corr_kg,
-    corr_kg_path,
-    sep = "\t",
-    row.names = FALSE,
-    quote = FALSE
-  )
+  write_tsv(corr_kg, corr_kg_path)
   expect_error(
-    plot_correlations(
-      input_correlations = corr_kg_path,
-      input_ions = ions_path,
-      annotation_path_fractions = ann_path,
-      output_1 = file.path(getwd(), "ckg1.pdf"),
-      output_2 = file.path(getwd(), "ckg2.pdf"),
-      output_3 = file.path(getwd(), "ckg3.pdf"),
-      widths = 2:3,
-      min_corr = 0.80,
-      max_pval = 1.0,
-      min_intense_ions_ratio = 0.01,
-      min_jury = 1L,
-      min_area_ion = 1L,
-      min_consistency = 0.9,
-      greiner_kendall = TRUE
-    )
+    run_plot_corr(corr_kg_path, prefix = "ckg", min_corr = 0.80)
   )
   expect_false(any(grepl("^Rplots", list.files(getwd()))))
 
-  # Error path: confident iridoids exist (for ACID), but no BITTER correlation matches
   corr_acid <- corr
   corr_acid$id_taste <- "ACID"
   corr_acid_path <- file.path(getwd(), "corr_acid.tsv")
-  utils::write.table(
-    corr_acid,
-    corr_acid_path,
-    sep = "\t",
-    row.names = FALSE,
-    quote = FALSE
-  )
+  write_tsv(corr_acid, corr_acid_path)
   expect_error(
-    plot_correlations(
-      input_correlations = corr_acid_path,
-      input_ions = ions_path,
-      annotation_path_fractions = ann_path,
-      output_1 = c1,
-      output_2 = c2,
-      output_3 = c3,
-      widths = 2:3,
-      min_corr = 0.0,
-      max_pval = 1.0,
-      min_intense_ions_ratio = 0.01,
-      min_jury = 1L,
-      min_area_ion = 1L,
-      min_consistency = 0.9
-    ),
+    run_plot_corr(corr_acid_path),
     pattern = "No BITTER correlations found for iridoid features"
   )
 })

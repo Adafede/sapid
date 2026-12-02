@@ -4,18 +4,20 @@
 
 | Domain | Files in `R/` | Notes |
 | --- | --- | --- |
-| Package & docs | `sapid-package.R`, `data.R`, `colors.R`, `globals.R` | Attach hook, roxygen dataset docs, 7 color/label objects, internal helpers + 35 NSE globals |
-| Dictionaries & session I/O | `harmonize_terms.R`, `harmonize_terms_df.R`, `get_session_info.R`, `load_session.R` | Word-boundary harmonization, FIZZ/napping metadata lookup, base `.xlsx` XML parser |
+| Package & docs | `sapid-package.R`, `data.R`, `colors.R`, `globals.R` | Attach hook, roxygen dataset docs, palettes/scales/themes, 34 NSE globals |
+| Internal utilities | `utils_cascade.R`, `utils_data.R`, `utils_intensities.R`, `utils_stats.R`, `utils_xlsx.R` | `cascade` wrappers, coercion/pivoting, ion/taste prep, Pratt/AFC math, base `.xlsx` XML parser |
+| Dictionaries & session I/O | `harmonize_terms.R`, `harmonize_terms_df.R`, `get_session_info.R`, `load_session.R` | Word-boundary harmonization, FIZZ/napping metadata lookup, session loader |
 | Sensory prep & filtering | `prepare_profiles.R`, `prepare_napping.R`, `prepare_chasselas.R`, `prepare_concentration.R`, `load_consistent_profiles.R` | Raw `.xlsx` -> clean TSV tables; jury consistency filtering |
 | Sensory & psychometric plots | `plot_profiles.R`, `plot_napping.R`, `plot_chasselas_variation.R`, `plot_chasselas_modulation.R`, `plot_concentration.R`, `plot_descriptors_network.R`, `plot_informed_tasting.R`, `plot_matrices.R`, `geom_sigmoid.R` | `ggplot2` visualizations, FactoMineR/SensoMineR napping plots, 3-AFC log-logistic psychometric curves |
-| LC-MS / CAD / NMR | `prepare_chemical_profiles.R`, `correlate_ion_taste_intensities.R`, `plot_correlations.R`, `cluster_nmr.R`, `plot_chromatograms.R` | MZmine/CAD/TIMA prep, ion-taste correlation windows, Bruker NMR Hellinger clustering |
+| LC-MS / CAD / NMR | `prepare_chemical_profiles.R`, `correlate_ion_taste_intensities.R`, `correlate_helpers.R`, `plot_correlations.R`, `plot_correlations_helpers.R`, `cluster_nmr.R`, `cluster_nmr_helpers.R`, `plot_chromatograms.R` | MZmine/CAD/TIMA prep, ion-taste correlation windows, Bruker NMR clustering |
 
-## Internal Helpers (`R/globals.R`)
+## Internal Helpers (`R/globals.R`, `R/utils_*.R`, `R/*_helpers.R`)
 
-- `utils::globalVariables()`: 35 NSE symbols. Keep `"median"`, `"stars"`, and `"time"` registered alongside data-table/ggplot column names so clean-session `R CMD check` emits no binding notes.
-- `.cascade_*` wrappers (`11` functions): resolved lazily via `utils::getFromNamespace(..., "cascade")`. Do not inline broken fallbacks or drop tests mocking them unless `cascade` API changes.
-- Base `.xlsx` reader: `read_xlsx_base()`, `resolve_xlsx_sheet_file()`, `parse_xlsx_date_styles()`, `format_excel_serial_date()`, `unescape_xml()`.
-- Statistical & plotting helpers: `fit_afc_psychometric()`, `sign_test_pvalue()`, `pratt_wilcox_pvalue()`, `order_numeric_labels()`, `fct_rev_base()`, `fct_reorder_base()`, `load_dataset_or_file()`, `prepare_ion_intensities_df()`, `prepare_taste_intensities_df()`.
+- `utils::globalVariables()` (`R/globals.R`): 34 NSE symbols. Keep `"median"`, `"stars"`, and `"time"` registered alongside data-table/ggplot column names so clean-session `R CMD check` emits no binding notes.
+- `.cascade_*` wrappers (`11` functions + `load_confident_candidates()` in `R/utils_cascade.R`): resolved lazily via `utils::getFromNamespace(..., "cascade")`. Do not inline broken fallbacks or drop tests mocking them unless `cascade` API changes.
+- Base `.xlsx` reader (`R/utils_xlsx.R`): `read_xlsx_base()`, `resolve_xlsx_sheet_file()`, `parse_xlsx_date_styles()`, `format_excel_serial_date()`, `read_xlsx_shared_strings()`, `parse_xlsx_row_cells()`, `extract_xml_attr()`, `unescape_xml()`.
+- Statistical, data, & intensity helpers (`R/utils_stats.R`, `R/utils_data.R`, `R/utils_intensities.R`): `fit_afc_psychometric()`, `sign_test_pvalue()`, `pratt_wilcox_pvalue()`, `is_numeric_string()`, `order_numeric_labels()`, `fct_rev_base()`, `fct_reorder_base()`, `load_dataset_or_file()`, `prepare_ion_intensities_df()`, `prepare_taste_intensities_df()`.
+- Pipeline helpers (`R/correlate_helpers.R`, `R/plot_correlations_helpers.R`, `R/cluster_nmr_helpers.R`): window correlation math, Greiner/TIMA/iridoid filtering, NMR peak merging and matrix clustering.
 
 ## Data & Behavior Invariants (Do Not Break)
 

@@ -33,20 +33,29 @@ discrete_rainbow_14 <- c(
   "#777777"
 )
 
+# Even-indexed subset of discrete_rainbow_14 (7 colors) used for 7-group plots.
 discrete_rainbow_7 <- discrete_rainbow_14[rep(
   c(FALSE, TRUE),
   length.out = length(discrete_rainbow_14)
 )]
 
-theme_sapid_bold <- function(...) {
-  ggplot2::theme(
-    axis.text = ggplot2::element_text(color = "#767676"),
-    axis.title = ggplot2::element_text(color = "#767676"),
-    legend.text = ggplot2::element_text(color = "#767676"),
-    text = ggplot2::element_text(face = "bold", color = "#767676", size = 20),
-    ...
-  )
-}
+taste_palette <- c(
+  "OTHER" = "grey90",
+  "ACID" = "#882E72",
+  "ASTRINGENT" = "#7BAFDE",
+  "BITTER" = "#D1BBD7",
+  "CARTON" = "#DC050C",
+  "FATTY" = "#AE76A3",
+  "FRESH" = "#5289C7",
+  "METALLIC" = "#E8601C",
+  "MOUTHFILLING" = "#4EB265",
+  "PUNGENT" = "#F1932D",
+  "SALTY" = "#F6C141",
+  "SWEET" = "#90C987",
+  "UMAMI" = "#CAE0AB",
+  "VOLUME" = "#1965B0",
+  "WOODY" = "#F7F056"
+)
 
 batlow <- c(
   "#011959",
@@ -64,6 +73,44 @@ scale_fill_batlow <- function(...) {
 
 scale_color_batlow <- function(...) {
   ggplot2::scale_color_gradientn(colours = batlow, ...)
+}
+
+scale_color_concentration <- function() {
+  ggplot2::scale_color_gradient2(
+    low = "#f7fcf5",
+    mid = "#74c476",
+    high = "#00441b"
+  )
+}
+
+theme_sapid_bold <- function(...) {
+  ggplot2::theme(
+    axis.text = ggplot2::element_text(color = "#767676"),
+    axis.title = ggplot2::element_text(color = "#767676"),
+    legend.text = ggplot2::element_text(color = "#767676"),
+    text = ggplot2::element_text(face = "bold", color = "#767676", size = 20),
+    ...
+  )
+}
+
+theme_sapid_violin <- function(...) {
+  ggplot2::theme(
+    legend.position = "right",
+    title = ggplot2::element_text(face = "bold"),
+    strip.text = ggplot2::element_text(face = "bold"),
+    axis.title.x = ggplot2::element_blank(),
+    axis.text.x = ggplot2::element_blank(),
+    axis.ticks = ggplot2::element_blank(),
+    ...
+  )
+}
+
+theme_sapid_bar <- function(...) {
+  theme_sapid_bold(
+    legend.title = ggplot2::element_text(face = "bold"),
+    axis.text.x = ggplot2::element_text(angle = 90, hjust = 1),
+    ...
+  )
 }
 
 format_scaled_number <- function(x, suffixes) {

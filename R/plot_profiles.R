@@ -107,10 +107,7 @@ plot_profiles <- function(
     ggplot2::theme_bw() +
     ggplot2::xlab("Fraction") +
     ggplot2::ylab("Taste intensity") +
-    theme_sapid_bold(
-      legend.title = ggplot2::element_text(face = "bold"),
-      axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)
-    )
+    theme_sapid_bar()
 
   features_informed_fractions <- list.files(
     peaks_dir_fractions,
@@ -229,10 +226,7 @@ plot_profiles <- function(
     ggplot2::xlab("Fraction") +
     ggplot2::ylab("Feature intensity") +
     ggplot2::scale_y_continuous(labels = label_short_scale) +
-    theme_sapid_bold(
-      legend.title = ggplot2::element_text(face = "bold"),
-      axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)
-    )
+    theme_sapid_bar()
 
   profiles <- ggpubr::ggarrange(
     profile_sensorial,

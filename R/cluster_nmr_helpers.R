@@ -1,0 +1,237 @@
+validate_cluster_nmr_args <- function(
+  k,
+  peak_width_ppm,
+  ppm_min,
+  ppm_max,
+  range_exclude_area,
+  range_without_peaks
+) {
+  if (
+    !is.numeric(k) ||
+      length(k) != 1L ||
+      !is.finite(k) ||
+      k < 1 ||
+      k != floor(k)
+  ) {
+    stop("'k' must be a positive integer.", call. = FALSE)
+  }
+  if (
+    !is.numeric(peak_width_ppm) ||
+      length(peak_width_ppm) != 1L ||
+      !is.finite(peak_width_ppm) ||
+      peak_width_ppm < 0
+  ) {
+    stop(
+      "'peak_width_ppm' must be a single non-negative finite number.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.numeric(ppm_min) ||
+      length(ppm_min) != 1L ||
+      !is.finite(ppm_min) ||
+      !is.numeric(ppm_max) ||
+      length(ppm_max) != 1L ||
+      !is.finite(ppm_max) ||
+      ppm_min >= ppm_max
+  ) {
+    stop("'ppm_min' must be strictly less than 'ppm_max'.", call. = FALSE)
+  }
+  for (rng_nm in c("range_exclude_area", "range_without_peaks")) {
+    rng <- if (rng_nm == "range_exclude_area") {
+      range_exclude_area
+    } else {
+      range_without_peaks
+    }
+    if (
+      !is.numeric(rng) ||
+        length(rng) != 2L ||
+        !all(is.finite(rng)) ||
+        rng[1L] > rng[2L]
+    ) {
+      stop(
+        "'",
+        rng_nm,
+        "' must be a finite length-2 vector with min <= max.",
+        call. = FALSE
+      )
+    }
+  }
+}
+
+merge_nmr_peaks <- function(raw_ppm, peak_width_ppm) {
+  raw_ppm <- sort(unique(as.numeric(raw_ppm)))
+  raw_ppm <- raw_ppm[is.finite(raw_ppm)]
+  if (length(raw_ppm) > 1L && peak_width_ppm > 0) {
+    ppm_clusters <- cumsum(c(1L, diff(raw_ppm) > (peak_width_ppm / 2)))
+    as.numeric(tapply(raw_ppm, ppm_clusters, mean))
+  } else {
+    raw_ppm
+  }
+}
+
+build_nmr_peak_matrix <- function(meta_df, range_exclude_area, area_min) {
+  # Label rows from the dataset itself: AlpsNMR keeps the on-disk sample
+  # order, not the order of `experiments_fractions`.
+  frac_short <- gsub(
+    "proton_",
+    "",
+    as.character(meta_df$NMRExperiment),
+    fixed = TRUE
+  )
+
+  is_num <- vapply(meta_df, is.numeric, logical(1L))
+  num_mat <- as.matrix(meta_df[, is_num, drop = FALSE])
+  ppm_labels <- gsub(
+    "\\.\\.\\..*",
+    "",
+    gsub("ppm_", "", colnames(num_mat), fixed = TRUE)
+  )
+  valid_ppm <- is_numeric_string(ppm_labels)
+  ppm_cols <- rep(NA_real_, length(ppm_labels))
+  ppm_cols[valid_ppm] <- as.numeric(trimws(ppm_labels[valid_ppm]))
+
+  valid_cols <- !is.na(ppm_cols) &
+    (ppm_cols < range_exclude_area[1L] | ppm_cols > range_exclude_area[2L])
+  num_mat <- num_mat[, valid_cols, drop = FALSE]
+  if (ncol(num_mat) == 0L) {
+    stop(
+      "No NMR peak bins remain after excluding 'range_exclude_area'.",
+      call. = FALSE
+    )
+  }
+  num_mat[!is.finite(num_mat) | num_mat <= area_min] <- 0
+  peak_mat <- sqrt(num_mat)
+  rownames(peak_mat) <- frac_short
+  peak_mat
+}
+
+cluster_nmr_matrix <- function(peak_mat, k, dist_method) {
+  n_samples <- nrow(peak_mat)
+  if (n_samples < 2L) {
+    stop(
+      "At least 2 fraction spectra are required for hierarchical clustering; got ",
+      n_samples,
+      ".",
+      call. = FALSE
+    )
+  }
+  if (k > n_samples) {
+    stop(
+      "Number of clusters 'k' (",
+      k,
+      ") exceeds number of fraction spectra (",
+      n_samples,
+      ").",
+      call. = FALSE
+    )
+  }
+  dist_mat <- stats::dist(peak_mat, method = dist_method)
+  if (!all(is.finite(dist_mat))) {
+    stop(
+      "Non-finite distances encountered during NMR clustering.",
+      call. = FALSE
+    )
+  }
+  hc <- stats::hclust(dist_mat, method = "ward.D2")
+
+  paired_k <- paired[seq_len(min(k, length(paired)))]
+  dend <- hc |>
+    stats::as.dendrogram() |>
+    dendextend::set("branches_k_color", k = k, value = paired_k) |>
+    dendextend::set("labels_colors", k = k, value = paired_k) |>
+    dendextend::set("labels_cex", 1) |>
+    sort()
+
+  dend_attr <- dendextend::get_leaves_attr(dend, "nodePar")
+  leaf_cols <- as.character(unlist(
+    dend_attr[names(dend_attr) == "lab.col"],
+    use.names = FALSE
+  ))
+  leaf_labels <- as.character(labels(dend))
+  frac_short <- rownames(peak_mat)
+  idx_match <- match(frac_short, leaf_labels)
+
+  groups <- data.frame(
+    group = leaf_cols[idx_match],
+    rowname = frac_short,
+    stringsAsFactors = FALSE
+  )
+  list(dend = dend, groups = groups)
+}
+
+build_nmr_spectra_plot <- function(
+  dataset_fractions,
+  groups,
+  ppm_min,
+  ppm_max,
+  ylim
+) {
+  axis_ppm <- round(as.numeric(dataset_fractions$axis), digits = 3L)
+  data_mat <- as.matrix(dataset_fractions$data_1r)
+  summed_mat <- rowsum(t(data_mat), axis_ppm, reorder = TRUE, na.rm = TRUE)
+  ppm_vals <- as.numeric(rownames(summed_mat))
+  n_ppm <- length(ppm_vals)
+  spectra_short <- gsub(
+    "proton_",
+    "",
+    AlpsNMR::nmr_meta_get_column(dataset_fractions, "NMRExperiment"),
+    fixed = TRUE
+  )
+  n_fr <- length(spectra_short)
+
+  table_xy_ready <- data.frame(
+    rowname = rep(spectra_short, each = n_ppm),
+    name = rep(ppm_vals, times = n_fr),
+    value = as.numeric(summed_mat),
+    group = rep(
+      groups$group[match(spectra_short, groups$rowname)],
+      each = n_ppm
+    ),
+    stringsAsFactors = FALSE
+  )
+  table_xy_ready$rowname <- fct_rev_base(table_xy_ready$rowname)
+
+  table_xy_ready |>
+    ggplot2::ggplot(
+      mapping = ggplot2::aes(
+        x = name,
+        y = value,
+        group = group,
+        color = group
+      )
+    ) +
+    ggplot2::geom_line(linewidth = 0.5) +
+    ggplot2::facet_grid(rowname ~ .) +
+    ggplot2::ylim(ylim) +
+    ggplot2::scale_x_reverse(
+      limits = c(round(ppm_max), round(ppm_min)),
+      n.breaks = max(2L, round(ppm_max - ppm_min))
+    ) +
+    ggplot2::scale_color_identity() +
+    ggplot2::theme_minimal() +
+    ggplot2::xlab("ppm") +
+    theme_sapid_bold(
+      axis.text.y = ggplot2::element_blank(),
+      axis.ticks = ggplot2::element_blank(),
+      axis.title.y = ggplot2::element_blank(),
+      legend.position = "none",
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank(),
+      panel.spacing.y = ggplot2::unit(x = -100, units = "pt"),
+      plot.title = ggplot2::element_blank(),
+      plot.subtitle = ggplot2::element_blank(),
+      plot.caption = ggplot2::element_blank(),
+      strip.text = ggplot2::element_blank(),
+      strip.background = ggplot2::element_blank()
+    )
+}
+
+build_nmr_dendrogram_plot <- function(dend) {
+  dend |>
+    dendextend::as.ggdend() |>
+    ggplot2::ggplot(horiz = TRUE, mapping = ggplot2::aes(size = 0.5)) +
+    ggplot2::theme(
+      plot.margin = ggplot2::margin(t = 75, r = 0, b = 2, l = 0, "pt")
+    )
+}

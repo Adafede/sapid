@@ -5,6 +5,10 @@ StatSigmoid <- ggplot2::ggproto(
   "StatSigmoid",
   ggplot2::Stat,
   setup_data = function(data, params) {
+    if (nrow(data) == 0L) {
+      data$group <- integer(0)
+      return(as.data.frame(data))
+    }
     data$group <- stats::ave(
       seq_len(nrow(data)),
       data$PANEL,
@@ -100,12 +104,33 @@ sigmoid <- function(
   if (!direction %in% c("x", "y")) {
     stop("Only the directions x or y is allowed.", call. = FALSE)
   }
+  coords <- list(
+    x_from = x_from,
+    x_to = x_to,
+    y_from = y_from,
+    y_to = y_to
+  )
+  for (nm in names(coords)) {
+    val <- coords[[nm]]
+    if (!is.numeric(val) || length(val) != 1L || !is.finite(val)) {
+      stop("'", nm, "' must be a single finite numeric value.", call. = FALSE)
+    }
+  }
   if (
-    !is.numeric(smooth) || length(smooth) != 1L || is.na(smooth) || smooth <= 0
+    !is.numeric(smooth) ||
+      length(smooth) != 1L ||
+      !is.finite(smooth) ||
+      smooth <= 0
   ) {
     stop("'smooth' must be a positive number.", call. = FALSE)
   }
-  if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 2) {
+  if (
+    !is.numeric(n) ||
+      length(n) != 1L ||
+      !is.finite(n) ||
+      n < 2 ||
+      n != floor(n)
+  ) {
     stop("'n' must be an integer >= 2.", call. = FALSE)
   }
 

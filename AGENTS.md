@@ -10,9 +10,9 @@ R package (`0.0.0.9002`, R `>= 4.5.0`) integrating sensory evaluation with LC-MS
 
 ## Repository Map
 
-- `R/` (27 files, 24 exports in `NAMESPACE`): core package code, datasets (`R/data.R`), package hooks (`R/sapid-package.R`), internal helpers and 35 NSE symbols (`R/globals.R`), 7 color/axis objects (`R/colors.R`).
+- `R/` (35 files, 24 exports in `NAMESPACE`): core package code, datasets (`R/data.R`), package hooks (`R/sapid-package.R`), 34 NSE symbols (`R/globals.R`), palettes/scales/themes (`R/colors.R`), and internal helpers (`R/utils_*.R`, `R/*_helpers.R`).
 - `data/`: 10 tracked `.rda` datasets (`chasselas`, `concentration_afc`, `dictionary_generic`, `dictionary_napping`, `dictionary_specific`, `fractions`, `groups`, `napping_coordinates`, `napping_descriptors`, `profiles`) plus optional gitignored local research subdirs.
-- `inst/tinytest/` (8 `test_*.R` suites + `fixtures/`), invoked by `tests/tinytest.R`.
+- `inst/tinytest/` (9 `test_*.R` suites + `fixtures/`), invoked by `tests/tinytest.R`.
 - `inst/scripts/` (17 analysis scripts), `vignettes/` (1 vignette + 2 articles), `man/` (34 `.Rd` files).
 - Tooling configs: `.air.toml` (`line-width = 80`), `.lintr` (`line_length_linter(120L)`), `prek.toml`, `inst/WORDLIST`.
 

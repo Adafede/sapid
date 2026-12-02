@@ -1,0 +1,143 @@
+chasselas_tastes <- c(
+  "sourness",
+  "bitterness",
+  "sweetness",
+  "saltiness",
+  "fatness, volume",
+  "balance",
+  "freshness",
+  "persistency",
+  "mouthwatering"
+)
+
+# Tasting session -> fractions it covered (session_<k> = fraction cluster k).
+session_fraction_labels <- c(
+  session_01 = "Fractions 17-21",
+  session_02 = "Fractions 22-31",
+  session_03 = "Fractions 32-39",
+  session_04 = "Fractions 40-45",
+  session_05 = "Fractions 46-54",
+  session_06 = "Fractions 55-63",
+  session_07 = "Fractions 64-71"
+)
+
+id_protected_cols <- c(
+  "ProductName",
+  "Produit",
+  "session",
+  "CJ",
+  "Date",
+  "Judge",
+  "judge",
+  "jury",
+  "date",
+  "product"
+)
+
+is_numeric_string <- function(x) {
+  chr <- trimws(as.character(x))
+  !is.na(chr) &
+    grepl(
+      "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+      chr,
+      perl = TRUE
+    )
+}
+
+# Strings read as bytes in a non-UTF-8 locale carry encoding "unknown"; PCRE
+# with (*UCP) then rejects them. Valid UTF-8 bytes are declared as such.
+mark_utf8 <- function(x) {
+  x <- as.character(x)
+  unk <- !is.na(x) & Encoding(x) == "unknown" & validUTF8(x)
+  Encoding(x[unk]) <- "UTF-8"
+  x
+}
+
+fct_rev_base <- function(f) {
+  f <- as.factor(f)
+  factor(f, levels = rev(levels(f)))
+}
+
+fct_reorder_base <- function(f, x, fun = stats::median, desc = FALSE) {
+  f <- as.factor(f)
+  scores <- tapply(x, f, FUN = fun)
+  factor(
+    f,
+    levels = levels(f)[order(scores, decreasing = desc, na.last = TRUE)]
+  )
+}
+
+order_numeric_labels <- function(x) {
+  chr <- as.character(x)
+  if (length(chr) > 0L && all(is_numeric_string(chr))) {
+    num <- as.numeric(trimws(chr))
+    u_idx <- !duplicated(chr)
+    ord_lvls <- chr[u_idx][order(num[u_idx])]
+    factor(chr, levels = ord_lvls)
+  } else {
+    chr
+  }
+}
+
+recode_jury_ids <- function(x) {
+  sprintf("jury_%02d", match(x, sort(unique(x))))
+}
+
+load_dataset_or_file <- function(input, dataset_name) {
+  if (is.data.frame(input)) {
+    return(as.data.frame(input, stringsAsFactors = FALSE))
+  }
+  if (is.null(input) || (is.character(input) && !nzchar(input))) {
+    env <- new.env(parent = emptyenv())
+    utils::data(list = dataset_name, package = "sapid", envir = env)
+    return(as.data.frame(
+      get(dataset_name, envir = env),
+      stringsAsFactors = FALSE
+    ))
+  }
+  data.table::fread(input, data.table = FALSE)
+}
+
+pivot_cols_long <- function(
+  df,
+  id_cols,
+  measure_cols,
+  value_fn = identity,
+  include_name = TRUE
+) {
+  n_rows <- nrow(df)
+  parts <- lapply(measure_cols, function(col_nm) {
+    sub_df <- df[, id_cols, drop = FALSE]
+    if (include_name) {
+      sub_df$name <- rep(col_nm, n_rows)
+    }
+    sub_df$value <- value_fn(df[[col_nm]])
+    sub_df[!is.na(sub_df$value), , drop = FALSE]
+  })
+  do.call(rbind, parts)
+}
+
+pivot_numeric_descriptors_long <- function(df) {
+  is_num <- vapply(df, is.numeric, logical(1L))
+  num_cols <- setdiff(names(df)[is_num], id_protected_cols)
+  id_cols <- setdiff(names(df), num_cols)
+  out <- pivot_cols_long(df, id_cols, num_cols)
+  if (!is.null(out)) {
+    rownames(out) <- NULL
+  }
+  out
+}
+
+load_sessions_df <- function(sessions, input_dir, tab) {
+  session_infos <- lapply(sessions, get_session_info)
+  session_dfs <- lapply(
+    session_infos,
+    load_session,
+    input_dir = input_dir,
+    tab = tab
+  )
+  as.data.frame(
+    data.table::rbindlist(session_dfs, use.names = TRUE, fill = TRUE),
+    stringsAsFactors = FALSE
+  )
+}

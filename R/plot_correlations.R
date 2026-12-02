@@ -1,3 +1,55 @@
+build_correlation_scatter_panel <- function(
+  df,
+  mapping,
+  facet_var,
+  facet_scales,
+  ncol,
+  ylab_txt,
+  color_scales,
+  theme_extra,
+  ylim_vals = NULL
+) {
+  p <- df |>
+    ggplot2::ggplot(mapping = mapping) +
+    ggplot2::facet_wrap(facet_var, scales = facet_scales, ncol = ncol) +
+    ggplot2::geom_point(size = 2) +
+    ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
+    ggrepel::geom_text_repel(
+      mapping = ggplot2::aes(label = as.character(fraction)),
+      size = 5
+    ) +
+    ggplot2::xlab("Ion intensity") +
+    ggplot2::ylab(ylab_txt) +
+    ggplot2::scale_x_continuous(labels = label_si_number) +
+    color_scales +
+    ggplot2::theme_minimal() +
+    theme_extra
+  if (!is.null(ylim_vals)) {
+    p <- p + ggplot2::ylim(ylim_vals)
+  }
+  p
+}
+
+build_correlation_profile_bar <- function(df, xlab_txt, ylab_txt) {
+  df |>
+    ggplot2::ggplot(
+      mapping = ggplot2::aes(
+        x = fraction,
+        y = median,
+        fill = taste,
+        color = taste
+      )
+    ) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(values = taste_palette) +
+    ggplot2::scale_color_manual(values = taste_palette) +
+    ggplot2::labs(fill = "Taste", color = "Taste") +
+    ggplot2::theme_bw() +
+    ggplot2::xlab(xlab_txt) +
+    ggplot2::ylab(ylab_txt) +
+    theme_sapid_bar()
+}
+
 #' Plot significant ion-taste correlations and iridoid profiles
 #'
 #' Filter rolling-window ion-taste correlations by FDR-adjusted p-value,
@@ -21,6 +73,7 @@
 #' divided by 300 and 100 respectively so they share an axis with the other
 #' tastes; the axis label states the factors.
 #'
+#' @include colors.R
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_3465 Correlation
@@ -91,15 +144,13 @@ plot_correlations <- function(
   complete_grid = TRUE
 ) {
   min_width <- min(widths)
-  min_min_width <- min_width * min_intense_ions_ratio
 
-  correlations <- data.table::fread(input_correlations, data.table = FALSE)
-  if (greiner_kendall && "method" %in% names(correlations)) {
-    is_k <- !is.na(correlations$method) & correlations$method == "kendall"
-    correlations$correlation[is_k] <- sin(
-      pi / 2 * correlations$correlation[is_k]
-    )
-    correlations$method[is_k] <- "kendall_greiner"
+  correlations <- apply_greiner_idempotent(
+    data.table::fread(input_correlations, data.table = FALSE),
+    greiner_kendall = greiner_kendall
+  )
+  if (nrow(correlations) == 0L) {
+    stop("Input correlation table is empty.", call. = FALSE)
   }
 
   df_ion_intensities <- prepare_ion_intensities_df(
@@ -107,6 +158,12 @@ plot_correlations <- function(
     min_width = min_width,
     min_area_ion = min_area_ion
   )
+  if (nrow(df_ion_intensities) == 0L) {
+    stop(
+      "No ion features passed the min_width and min_area_ion filters.",
+      call. = FALSE
+    )
+  }
 
   conf_cand <- load_confident_candidates(
     annotation_path_fractions,
@@ -114,53 +171,11 @@ plot_correlations <- function(
     min_confidence = min_confidence,
     as_df = TRUE
   )
-
-  ion_sums <- stats::aggregate(
-    intensity_ion ~ id_ion,
-    data = df_ion_intensities,
-    FUN = sum
-  )
-  names(ion_sums)[names(ion_sums) == "id_ion"] <- "feature_id"
-
-  candidates_confident_fractions <- merge(
+  candidates_confident_fractions <- deduplicate_confident_candidates(
     conf_cand,
-    ion_sums,
-    by = "feature_id",
-    all.x = TRUE
+    df_ion_intensities,
+    rt_window = rt_window
   )
-  rt_col <- if ("rt" %in% names(candidates_confident_fractions)) {
-    as.numeric(candidates_confident_fractions$rt)
-  } else if ("feature_rt" %in% names(candidates_confident_fractions)) {
-    as.numeric(candidates_confident_fractions$feature_rt)
-  } else {
-    warning(
-      "No 'rt' or 'feature_rt' column; isomers sharing an InChIKey 2D ",
-      "are collapsed regardless of retention time.",
-      call. = FALSE
-    )
-    rep(0, nrow(candidates_confident_fractions))
-  }
-  rt_bin <- if (is.finite(rt_window) && rt_window > 0) {
-    round(rt_col / rt_window) * rt_window
-  } else {
-    rep(0, nrow(candidates_confident_fractions))
-  }
-  ik_rt_key <- paste(
-    candidates_confident_fractions$inchikey_2D,
-    rt_bin,
-    sep = "\r"
-  )
-  max_by_ik <- stats::ave(
-    candidates_confident_fractions$intensity_ion,
-    ik_rt_key,
-    FUN = function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
-  )
-  candidates_confident_fractions <- candidates_confident_fractions[
-    !is.na(candidates_confident_fractions$intensity_ion) &
-      candidates_confident_fractions$intensity_ion == max_by_ik,
-    ,
-    drop = FALSE
-  ]
 
   df_taste_intensities <- prepare_taste_intensities_df(
     input_tastes = input_tastes,
@@ -168,133 +183,32 @@ plot_correlations <- function(
     imputation_factor = imputation_factor,
     complete_grid = complete_grid
   )
+  if (nrow(df_taste_intensities) == 0L) {
+    stop(
+      "No consistent sensory taste profiles remain after filtering.",
+      call. = FALSE
+    )
+  }
 
-  ion_splits <- split(df_ion_intensities, df_ion_intensities$id_ion)
-  top_fracs_map <- lapply(ion_splits, function(sub_df) {
-    ord <- order(sub_df$intensity_ion, decreasing = TRUE)
-    top_n <- sub_df[ord[seq_len(min(nrow(sub_df), min_width))], , drop = FALSE]
-    sort(as.character(top_n$fraction))
-  })
-
-  ion_ids_int <- as.integer(names(top_fracs_map))
-  u_wins <- unique(as.character(correlations$fractions))
-  win_splits <- strsplit(u_wins, " ", fixed = TRUE)
-  ion_tokens <- unlist(top_fracs_map, use.names = FALSE)
-  win_tokens <- unlist(win_splits, use.names = FALSE)
-  all_frac_tokens <- unique(c(ion_tokens, win_tokens))
-  m_ion <- matrix(
-    0,
-    nrow = length(top_fracs_map),
-    ncol = length(all_frac_tokens)
+  overlap <- build_window_overlap_filter(
+    df_ion_intensities,
+    u_wins = unique(as.character(correlations$fractions)),
+    min_width = min_width,
+    min_intense_ions_ratio = min_intense_ions_ratio
   )
-  if (length(ion_tokens) > 0L) {
-    m_ion[
-      cbind(
-        rep(seq_along(top_fracs_map), lengths(top_fracs_map)),
-        match(ion_tokens, all_frac_tokens)
-      )
-    ] <- 1
-  }
-  m_win <- matrix(0, nrow = length(all_frac_tokens), ncol = length(u_wins))
-  if (length(win_tokens) > 0L) {
-    m_win[
-      cbind(
-        match(win_tokens, all_frac_tokens),
-        rep(seq_along(win_splits), lengths(win_splits))
-      )
-    ] <- 1
-  }
-  overlap_mat <- (m_ion %*% m_win) >= min_min_width
-
-  filter_overlapping_windows <- function(df) {
-    df$fractions.x <- as.character(df$fractions)
-    ion_idx <- match(df$id_ion, ion_ids_int)
-    win_idx <- match(df$fractions.x, u_wins)
-    keep <- !is.na(ion_idx) & overlap_mat[cbind(ion_idx, win_idx)]
-    df[keep, , drop = FALSE]
-  }
 
   corr_sig <- correlations[
     correlations$p_adjusted < max_pval &
-      correlations$id_ion %in% ion_ids_int,
+      correlations$id_ion %in% overlap$ion_ids_int,
     ,
     drop = FALSE
   ]
-  correlations_significant <- filter_overlapping_windows(corr_sig)
-
-  pos_sub <- correlations_significant[
-    correlations_significant$correlation > min_corr,
-    ,
-    drop = FALSE
-  ]
-  pos_sub <- merge(
-    pos_sub,
+  correlations_significant <- overlap$filter(corr_sig)
+  indices_significant_pos <- select_top_positive_correlations(
+    correlations_significant,
     candidates_confident_fractions,
-    by.x = "id_ion",
-    by.y = "feature_id",
-    all.x = TRUE
-  )
-  n_win <- lengths(strsplit(
-    as.character(pos_sub$fractions.x),
-    " ",
-    fixed = TRUE
-  ))
-  r_clamped <- pmin(pmax(pos_sub$correlation, -0.9999), 0.9999)
-  fisher_z <- atanh(abs(r_clamped)) * sqrt(pmax(1, n_win - 3))
-  s_tima <- as.numeric(pos_sub$score_final)
-  s_tima_conf <- ifelse(
-    !is.na(s_tima) & s_tima >= min_confidence,
-    s_tima,
-    0.1 * s_tima
-  )
-  pos_sub$score_mixed <- sign(pos_sub$correlation) *
-    tanh(fisher_z / 3) *
-    s_tima_conf
-  pos_sub <- unique(
-    pos_sub[order(pos_sub$score_mixed, decreasing = TRUE), , drop = FALSE]
-  )
-  has_any_score <- !all(is.na(pos_sub$score_mixed))
-  pos_splits <- split(pos_sub, pos_sub$id_taste)
-  pos_filtered_list <- lapply(pos_splits, function(s) {
-    if (has_any_score) {
-      if (all(is.na(s$score_mixed))) {
-        return(s[0L, , drop = FALSE])
-      }
-      s <- s[
-        !is.na(s$score_mixed) &
-          s$score_mixed == max(s$score_mixed, na.rm = TRUE),
-        ,
-        drop = FALSE
-      ]
-    }
-    if (!all(is.na(s$p_adjusted))) {
-      s <- s[
-        !is.na(s$p_adjusted) & s$p_adjusted == min(s$p_adjusted, na.rm = TRUE),
-        ,
-        drop = FALSE
-      ]
-    }
-    nc <- nchar(s$fractions.x)
-    s[nc == max(nc, na.rm = TRUE), , drop = FALSE]
-  })
-  correlations_significant_filtered_pos <- do.call(rbind, pos_filtered_list)
-
-  pos_pairs <- unique(
-    correlations_significant_filtered_pos[,
-      c("id_ion", "id_taste", "fractions.x"),
-      drop = FALSE
-    ]
-  )
-  pos_frac_tokens <- strsplit(
-    as.character(pos_pairs$fractions.x),
-    " ",
-    fixed = TRUE
-  )
-  indices_significant_pos <- data.frame(
-    id_ion = rep(as.integer(pos_pairs$id_ion), lengths(pos_frac_tokens)),
-    id_taste = rep(as.character(pos_pairs$id_taste), lengths(pos_frac_tokens)),
-    fraction = as.integer(unlist(pos_frac_tokens, use.names = FALSE)),
-    stringsAsFactors = FALSE
+    min_corr = min_corr,
+    min_confidence = min_confidence
   )
 
   df_merged <- merge(df_taste_intensities, df_ion_intensities, by = "fraction")
@@ -304,313 +218,98 @@ plot_correlations <- function(
     by = c("fraction", "id_ion", "id_taste")
   )
 
-  taste_palette <- c(
-    "OTHER" = "grey90",
-    "ACID" = "#882E72",
-    "ASTRINGENT" = "#7BAFDE",
-    "BITTER" = "#D1BBD7",
-    "CARTON" = "#DC050C",
-    "FATTY" = "#AE76A3",
-    "FRESH" = "#5289C7",
-    "METALLIC" = "#E8601C",
-    "MOUTHFILLING" = "#4EB265",
-    "PUNGENT" = "#F1932D",
-    "SALTY" = "#F6C141",
-    "SWEET" = "#90C987",
-    "UMAMI" = "#CAE0AB",
-    "VOLUME" = "#1965B0",
-    "WOODY" = "#F7F056"
-  )
-
-  plot_correlations_1 <- df_merged_pos |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = intensity_ion,
-        y = intensity_taste,
-        color = id_taste,
-        fill = id_taste
-      )
-    ) +
-    ggplot2::facet_wrap("id_taste", scales = "free", ncol = 3) +
-    ggplot2::geom_point(size = 2) +
-    ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
-    ggrepel::geom_text_repel(
-      mapping = ggplot2::aes(label = as.character(fraction)),
-      size = 5
-    ) +
-    ggplot2::xlab("Ion intensity") +
-    ggplot2::ylab("Taste intensity") +
-    ggplot2::scale_x_continuous(labels = label_si_number) +
-    ggplot2::scale_color_manual(values = taste_palette) +
-    ggplot2::scale_fill_manual(values = taste_palette) +
-    ggplot2::theme_minimal() +
-    theme_sapid_bold(
+  plot_correlations_1 <- build_correlation_scatter_panel(
+    df = df_merged_pos,
+    mapping = ggplot2::aes(
+      x = intensity_ion,
+      y = intensity_taste,
+      color = id_taste,
+      fill = id_taste
+    ),
+    facet_var = "id_taste",
+    facet_scales = "free",
+    ncol = 3,
+    ylab_txt = "Taste intensity",
+    color_scales = list(
+      ggplot2::scale_color_manual(values = taste_palette),
+      ggplot2::scale_fill_manual(values = taste_palette)
+    ),
+    theme_extra = theme_sapid_bold(
       strip.text = ggplot2::element_text(color = "#767676"),
-      plot.margin = ggplot2::margin(
-        l = 5,
-        t = 5,
-        b = 5,
-        r = 20
-      ),
+      plot.margin = ggplot2::margin(l = 5, t = 5, b = 5, r = 20),
       legend.position = "none"
     )
+  )
   .cascade_check_export_dir(dirname(output_1))
-  plot_correlations_1 |>
-    ggplot2::ggsave(
-      filename = output_1,
-      width = 12,
-      height = 12
-    )
-
-  iridoid_mask <- grepl(
-    "iridoid",
-    candidates_confident_fractions$best_candidate_3,
-    ignore.case = TRUE
-  ) &
-    grepl(
-      "iridoid",
-      candidates_confident_fractions$consensus_3,
-      ignore.case = TRUE
-    ) &
-    !is.na(candidates_confident_fractions$consistency_3) &
-    (candidates_confident_fractions$consistency_3 >= min_consistency)
-
-  iridoids <- candidates_confident_fractions[iridoid_mask, , drop = FALSE]
-  iridoids <- iridoids[!duplicated(iridoids$feature_id), , drop = FALSE]
-  names(iridoids)[names(iridoids) == "feature_id"] <- "id_ion"
-
-  if (nrow(iridoids) == 0L) {
-    stop(
-      "No confident iridoid annotations among fraction features.",
-      call. = FALSE
-    )
-  }
-
-  bitter_corr <- correlations[
-    correlations$id_taste == "BITTER" &
-      correlations$id_ion %in% iridoids$id_ion &
-      correlations$id_ion %in% ion_ids_int,
-    ,
-    drop = FALSE
-  ]
-  bitter_irid <- merge(bitter_corr, iridoids, by = "id_ion")
-  if (nrow(bitter_irid) == 0L) {
-    stop("No BITTER correlations found for iridoid features.", call. = FALSE)
-  }
-
-  bitter_irid <- filter_overlapping_windows(bitter_irid)
-
-  max_corr_ik <- stats::ave(
-    bitter_irid$correlation,
-    bitter_irid$inchikey_2D,
-    FUN = max
+  ggplot2::ggsave(
+    plot = plot_correlations_1,
+    filename = output_1,
+    width = 12,
+    height = 12
   )
-  correlations_bitter_iridoids <- bitter_irid[
-    bitter_irid$correlation == max_corr_ik,
-    ,
-    drop = FALSE
-  ]
 
-  irid_distinct <- unique(
-    correlations_bitter_iridoids[,
-      c(
-        "id_ion",
-        "id_taste",
-        "fractions.x",
-        "correlation",
-        "p_adjusted",
-        "smiles_2D"
-      ),
-      drop = FALSE
-    ]
+  indices_iridoids <- select_bitter_iridoid_correlations(
+    correlations = correlations,
+    candidates = candidates_confident_fractions,
+    ion_ids_int = overlap$ion_ids_int,
+    filter_overlap = overlap$filter,
+    min_consistency = min_consistency
   )
-  irid_tokens <- strsplit(
-    as.character(irid_distinct$fractions.x),
-    " ",
-    fixed = TRUE
-  )
-  rep_idx <- rep(seq_len(nrow(irid_distinct)), lengths(irid_tokens))
-  indices_iridoids <- irid_distinct[rep_idx, , drop = FALSE]
-  indices_iridoids$id_ion <- as.integer(indices_iridoids$id_ion)
-  indices_iridoids$fraction <- as.integer(unlist(
-    irid_tokens,
-    use.names = FALSE
-  ))
-  indices_iridoids$fractions.x <- NULL
-
   df_merged_bitter_iridoids <- merge(
     df_merged,
     indices_iridoids,
     by = c("fraction", "id_ion", "id_taste")
   )
-  df_merged_bitter_iridoids$id_ion <- paste(
-    "Ion ID:",
-    df_merged_bitter_iridoids$id_ion
-  )
   df_merged_bitter_iridoids$id_ion <- fct_reorder_base(
-    df_merged_bitter_iridoids$id_ion,
+    paste("Ion ID:", df_merged_bitter_iridoids$id_ion),
     df_merged_bitter_iridoids$correlation,
     desc = TRUE
   )
 
-  plot_correlations_2 <- df_merged_bitter_iridoids |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = intensity_ion,
-        y = intensity_taste,
-        color = correlation,
-        fill = correlation
-      )
-    ) +
-    ggplot2::facet_wrap(
-      facets = "id_ion",
-      scales = "free_x",
-      ncol = 2
-    ) +
-    ggplot2::geom_point(size = 2) +
-    ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
-    ggrepel::geom_text_repel(
-      mapping = ggplot2::aes(label = as.character(fraction)),
-      size = 5
-    ) +
-    ggplot2::ylim(c(0, 100)) +
-    ggplot2::xlab("Ion intensity") +
-    ggplot2::ylab("Bitter intensity") +
-    ggplot2::labs(color = "Correlation", fill = "Correlation") +
-    ggplot2::scale_x_continuous(labels = label_si_number) +
-    scale_color_batlow() +
-    scale_fill_batlow() +
-    ggplot2::theme_minimal() +
-    theme_sapid_bold(
+  plot_correlations_2 <- build_correlation_scatter_panel(
+    df = df_merged_bitter_iridoids,
+    mapping = ggplot2::aes(
+      x = intensity_ion,
+      y = intensity_taste,
+      color = correlation,
+      fill = correlation
+    ),
+    facet_var = "id_ion",
+    facet_scales = "free_x",
+    ncol = 2,
+    ylab_txt = "Bitter intensity",
+    color_scales = list(
+      ggplot2::labs(color = "Correlation", fill = "Correlation"),
+      scale_color_batlow(),
+      scale_fill_batlow()
+    ),
+    theme_extra = theme_sapid_bold(
       strip.text = ggplot2::element_text(color = "#767676"),
       panel.spacing.x = ggplot2::unit(10, "lines"),
-      plot.margin = ggplot2::margin(
-        l = 5,
-        t = 5,
-        b = 5,
-        r = 125
-      ),
+      plot.margin = ggplot2::margin(l = 5, t = 5, b = 5, r = 125),
       legend.position = "bottom"
-    )
+    ),
+    ylim_vals = c(0, 100)
+  )
   .cascade_check_export_dir(dirname(output_2))
-  plot_correlations_2 |>
-    ggplot2::ggsave(
-      filename = output_2,
-      width = 12,
-      height = 12
-    )
-
-  prof_corr_taste <- unique(data.frame(
-    fraction = as.numeric(df_merged_pos$fraction),
-    name = "intensity_taste",
-    median = as.numeric(df_merged_pos$intensity_taste),
-    taste = as.character(df_merged_pos$id_taste),
-    color = as.character(df_merged_pos$id_ion),
-    stringsAsFactors = FALSE
-  ))
-  prof_corr_ion <- unique(data.frame(
-    fraction = as.numeric(df_merged_pos$fraction),
-    name = "intensity_ion",
-    median = as.numeric(df_merged_pos$intensity_ion),
-    taste = as.character(df_merged_pos$id_taste),
-    color = as.character(df_merged_pos$id_ion),
-    stringsAsFactors = FALSE
-  ))
-  profiles_correlation <- rbind(prof_corr_taste, prof_corr_ion)
-
-  all_taste_rows <- unique(data.frame(
-    fraction = as.numeric(df_taste_intensities$fraction),
-    median = as.numeric(df_taste_intensities$intensity_taste),
-    taste = as.character(df_taste_intensities$id_taste),
-    stringsAsFactors = FALSE
-  ))
-  taste_match_key <- paste(
-    all_taste_rows$fraction,
-    all_taste_rows$median,
-    all_taste_rows$taste,
-    sep = "\r"
-  )
-  corr_match_key <- paste(
-    profiles_correlation$fraction,
-    profiles_correlation$median,
-    profiles_correlation$taste,
-    sep = "\r"
-  )
-  profile_anti_taste <- all_taste_rows[
-    !taste_match_key %in% corr_match_key,
-    ,
-    drop = FALSE
-  ]
-  n_anti_taste <- nrow(profile_anti_taste)
-  profile_anti_taste$taste <- rep("OTHER", n_anti_taste)
-  profile_anti_taste$color <- rep("gray", n_anti_taste)
-  profile_anti_taste$name <- rep("intensity_taste", n_anti_taste)
-
-  u_ion_fracs <- unique(as.numeric(df_ion_intensities$fraction))
-  zero_ion_match <- paste(u_ion_fracs, 0, sep = "\r")
-  corr_frac_med <- paste(
-    profiles_correlation$fraction,
-    profiles_correlation$median,
-    sep = "\r"
-  )
-  anti_ion_fracs <- u_ion_fracs[!zero_ion_match %in% corr_frac_med]
-  n_anti_ion <- length(anti_ion_fracs)
-  profile_anti_ion <- data.frame(
-    fraction = anti_ion_fracs,
-    name = rep("intensity_ion", n_anti_ion),
-    median = rep(0, n_anti_ion),
-    taste = rep("OTHER", n_anti_ion),
-    color = rep("gray", n_anti_ion),
-    stringsAsFactors = FALSE
+  ggplot2::ggsave(
+    plot = plot_correlations_2,
+    filename = output_2,
+    width = 12,
+    height = 12
   )
 
-  profile_full <- rbind(
-    profile_anti_taste[, names(profiles_correlation), drop = FALSE],
-    profile_anti_ion[, names(profiles_correlation), drop = FALSE],
-    profiles_correlation
+  profile_full <- build_correlation_profile_data(
+    df_merged_pos,
+    df_taste_intensities,
+    df_ion_intensities
   )
-  profile_full$sum <- stats::ave(
-    profile_full$median,
-    profile_full$taste,
-    FUN = sum
-  )
-  profile_full$sum[profile_full$taste == "OTHER"] <- Inf
-  profile_full$fraction <- order_numeric_labels(profile_full$fraction)
-  profile_full$taste <- fct_reorder_base(
-    profile_full$taste,
-    profile_full$sum,
-    desc = TRUE
-  )
-
-  build_profile_bar <- function(df, xlab_txt, ylab_txt) {
-    df |>
-      ggplot2::ggplot(
-        mapping = ggplot2::aes(
-          x = fraction,
-          y = median,
-          fill = taste,
-          color = taste
-        )
-      ) +
-      ggplot2::geom_col() +
-      ggplot2::scale_fill_manual(values = taste_palette) +
-      ggplot2::scale_color_manual(values = taste_palette) +
-      ggplot2::labs(fill = "Taste", color = "Taste") +
-      ggplot2::theme_bw() +
-      ggplot2::xlab(xlab_txt) +
-      ggplot2::ylab(ylab_txt) +
-      theme_sapid_bold(
-        legend.title = ggplot2::element_text(face = "bold"),
-        axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)
-      )
-  }
-
   prof_sub_1 <- profile_full[
     profile_full$name == "intensity_taste",
     ,
     drop = FALSE
   ]
-  profiles_correlation_1 <- build_profile_bar(
+  profiles_correlation_1 <- build_correlation_profile_bar(
     prof_sub_1,
     "",
     "Taste intensity"
@@ -630,8 +329,7 @@ plot_correlations <- function(
       prof_sub_2$median
     )
   )
-
-  profiles_correlation_2 <- build_profile_bar(
+  profiles_correlation_2 <- build_correlation_profile_bar(
     prof_sub_2,
     "Fraction",
     "Feature intensity (BITTER / 300, PUNGENT / 100)"

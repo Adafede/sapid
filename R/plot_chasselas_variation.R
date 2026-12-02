@@ -70,14 +70,7 @@ plot_chasselas_variation <- function(
       ggplot2::ylab(label = "Intensity") +
       ggplot2::ylim(c(0, 10)) +
       ggplot2::labs(colour = colour_label) +
-      ggplot2::theme(
-        legend.position = "right",
-        title = ggplot2::element_text(face = "bold"),
-        strip.text = ggplot2::element_text(face = "bold"),
-        axis.title.x = ggplot2::element_blank(),
-        axis.text.x = ggplot2::element_blank(),
-        axis.ticks = ggplot2::element_blank()
-      )
+      theme_sapid_violin()
   }
 
   p_1 <- build_variation_panel(

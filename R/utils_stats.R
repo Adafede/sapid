@@ -1,0 +1,158 @@
+sign_test_pvalue <- function(x, md = 0) {
+  diffs <- x[!is.na(x)] - md
+  nz <- diffs[diffs != 0]
+  if (length(nz) == 0L) {
+    return(1)
+  }
+  stats::binom.test(sum(nz > 0), length(nz), p = 0.5)$p.value
+}
+
+pratt_wilcox_pvalue <- function(x, md = 0) {
+  diffs <- x[!is.na(x)] - md
+  n <- length(diffs)
+  if (n == 0L) {
+    return(1)
+  }
+  n0 <- sum(diffs == 0)
+  if (n0 == n) {
+    return(1)
+  }
+  nz_idx <- which(diffs != 0)
+  abs_nz <- abs(diffs[nz_idx])
+  r_nz <- rank(abs_nz, ties.method = "average") + n0
+  w_plus <- sum(r_nz[diffs[nz_idx] > 0])
+  mu_w <- (n * (n + 1) - n0 * (n0 + 1)) / 4
+  tab_ties <- table(abs_nz)
+  tie_counts <- as.numeric(tab_ties[tab_ties > 1L])
+  tie_corr <- if (length(tie_counts) > 0L) {
+    sum(tie_counts * (tie_counts - 1) * (tie_counts + 1)) / 2
+  } else {
+    0
+  }
+  var_w <- (n *
+    (n + 1) *
+    (2 * n + 1) -
+    n0 * (n0 + 1) * (2 * n0 + 1) -
+    tie_corr) /
+    24
+  if (var_w <= 0) {
+    return(1)
+  }
+  z <- (abs(w_plus - mu_w) - 0.5) / sqrt(var_w)
+  if (z <= 0) {
+    return(1)
+  }
+  2 * stats::pnorm(-z)
+}
+
+fit_afc_psychometric <- function(
+  conc,
+  k,
+  n,
+  m = 3L,
+  lambda = 0.05,
+  n_grid = 200L
+) {
+  if (length(conc) != length(k) || length(conc) != length(n)) {
+    stop("'conc', 'k', and 'n' must have the same length.", call. = FALSE)
+  }
+  if (!is.numeric(m) || length(m) != 1L || is.na(m) || m < 2) {
+    stop("'m' must be a single numeric value >= 2.", call. = FALSE)
+  }
+  valid <- !is.na(conc) & !is.na(k) & !is.na(n) & (conc > 0) & (n > 0)
+  conc <- as.numeric(conc[valid])
+  k <- as.numeric(k[valid])
+  n <- as.numeric(n[valid])
+  if (length(conc) == 0L) {
+    stop(
+      "At least one valid positive concentration with n > 0 is required.",
+      call. = FALSE
+    )
+  }
+  if (any(k < 0 | k > n)) {
+    stop("'k' must satisfy 0 <= k <= n.", call. = FALSE)
+  }
+  if (length(unique(conc)) < 2L) {
+    stop(
+      "At least two distinct concentrations are required to estimate a ",
+      "threshold.",
+      call. = FALSE
+    )
+  }
+  gamma <- 1 / as.numeric(m)
+  x <- log10(conc)
+
+  neg_ll <- function(par) {
+    mu <- par[1L]
+    log_slope <- par[2L]
+    slope <- exp(log_slope)
+    p <- gamma + (1 - gamma) * stats::plogis(slope * (x - mu))
+    p <- pmin(pmax(p, 1e-12), 1 - 1e-12)
+    -sum(k * log(p) + (n - k) * log(1 - p)) + 0.5 * lambda * (log_slope^2)
+  }
+
+  opt <- stats::optim(
+    par = c(mean(x), log(2)),
+    fn = neg_ll,
+    method = "BFGS",
+    hessian = TRUE
+  )
+  mu_hat <- opt$par[1L]
+  log_slope_hat <- opt$par[2L]
+  slope_hat <- exp(log_slope_hat)
+
+  if (opt$convergence != 0L) {
+    warning("optim() did not converge: ", opt$message, call. = FALSE)
+  }
+  if (mu_hat < min(x) || mu_hat > max(x)) {
+    warning(
+      "Estimated threshold lies outside the tested concentration range; ",
+      "it is an extrapolation.",
+      call. = FALSE
+    )
+  }
+
+  h_mat <- opt$hessian
+  if (all(is.finite(h_mat)) && rcond(h_mat) > .Machine$double.eps) {
+    cov_mat <- solve(h_mat)
+  } else {
+    warning(
+      "Hessian is singular or non-finite; confidence band is NA.",
+      call. = FALSE
+    )
+    cov_mat <- matrix(NA_real_, 2L, 2L)
+  }
+
+  x_grid <- seq(min(x), max(x), length.out = as.integer(n_grid))
+  eta <- slope_hat * (x_grid - mu_hat)
+  d_mu <- -slope_hat
+  d_ls <- eta
+  var_eta <- pmax(
+    0,
+    (d_mu^2) *
+      cov_mat[1L, 1L] +
+      2 * d_mu * d_ls * cov_mat[1L, 2L] +
+      (d_ls^2) * cov_mat[2L, 2L]
+  )
+  se_eta <- sqrt(var_eta)
+
+  z_975 <- stats::qnorm(0.975)
+  y_hat <- gamma + (1 - gamma) * stats::plogis(eta)
+  y_lo <- gamma + (1 - gamma) * stats::plogis(eta - z_975 * se_eta)
+  y_hi <- gamma + (1 - gamma) * stats::plogis(eta + z_975 * se_eta)
+
+  list(
+    curve = data.frame(
+      x = 10^x_grid,
+      y = y_hat,
+      ymin = y_lo,
+      ymax = y_hi,
+      stringsAsFactors = FALSE
+    ),
+    mu = mu_hat,
+    slope = slope_hat,
+    ec50 = 10^mu_hat,
+    gamma = gamma,
+    p_threshold = (1 + gamma) / 2
+  )
+}

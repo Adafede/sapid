@@ -139,6 +139,15 @@ cluster_nmr <- function(
   dist_method = c("euclidean", "canberra")
 ) {
   dist_method <- match.arg(dist_method)
+  validate_cluster_nmr_args(
+    k = k,
+    peak_width_ppm = peak_width_ppm,
+    ppm_min = ppm_min,
+    ppm_max = ppm_max,
+    range_exclude_area = range_exclude_area,
+    range_without_peaks = range_without_peaks
+  )
+
   dirnames <- nmr_dir |>
     dir(
       pattern = "proton_\\d",
@@ -146,6 +155,10 @@ cluster_nmr <- function(
       recursive = TRUE,
       include.dirs = TRUE
     )
+  if (length(dirnames) == 0L) {
+    stop("No samples to load in 'nmr_dir': ", nmr_dir, call. = FALSE)
+  }
+
   experiments <- c(experiment_raw, experiments_fractions, experiment_ref)
   regions_to_exclude <- list(
     lower = c(-Inf, ppm_min),
@@ -153,19 +166,32 @@ cluster_nmr <- function(
     upper = c(ppm_max, Inf)
   )
 
-  message("Loading NMR experiments")
   dataset <- AlpsNMR::nmr_read_samples(
     sample_names = dirnames,
     format = "bruker",
     all_components = TRUE
   )
-
-  message("Filtering desired experiments")
   dataset_corrected <- dataset |>
     AlpsNMR::filter(NMRExperiment %in% experiments)
 
   if (!is.null(experiments_to_fix)) {
-    message("Correcting experiments to fix")
+    avail_axes <- names(dataset_corrected$axis)
+    if (!experiment_ref %in% avail_axes) {
+      stop(
+        "Reference experiment '",
+        experiment_ref,
+        "' not found in loaded NMR dataset.",
+        call. = FALSE
+      )
+    }
+    missing_fix <- setdiff(experiments_to_fix, avail_axes)
+    if (length(missing_fix) > 0L) {
+      stop(
+        "Experiment(s) to fix not found in loaded NMR dataset: ",
+        paste(missing_fix, collapse = ", "),
+        call. = FALSE
+      )
+    }
     for (experiment_to_fix in experiments_to_fix) {
       dataset_corrected$axis[[experiment_to_fix]][[
         1
@@ -173,27 +199,16 @@ cluster_nmr <- function(
     }
   }
 
-  message("Phasing automatically experiments")
   dataset_autophased <- dataset_corrected |>
     AlpsNMR::nmr_autophase(withBC = TRUE)
-
   ppm_res <- AlpsNMR::nmr_ppm_resolution(dataset_autophased)[[1]]
-  message(
-    "The ppm resolution of the experiments is: ",
-    format(ppm_res, digits = 2),
-    " ppm; used as interpolation step."
-  )
-
   dataset_interpolated <- dataset_autophased |>
     AlpsNMR::nmr_interpolate_1D(
       axis = c(min = ppm_min, max = ppm_max, by = ppm_res)
     )
-
-  message("Excluding ppm regions")
   dataset_excluded <- dataset_interpolated |>
     AlpsNMR::nmr_exclude_region(exclude = regions_to_exclude)
 
-  message("Detecting peaks")
   peak_list_initial <- dataset_excluded |>
     AlpsNMR::nmr_detect_peaks(
       baselineThresh = NULL,
@@ -201,22 +216,18 @@ cluster_nmr <- function(
       SNR.Th = -1,
       fit_lorentzians = TRUE
     )
+  merged_ppm <- merge_nmr_peaks(peak_list_initial$ppm, peak_width_ppm)
+  if (length(merged_ppm) == 0L) {
+    stop(
+      "No NMR peaks detected within the specified ppm range.",
+      call. = FALSE
+    )
+  }
 
-  message("Normalizing fractions")
   dataset_fractions <- dataset_excluded |>
     AlpsNMR::filter(NMRExperiment %in% experiments_fractions) |>
     AlpsNMR::nmr_normalize()
 
-  raw_ppm <- sort(unique(as.numeric(peak_list_initial$ppm)))
-  raw_ppm <- raw_ppm[!is.na(raw_ppm)]
-  if (length(raw_ppm) > 1L && peak_width_ppm > 0) {
-    ppm_clusters <- cumsum(c(1L, diff(raw_ppm) > (peak_width_ppm / 2)))
-    merged_ppm <- as.numeric(tapply(raw_ppm, ppm_clusters, mean))
-  } else {
-    merged_ppm <- raw_ppm
-  }
-
-  message("Integrating peaks positions")
   peak_table_integration <- dataset_fractions |>
     AlpsNMR::nmr_integrate_peak_positions(
       peak_pos_ppm = merged_ppm,
@@ -224,136 +235,21 @@ cluster_nmr <- function(
       fix_baseline = TRUE,
       set_negative_areas_to_zero = TRUE
     )
-
   meta_df <- as.data.frame(
     AlpsNMR::get_integration_with_metadata(peak_table_integration),
     stringsAsFactors = FALSE
   )
-  # Label rows from the dataset itself: AlpsNMR keeps the on-disk sample
-  # order, not the order of `experiments_fractions`.
-  frac_short <- gsub(
-    "proton_",
-    "",
-    as.character(meta_df$NMRExperiment),
-    fixed = TRUE
+
+  peak_mat <- build_nmr_peak_matrix(meta_df, range_exclude_area, area_min)
+  clust_res <- cluster_nmr_matrix(peak_mat, k = k, dist_method = dist_method)
+  plot_1 <- build_nmr_dendrogram_plot(clust_res$dend)
+  plot_2 <- build_nmr_spectra_plot(
+    dataset_fractions,
+    clust_res$groups,
+    ppm_min = ppm_min,
+    ppm_max = ppm_max,
+    ylim = ylim
   )
-
-  is_num <- vapply(meta_df, is.numeric, logical(1L))
-  num_mat <- as.matrix(meta_df[, is_num, drop = FALSE])
-  ppm_labels <- gsub(
-    "\\.\\.\\..*",
-    "",
-    gsub("ppm_", "", colnames(num_mat), fixed = TRUE)
-  )
-  valid_ppm <- is_numeric_string(ppm_labels)
-  ppm_cols <- rep(NA_real_, length(ppm_labels))
-  ppm_cols[valid_ppm] <- as.numeric(trimws(ppm_labels[valid_ppm]))
-
-  valid_cols <- !is.na(ppm_cols) &
-    (ppm_cols < range_exclude_area[1L] | ppm_cols > range_exclude_area[2L])
-  num_mat <- num_mat[, valid_cols, drop = FALSE]
-  num_mat[is.na(num_mat) | num_mat <= area_min] <- 0
-  table_integration_filtered <- sqrt(num_mat)
-  rownames(table_integration_filtered) <- frac_short
-
-  hclust <- table_integration_filtered |>
-    stats::dist(method = dist_method) |>
-    stats::hclust(method = "ward.D2")
-
-  paired_k <- paired[seq_len(min(k, length(paired)))]
-  dend <- hclust |>
-    stats::as.dendrogram() |>
-    dendextend::set("branches_k_color", k = k, value = paired_k) |>
-    dendextend::set("labels_colors", k = k, value = paired_k) |>
-    dendextend::set("labels_cex", 1) |>
-    sort()
-
-  dend_attr <- dend |>
-    dendextend::get_leaves_attr("nodePar")
-  leaf_cols <- as.character(unlist(
-    dend_attr[names(dend_attr) == "lab.col"],
-    use.names = FALSE
-  ))
-  leaf_labels <- as.character(labels(dend))
-  idx_match <- match(frac_short, leaf_labels)
-
-  groups <- data.frame(
-    group = leaf_cols[idx_match],
-    rowname = frac_short,
-    stringsAsFactors = FALSE
-  )
-
-  axis_ppm <- round(as.numeric(dataset_fractions$axis), digits = 3L)
-  data_mat <- as.matrix(dataset_fractions$data_1r)
-  summed_mat <- rowsum(t(data_mat), axis_ppm, reorder = TRUE, na.rm = TRUE)
-  ppm_vals <- as.numeric(rownames(summed_mat))
-  n_ppm <- length(ppm_vals)
-  spectra_short <- gsub(
-    "proton_",
-    "",
-    AlpsNMR::nmr_meta_get_column(dataset_fractions, "NMRExperiment"),
-    fixed = TRUE
-  )
-  n_fr <- length(spectra_short)
-
-  table_xy_ready <- data.frame(
-    rowname = rep(spectra_short, each = n_ppm),
-    name = rep(ppm_vals, times = n_fr),
-    value = as.numeric(summed_mat),
-    group = rep(
-      groups$group[match(spectra_short, groups$rowname)],
-      each = n_ppm
-    ),
-    stringsAsFactors = FALSE
-  )
-  table_xy_ready$rowname <- fct_rev_base(table_xy_ready$rowname)
-
-  plot_2 <- table_xy_ready |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = name,
-        y = value,
-        group = group,
-        color = group
-      )
-    ) +
-    ggplot2::geom_line(linewidth = 0.5) +
-    ggplot2::facet_grid(rowname ~ .) +
-    ggplot2::ylim(ylim) +
-    ggplot2::scale_x_reverse(
-      limits = c(round(ppm_max), round(ppm_min)),
-      n.breaks = max(2L, round(ppm_max - ppm_min))
-    ) +
-    ggplot2::scale_color_identity() +
-    ggplot2::theme_minimal() +
-    ggplot2::xlab("ppm") +
-    theme_sapid_bold(
-      axis.text.y = ggplot2::element_blank(),
-      axis.ticks = ggplot2::element_blank(),
-      axis.title.y = ggplot2::element_blank(),
-      legend.position = "none",
-      panel.grid.minor = ggplot2::element_blank(),
-      panel.grid.major.y = ggplot2::element_blank(),
-      panel.spacing.y = ggplot2::unit(x = -100, units = "pt"),
-      plot.title = ggplot2::element_blank(),
-      plot.subtitle = ggplot2::element_blank(),
-      plot.caption = ggplot2::element_blank(),
-      strip.text = ggplot2::element_blank(),
-      strip.background = ggplot2::element_blank()
-    )
-
-  plot_1 <- dend |>
-    dendextend::as.ggdend() |>
-    ggplot2::ggplot(horiz = TRUE, mapping = ggplot2::aes(size = 0.5)) +
-    ggplot2::theme(
-      plot.margin = ggplot2::margin(
-        t = 75,
-        r = 0,
-        b = 2,
-        l = 0,
-        "pt"
-      )
-    )
 
   .cascade_check_export_dir(dirname(output_figure))
   .cascade_check_export_dir(dirname(output_groups))
@@ -363,7 +259,7 @@ cluster_nmr <- function(
       width = 16,
       height = 12
     )
-  data.table::fwrite(groups, file = output_groups, sep = "\t")
+  data.table::fwrite(clust_res$groups, file = output_groups, sep = "\t")
 
   list(figure = output_figure, groups = output_groups)
 }

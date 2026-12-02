@@ -51,6 +51,8 @@ ByteCompile: TRUE
 Collate:
     'colors.R'
     'cluster_nmr.R'
+    'cluster_nmr_helpers.R'
+    'correlate_helpers.R'
     'correlate_ion_taste_intensities.R'
     'data.R'
     'geom_sigmoid.R'
@@ -65,6 +67,7 @@ Collate:
     'plot_chromatograms.R'
     'plot_concentration.R'
     'plot_correlations.R'
+    'plot_correlations_helpers.R'
     'plot_descriptors_network.R'
     'plot_informed_tasting.R'
     'plot_matrices.R'
@@ -76,6 +79,11 @@ Collate:
     'prepare_napping.R'
     'prepare_profiles.R'
     'sapid-package.R'
+    'utils_cascade.R'
+    'utils_data.R'
+    'utils_intensities.R'
+    'utils_stats.R'
+    'utils_xlsx.R'
 Config/roxygen2/markdown: TRUE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8

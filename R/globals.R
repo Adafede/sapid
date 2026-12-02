@@ -150,10 +150,20 @@ mark_utf8 <- function(x) {
   x
 }
 
+is_numeric_string <- function(x) {
+  chr <- trimws(as.character(x))
+  !is.na(chr) &
+    grepl(
+      "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+      chr,
+      perl = TRUE
+    )
+}
+
 order_numeric_labels <- function(x) {
   chr <- as.character(x)
-  num <- suppressWarnings(as.numeric(chr))
-  if (length(chr) > 0L && !anyNA(num)) {
+  if (length(chr) > 0L && all(is_numeric_string(chr))) {
+    num <- as.numeric(trimws(chr))
     u_idx <- !duplicated(chr)
     ord_lvls <- chr[u_idx][order(num[u_idx])]
     factor(chr, levels = ord_lvls)
@@ -229,10 +239,16 @@ fit_afc_psychometric <- function(
     )
   }
   # A singular Hessian gives no covariance; the band is then undefined (NA).
-  cov_mat <- tryCatch(
-    solve(opt$hessian),
-    error = function(e) matrix(NA_real_, 2L, 2L)
-  )
+  h_mat <- opt$hessian
+  if (all(is.finite(h_mat)) && rcond(h_mat) > .Machine$double.eps) {
+    cov_mat <- solve(h_mat)
+  } else {
+    warning(
+      "Hessian is singular or non-finite; confidence band is NA.",
+      call. = FALSE
+    )
+    cov_mat <- matrix(NA_real_, 2L, 2L)
+  }
 
   x_grid <- seq(min(x), max(x), length.out = as.integer(n_grid))
   eta <- slope_hat * (x_grid - mu_hat)
@@ -531,9 +547,8 @@ read_xlsx_base <- function(path, sheet = 1L) {
             (s_idx + 1L) <= length(date_styles) &&
             isTRUE(date_styles[[s_idx + 1L]])
         ) {
-          num_v <- suppressWarnings(as.numeric(v))
-          vals[[i]] <- if (!is.na(num_v)) {
-            format_excel_serial_date(num_v)
+          vals[[i]] <- if (is_numeric_string(v)) {
+            format_excel_serial_date(as.numeric(trimws(v)))
           } else {
             unescape_xml(v)
           }

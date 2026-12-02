@@ -238,3 +238,23 @@ capture_warnings <- function(expr) {
   )
   list(value = value, warnings = warn_env$msgs)
 }
+
+write_tsv <- function(df, path) {
+  utils::write.table(
+    df,
+    file = path,
+    sep = "\t",
+    row.names = FALSE,
+    quote = FALSE
+  )
+}
+
+write_csv_plain <- function(df, path) {
+  utils::write.table(
+    df,
+    file = path,
+    sep = ",",
+    row.names = FALSE,
+    quote = FALSE
+  )
+}

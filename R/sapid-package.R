@@ -21,12 +21,18 @@ NULL
 .datatable.aware <- TRUE
 
 .onAttach <- function(libname, pkgname) {
-  cit <- tryCatch(
-    utils::citation(pkgname, lib.loc = libname),
-    error = function(e) NULL,
-    warning = function(w) NULL
-  )
-  if (!is.null(cit)) {
-    packageStartupMessage(format(cit))
+  if (
+    !is.character(libname) ||
+      length(libname) != 1L ||
+      !is.character(pkgname) ||
+      length(pkgname) != 1L
+  ) {
+    return(invisible(NULL))
   }
+  desc_path <- file.path(libname, pkgname, "DESCRIPTION")
+  if (!file.exists(desc_path)) {
+    return(invisible(NULL))
+  }
+  cit <- utils::citation(pkgname, lib.loc = libname)
+  packageStartupMessage(format(cit))
 }

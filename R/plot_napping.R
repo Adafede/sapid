@@ -67,7 +67,9 @@ plot_napping <- function(
       devs_now <- grDevices::dev.list()
       extra_devs <- rev(setdiff(devs_now, devs_before))
       for (d in extra_devs) {
-        try(grDevices::dev.off(d), silent = TRUE)
+        if (d %in% grDevices::dev.list()) {
+          grDevices::dev.off(d)
+        }
       }
       if (!is.null(tmp_pdf) && file.exists(tmp_pdf)) {
         unlink(tmp_pdf)

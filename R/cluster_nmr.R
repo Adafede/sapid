@@ -240,13 +240,14 @@ cluster_nmr <- function(
 
   is_num <- vapply(meta_df, is.numeric, logical(1L))
   num_mat <- as.matrix(meta_df[, is_num, drop = FALSE])
-  ppm_cols <- suppressWarnings(as.numeric(
-    gsub(
-      "\\.\\.\\..*",
-      "",
-      gsub("ppm_", "", colnames(num_mat), fixed = TRUE)
-    )
-  ))
+  ppm_labels <- gsub(
+    "\\.\\.\\..*",
+    "",
+    gsub("ppm_", "", colnames(num_mat), fixed = TRUE)
+  )
+  valid_ppm <- is_numeric_string(ppm_labels)
+  ppm_cols <- rep(NA_real_, length(ppm_labels))
+  ppm_cols[valid_ppm] <- as.numeric(trimws(ppm_labels[valid_ppm]))
 
   valid_cols <- !is.na(ppm_cols) &
     (ppm_cols < range_exclude_area[1L] | ppm_cols > range_exclude_area[2L])

@@ -306,4 +306,32 @@ withr::with_tempdir({
     ))
   }
   expect_identical(unname(partition(grp_rev)), unname(partition(grp_df)))
+
+  # Missing experiment_ref / experiments_to_fix / empty peak range guards
+  expect_error(
+    cluster_nmr(
+      nmr_dir = nmr_dir,
+      output_figure = file.path(getwd(), "x.pdf"),
+      output_groups = file.path(getwd(), "x.tsv"),
+      experiment_raw = "proton_00",
+      experiment_ref = "proton_999",
+      experiments_fractions = c("proton_17", "proton_18"),
+      experiments_to_fix = "proton_19",
+      k = 2
+    ),
+    "Reference experiment 'proton_999' not found"
+  )
+  expect_error(
+    cluster_nmr(
+      nmr_dir = nmr_dir,
+      output_figure = file.path(getwd(), "x.pdf"),
+      output_groups = file.path(getwd(), "x.tsv"),
+      experiment_raw = "proton_00",
+      experiment_ref = "proton_98",
+      experiments_fractions = c("proton_17", "proton_18"),
+      experiments_to_fix = "proton_999",
+      k = 2
+    ),
+    "Experiment\\(s\\) to fix not found"
+  )
 })

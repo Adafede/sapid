@@ -1,0 +1,535 @@
+library(tinytest)
+source(
+  if (file.exists("helpers.R")) {
+    "helpers.R"
+  } else {
+    file.path("inst", "tinytest", "helpers.R")
+  },
+  local = TRUE
+)
+
+ns <- asNamespace("sapid")
+load_session <- get("load_session", envir = ns)
+load_consistent_profiles <- get("load_consistent_profiles", envir = ns)
+plot_chromatograms <- get("plot_chromatograms", envir = ns)
+prepare_chemical_profiles <- get("prepare_chemical_profiles", envir = ns)
+plot_profiles <- get("plot_profiles", envir = ns)
+plot_concentration <- get("plot_concentration", envir = ns)
+plot_descriptors_network <- get("plot_descriptors_network", envir = ns)
+plot_informed_tasting <- get("plot_informed_tasting", envir = ns)
+plot_matrices <- get("plot_matrices", envir = ns)
+plot_chasselas_modulation <- get("plot_chasselas_modulation", envir = ns)
+plot_chasselas_variation <- get("plot_chasselas_variation", envir = ns)
+
+prep_profiles_sensory <- get("prepare_profiles_sensory_data", envir = ns)
+prep_profiles <- get("prepare_profiles_plot_data", envir = ns)
+prep_conc <- get("prepare_concentration_plot_data", envir = ns)
+prep_informed <- get("prepare_informed_tasting_plot_data", envir = ns)
+prep_network <- get("prepare_descriptors_network_plot_data", envir = ns)
+prep_modulation <- get("prepare_chasselas_modulation_plot_data", envir = ns)
+
+# 1. Upfront validation: load_session()
+expect_error(
+  load_session(".", list(date = 20210412, cluster = 6), "bogus"),
+  "should be one of"
+)
+expect_error(
+  load_session(".", list(date = 20210412), "profiles"),
+  "session_info"
+)
+expect_error(
+  load_session(".", "not_a_list", "profiles"),
+  "session_info"
+)
+expect_error(
+  load_session(
+    ".",
+    list(date = 20210412, cluster = 6, product_name = ""),
+    "chasselas"
+  ),
+  "product_name"
+)
+
+# 2. Upfront validation: load_consistent_profiles()
+data(profiles, package = "sapid")
+expect_error(
+  load_consistent_profiles(profiles, min_jury = 0),
+  "min_jury"
+)
+expect_error(
+  load_consistent_profiles(profiles, min_jury = NA_real_),
+  "min_jury"
+)
+expect_error(
+  load_consistent_profiles(data.frame(fraction = "f1", value = 1)),
+  "missing required column\\(s\\): session, jury, taste_original, taste_harmonized"
+)
+
+# 3. Upfront validation: plot_chromatograms() & prepare_chemical_profiles()
+expect_error(
+  plot_chromatograms(input_groups = data.frame(rowname = "1")),
+  "missing required column\\(s\\): group"
+)
+withr::with_tempdir({
+  mz_dir <- file.path(getwd(), "mz")
+  dir.create(mz_dir)
+  writeLines("<mzML/>", file.path(mz_dir, "a.mzML"))
+  writeLines("<mzML/>", file.path(mz_dir, "b.mzML"))
+
+  expect_error(
+    plot_chromatograms(
+      input_dir = mz_dir,
+      raw_index = 5L,
+      fractions_indices = 1L,
+      output = file.path(getwd(), "c.pdf")
+    ),
+    "raw_index"
+  )
+  expect_error(
+    plot_chromatograms(
+      input_dir = mz_dir,
+      raw_index = 1L,
+      fractions_indices = c(1L, 9L),
+      output = file.path(getwd(), "c.pdf")
+    ),
+    "fractions_indices"
+  )
+  expect_error(
+    prepare_chemical_profiles(
+      mzmls_dir = mz_dir,
+      start_extract = 0L,
+      end_extract = 1L,
+      start_fractions = 1L,
+      end_fractions = 2L
+    ),
+    "start_extract"
+  )
+  expect_error(
+    prepare_chemical_profiles(
+      mzmls_dir = mz_dir,
+      start_extract = 1L,
+      end_extract = 1L,
+      start_fractions = 1L,
+      end_fractions = 10L
+    ),
+    "end_fractions"
+  )
+})
+
+# 4. Upfront validation: plot_* functions
+expect_error(
+  plot_concentration(
+    input = data.frame(concentration = 1, jury = "j1"),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "missing required column"
+)
+expect_error(
+  plot_concentration(
+    input = data.frame(
+      concentration = numeric(0),
+      jury = character(0),
+      taste = character(0),
+      value = numeric(0),
+      afc_correct = numeric(0),
+      afc_total = numeric(0)
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "empty"
+)
+expect_error(
+  plot_concentration(
+    input = data.frame(
+      concentration = c(1, 2),
+      jury = c("j1", "j2"),
+      taste = c("BITTER", "BITTER"),
+      value = c(NA_real_, NA_real_),
+      afc_correct = c(2, 3),
+      afc_total = c(5, 5),
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "no non-missing panel intensity ratings"
+)
+
+expect_error(
+  plot_descriptors_network(
+    input = data.frame(fraction = "f1", jury = "j1"),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "missing required column"
+)
+expect_error(
+  plot_descriptors_network(
+    input = data.frame(
+      fraction = "f1",
+      jury = "j1",
+      taste_original = "amer",
+      taste_harmonized = "BITTER",
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "at least 2 panelists"
+)
+expect_error(
+  plot_descriptors_network(
+    input = data.frame(
+      fraction = character(0),
+      jury = character(0),
+      taste_original = character(0),
+      taste_harmonized = character(0)
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "empty"
+)
+expect_error(
+  plot_descriptors_network(
+    input = data.frame(
+      fraction = "f1",
+      jury = "j1",
+      taste_original = "amer",
+      taste_harmonized = "",
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "no harmonized descriptors"
+)
+
+expect_error(
+  plot_informed_tasting(
+    file_fractions_mass = data.frame(label = character(0), mass = numeric(0)),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "fraction mass table is empty"
+)
+expect_error(
+  plot_informed_tasting(
+    file_fractions_mass = data.frame(label = "M_17", mass = 1),
+    file_taste_raw = data.frame(
+      concentration = 3.10,
+      taste = "amer",
+      value = 0,
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "total raw tasting intensity must be positive"
+)
+expect_error(
+  plot_informed_tasting(
+    file_fractions_mass = data.frame(label = "M_17", mass = 1),
+    file_taste_informed = data.frame(
+      fraction = "fraction_17",
+      session = "session_01",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = 1,
+      stringsAsFactors = FALSE
+    ),
+    min_panelists = 2,
+    output = tempfile(fileext = ".pdf")
+  ),
+  "no consistent sensory profiles remain"
+)
+
+expect_error(
+  plot_matrices(
+    input = data.frame(fraction = "f1", jury = "j1"),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "missing required column"
+)
+expect_error(
+  plot_matrices(
+    input = profiles[0L, , drop = FALSE],
+    output = tempfile(fileext = ".pdf")
+  ),
+  "empty"
+)
+expect_error(
+  plot_matrices(
+    input = data.frame(
+      fraction = "fraction_17",
+      jury = "jury_01",
+      taste_original = "SALTY",
+      taste_harmonized = "SALTY",
+      value = 2,
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "no rows found for taste_original == 'AMER'"
+)
+
+expect_error(
+  plot_chasselas_modulation(
+    input = data.frame(
+      date = character(0),
+      jury = character(0),
+      session = character(0),
+      taste = character(0),
+      product = character(0),
+      value = numeric(0)
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "empty"
+)
+expect_error(
+  plot_chasselas_modulation(
+    input = data.frame(
+      date = c("d1", "d1"),
+      jury = c("j1", "j1"),
+      session = c("session_01", "session_01"),
+      taste = c("unknown_taste", "unknown_taste"),
+      product = c("product_1before", "product_2after"),
+      value = c(2, 4),
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "no rows match Chasselas taste"
+)
+expect_error(
+  plot_chasselas_modulation(
+    input = data.frame(date = "d1", jury = "j1"),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "missing required column"
+)
+expect_error(
+  plot_chasselas_modulation(
+    input = data.frame(
+      date = "d1",
+      jury = "j1",
+      session = "session_01",
+      taste = "bitterness",
+      product = "product_1before",
+      value = 2,
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "product_1before"
+)
+expect_error(
+  plot_chasselas_modulation(
+    input = data.frame(
+      date = c("d1", "d1"),
+      jury = c("j1", "j1"),
+      session = c("session_99", "session_99"),
+      taste = c("bitterness", "bitterness"),
+      product = c("product_1before", "product_2after"),
+      value = c(2, 4),
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "unrecognized session"
+)
+
+expect_error(
+  plot_chasselas_variation(
+    input = data.frame(jury = "j1"),
+    output_jury = tempfile(fileext = ".pdf"),
+    output_session = tempfile(fileext = ".pdf")
+  ),
+  "missing required column"
+)
+expect_error(
+  plot_chasselas_variation(
+    input = data.frame(
+      jury = "j1",
+      session = "s1",
+      taste = "bitterness",
+      product = "product_1before",
+      value = 2,
+      stringsAsFactors = FALSE
+    ),
+    output_jury = tempfile(fileext = ".pdf"),
+    output_session = tempfile(fileext = ".pdf")
+  ),
+  ">= 3 baseline ratings"
+)
+
+# 5. Pure prepare_*_plot_data() numerical unit tests
+# 5a. prepare_profiles_sensory_data() & prepare_profiles_plot_data()
+sens_res <- prep_profiles_sensory()
+expect_true(is.factor(sens_res$sens_distinct$fraction))
+expect_identical(
+  levels(sens_res$sens_distinct$fraction)[1:3],
+  c("17", "18", "19")
+)
+expect_true(all(sens_res$sens_distinct$sum >= 0))
+expect_true(any(sens_res$sens_distinct$sum > 0))
+expect_error(
+  prep_profiles_sensory(
+    data.frame(
+      fraction = "fraction_17",
+      session = "session_01",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = 1,
+      stringsAsFactors = FALSE
+    )
+  ),
+  "no consistent sensory profiles"
+)
+
+withr::with_tempdir({
+  data("cascade_annotations", package = "cascade")
+  data("cascade_features", package = "cascade")
+  data("cascade_features_informed", package = "cascade")
+  data("cascade_features_not_informed", package = "cascade")
+
+  fids <- unique(cascade_features_informed$feature_id)[1:5]
+  feat_sub <- subset(cascade_features, id %in% fids)
+  ann_sub <- subset(cascade_annotations, feature_id %in% fids)
+  feat_path <- file.path(getwd(), "features.csv")
+  ann_path <- file.path(getwd(), "annotations.tsv")
+  peaks_dir <- file.path(getwd(), "peaks")
+  dir.create(peaks_dir)
+  data.table::fwrite(feat_sub, feat_path)
+  data.table::fwrite(ann_sub, ann_path, sep = "\t")
+  expect_error(
+    prep_profiles(
+      annotation_path_fractions = ann_path,
+      features_path_fractions = feat_path,
+      peaks_dir_fractions = peaks_dir
+    ),
+    "expected matching non-empty CAD"
+  )
+})
+
+# 5b. prepare_concentration_plot_data()
+conc_toy <- data.frame(
+  concentration = c(0.1, 0.1, 0.1, 1.0, 1.0, 1.0),
+  jury = c("j1", "j1", "j2", "j1", "j2", "j2"),
+  taste = c("BITTER", "SOUR", "BITTER", "BITTER", "BITTER", "SOUR"),
+  value = c(2, 2, 4, 6, 8, 4),
+  afc_correct = c(2, 2, 2, 9, 9, 9),
+  afc_total = c(10, 10, 10, 10, 10, 10),
+  stringsAsFactors = FALSE
+)
+conc_res <- prep_conc(conc_toy, afc_m = 3L)
+# panel_ratings deduplicates by (concentration, jury, value):
+# (0.1, j1, 2) appears twice -> 6 rows collapse to 5
+expect_identical(nrow(conc_res$panel_ratings), 5L)
+b1 <- conc_res$counted[
+  conc_res$counted$concentration == 1.0 & conc_res$counted$taste == "BITTER",
+]
+expect_identical(b1$n, 2)
+expect_equal(b1$value, 7, tolerance = 1e-12)
+expect_equal(b1$m, 14, tolerance = 1e-12)
+expect_equal(conc_res$afc_fit$gamma, 1 / 3, tolerance = 1e-12)
+expect_equal(conc_res$afc_fit$p_threshold, 2 / 3, tolerance = 1e-12)
+
+# 5c. prepare_informed_tasting_plot_data(): exact mass-weighted reconstitution
+masses_toy <- data.frame(
+  label = c("M_17", "M_18"),
+  mass = c(10, 30),
+  stringsAsFactors = FALSE
+)
+raw_toy <- data.frame(
+  concentration = c(3.10, 3.10, 1.00),
+  taste = c("amer", "astringence moyenne", "amer"),
+  value = c(3, 1, 5),
+  stringsAsFactors = FALSE
+)
+prof_toy <- data.frame(
+  fraction = c(
+    "fraction_17",
+    "fraction_17",
+    "fraction_18",
+    "fraction_18",
+    "fraction_19",
+    "fraction_19"
+  ),
+  session = rep("session_01", 6L),
+  jury = rep(c("jury_01", "jury_02"), 3L),
+  taste_original = c(
+    "AMER",
+    "AMER",
+    "ASTRINGENT",
+    "ASTRINGENT",
+    "AMER",
+    "AMER"
+  ),
+  taste_harmonized = c(
+    "BITTER",
+    "BITTER",
+    "ASTRINGENT",
+    "ASTRINGENT",
+    "BITTER",
+    "BITTER"
+  ),
+  value = c(2, 2, 1, 1, 5, 5),
+  stringsAsFactors = FALSE
+)
+inf_warn <- capture_warnings(
+  prep_informed(
+    file_fractions_mass = masses_toy,
+    file_taste_raw = raw_toy,
+    file_taste_informed = prof_toy,
+    min_panelists = 2L,
+    normalize_panelists = FALSE,
+    raw_concentration = 3.10
+  )
+)
+expect_true(any(grepl("fraction_19", inf_warn$warnings)))
+inf_res <- inf_warn$value
+expect_equal(
+  inf_res$taste_raw$value[inf_res$taste_raw$taste == "BITTER"],
+  0.75,
+  tolerance = 1e-12
+)
+expect_equal(
+  inf_res$taste_raw$value[inf_res$taste_raw$taste == "ASTRINGENT"],
+  0.25,
+  tolerance = 1e-12
+)
+# f17 BITTER sum = 4 * mass 10 = 40; f18 ASTRINGENT sum = 2 * mass 30 = 60
+expect_equal(
+  inf_res$taste_informed$value[inf_res$taste_informed$taste == "ASTRINGENT"],
+  0.6,
+  tolerance = 1e-12
+)
+expect_equal(
+  inf_res$taste_informed$value[inf_res$taste_informed$taste == "BITTER"],
+  0.4,
+  tolerance = 1e-12
+)
+
+# 5d. prepare_descriptors_network_plot_data(): edge weight & vertex in-strength
+net_toy <- data.frame(
+  fraction = c("fraction_1", "fraction_1", "fraction_2", "fraction_1"),
+  jury = c("j1", "j2", "j1", "j2"),
+  taste_original = c("amer", "amer", "amer", "idiosyncratic"),
+  taste_harmonized = c("BITTER", "BITTER", "BITTER", "OTHER"),
+  stringsAsFactors = FALSE
+)
+net_res <- prep_network(net_toy)
+# "idiosyncratic" used by only 1 juror -> excluded
+expect_false("idiosyncratic" %in% net_res$vertices$name)
+e_f1_amer <- net_res$edges[
+  net_res$edges$from == "fraction_1" & net_res$edges$to == "amer",
+]
+expect_identical(e_f1_amer$weight, 2)
+v_amer <- net_res$vertices[net_res$vertices$name == "amer", ]
+expect_identical(v_amer$size, 3)
+
+# 5e. prepare_chasselas_modulation_plot_data(): Pratt & BH vs none
+mod_none <- prep_modulation(test_method = "pratt", p_adjust = "none")
+mod_bh <- prep_modulation(test_method = "pratt", p_adjust = "BH")
+expect_identical(
+  mod_bh$tests$p_adj,
+  stats::p.adjust(mod_none$tests$p_raw, method = "BH")
+)
+expect_true(all(mod_bh$tests$stars == ""))

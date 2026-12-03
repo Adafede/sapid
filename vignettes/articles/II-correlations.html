@@ -302,10 +302,10 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="rolling-window-ion-taste-correlations">Rolling-window ion-taste correlations</h2>
 <p><code>correlate_ion_taste_intensities()</code> correlates LC-MS feature peak areas with sensory taste intensities across contiguous fraction windows (<code>widths = 5:9</code>):</p>
 <ul>
-<li><strong>Complete <code>fraction x taste</code> grid (<code>complete_grid = TRUE</code>)</strong>: evaluated fractions where a taste was not reported receive the baseline imputed intensity (<code>imputation_factor * min_v</code>) rather than dropping out of sliding windows.</li>
-<li><strong>Normality-guided correlation</strong>: uses Pearson’s <span class="math inline">\(r\)</span> when both vectors pass Shapiro-Wilk normality (<span class="math inline">\(p &gt; 0.05\)</span>) and Kendall’s <span class="math inline">\(\tau\)</span> otherwise.</li>
-<li><strong>Greiner’s relation (<code>greiner_kendall = TRUE</code>)</strong>: maps Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span>.</li>
-<li><strong>Configurable FDR scope (<code>fdr_scope</code>)</strong>: applies Benjamini-Hochberg adjustment per <code>"window"</code>, per <code>"taste"</code>, or <code>"global"</code>.</li>
+<li><strong>Complete <code>fraction x taste</code> grid (<code>complete_grid = TRUE</code>)</strong>: every juror who tasted a fraction contributes to every descriptor sum; descriptors a juror did not name count as zero ratings and are imputed at <code>imputation_factor * min_v</code> (<code>0.5</code> times the smallest positive rating) before summing across jurors, completing the <code>fraction x taste</code> grid on that basis.</li>
+<li><strong>Kendall correlation by default (<code>correlation_method = "kendall"</code>)</strong>: uses Kendall’s <span class="math inline">\(\tau_b\)</span> for every ion-taste pair. Setting <code>correlation_method = "auto"</code> selects Pearson’s <span class="math inline">\(r\)</span> when both vectors pass a Shapiro-Wilk normality test (<span class="math inline">\(p &gt; 0.05\)</span>) and Kendall’s <span class="math inline">\(\tau_b\)</span> otherwise.</li>
+<li><strong>Greiner’s relation (<code>greiner_kendall = TRUE</code>)</strong>: maps Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> and tags transformed rows as <code>"kendall_greiner"</code> so <code>plot_correlations()</code> does not transform them twice.</li>
+<li><strong>Configurable FDR scope (<code>fdr_scope</code>)</strong>: applies Benjamini-Hochberg adjustment per <code>"window"</code> (default), per <code>"taste"</code>, or <code>"global"</code>. Under the default <code>fdr_scope = "window"</code>, <code>p_adjusted</code> serves as a per-window screening score rather than controlling the false discovery rate across windows, widths, or tastes.</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ions_demo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -336,17 +336,18 @@ window.Quarto = {
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_tastes =</span> tastes_demo,</span>
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> corr_file,</span>
 <span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">widths =</span> <span class="dv">5</span>L,</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">fdr_scope =</span> <span class="st">"window"</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpwPbrzx/file21515dfcc44c.tsv"</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            method</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 kendall_greiner</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 kendall_greiner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">correlation_method =</span> <span class="st">"kendall"</span>,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">fdr_scope =</span> <span class="st">"window"</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmpwk0tYn/file20611d39925e.tsv"</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            method</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 kendall_greiner</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 kendall_greiner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="candidate-ranking-isomer-preservation-plot_correlations" class="level2">

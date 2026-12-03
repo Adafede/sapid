@@ -329,25 +329,33 @@ window.Quarto = {
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>out_conc <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_concentration</span>(<span class="at">output =</span> out_conc, <span class="at">afc_m =</span> <span class="dv">3</span>L)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmppprFVK/file21253ec14f15.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmprwlfe7/file203d3ca5ae84.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="chasselas-taste-modulation-pratt-signed-rank-test" class="level2">
 <h2 class="anchored" data-anchor-id="chasselas-taste-modulation-pratt-signed-rank-test">Chasselas taste modulation (Pratt signed-rank test)</h2>
-<p><code>plot_chasselas_modulation()</code> evaluates paired before/after wine taste ratings around median zero using Pratt’s (1959) zero-preserving Wilcoxon signed-rank test (<code>test_method = "pratt"</code>), retaining zero differences during ranking with exact zero- and tie-variance corrections:</p>
+<p><code>plot_chasselas_modulation()</code> evaluates paired before/after wine taste ratings around median zero using Pratt’s (1959) zero-preserving Wilcoxon signed-rank test (<code>test_method = "pratt"</code>), retaining zero differences during ranking with exact zero- and tie-variance corrections, and adjusts p-values across all taste x group tests via <code>p_adjust = "BH"</code> (set <code>p_adjust = "none"</code> for unadjusted p-values):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>out_mod <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_chasselas_modulation</span>(<span class="at">output =</span> out_mod, <span class="at">test_method =</span> <span class="st">"pratt"</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmppprFVK/file212579d23e82.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_chasselas_modulation</span>(</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> out_mod,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">test_method =</span> <span class="st">"pratt"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">p_adjust =</span> <span class="st">"BH"</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmprwlfe7/file203d56c602e9.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="classical-vs.-chemically-informed-tasting" class="level2">
 <h2 class="anchored" data-anchor-id="classical-vs.-chemically-informed-tasting">Classical vs.&nbsp;chemically informed tasting</h2>
-<p><code>plot_informed_tasting()</code> compares classical tasting of the raw extract against gravimetrically weighted fraction tasting across all 14 consistent harmonized descriptors:</p>
+<p><code>plot_informed_tasting()</code> compares classical tasting of the raw extract (at <code>raw_concentration = 3.10</code> mg/L by default) against gravimetrically weighted fraction tasting across all 14 consistent harmonized descriptors:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>out_inf <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out_inf, <span class="at">normalize_panelists =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmppprFVK/file2125527b3926.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> out_inf,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">normalize_panelists =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">raw_concentration =</span> <span class="fl">3.10</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmprwlfe7/file203d60166a88.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="sensory-descriptors-network" class="level2">
@@ -356,7 +364,7 @@ window.Quarto = {
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>out_net <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_descriptors_network</span>(<span class="at">output =</span> out_net)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmppprFVK/file212537420bce.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmprwlfe7/file203d10dc942f.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 
 

@@ -204,6 +204,12 @@ window.Quarto = {
 <section id="sapid" class="level1">
 <h1>sapid</h1>
 <ul>
+<li>Internal condition hygiene: removed silent <code>tryCatch()</code>, <code>suppressWarnings()</code>, and <code>suppressMessages()</code> wrappers across <code>R/</code> and tests so unexpected warnings and errors surface directly.</li>
+<li>Decomposed correlation, NMR clustering, and <code>geom_sigmoid()</code> modules into focused internal helpers and added upfront input validation in <code>load_session()</code>, <code>load_consistent_profiles()</code>, <code>plot_chromatograms()</code>, <code>prepare_chemical_profiles()</code>, and all <code>plot_*()</code> entry points.</li>
+<li>Separated pure data preparation (<code>prepare_*_plot_data()</code>) from <code>ggsave()</code> rendering in <code>plot_profiles()</code>, <code>plot_concentration()</code>, <code>plot_informed_tasting()</code>, <code>plot_descriptors_network()</code>, and <code>plot_chasselas_modulation()</code>.</li>
+<li>Vectorized small-window Kendall correlation and tie-variance calculations, <code>.xlsx</code> row cell XML parsing, and dictionary pre-filtering in <code>harmonize_terms()</code> while preserving exact numerical and sentinel semantics.</li>
+<li>Replaced private <code>cascade</code> directory-creation and file-name imports with internal <code>ensure_dir()</code> and base <code>basename()</code>, and added offline <code>cascade</code> namespace contract tests.</li>
+<li>Documentation: corrected the <code>README</code> scope table so <code>plot_profiles()</code> is listed under LC-MS, CAD, and TIMA inputs rather than standalone sensory mode.</li>
 <li><code>correlate_ion_taste_intensities()</code> / <code>plot_correlations()</code> (<code>complete_grid = TRUE</code>): every juror who tasted a fraction now contributes to every descriptor sum, with unnamed descriptors imputed as zero ratings. Missing cells were previously a single baseline value.</li>
 <li><code>plot_chasselas_modulation()</code>: p-values are adjusted across all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> no test remains below 0.05. <code>p_adjust = "none"</code> gives the previous unadjusted stars.</li>
 <li><code>plot_napping()</code>: an odd number of coordinate columns is an error.</li>

@@ -263,34 +263,33 @@ div.csl-indent {
 <h2 class="anchored" data-anchor-id="quick-start">Quick Start</h2>
 <p>The bundled datasets let you run descriptor harmonization and panel consistency filtering immediately after installation:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sapid)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Welcome to sapid</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; To cite sapid in publications use:  Rutz A (2026). _sapid: A Strategy to Analyze Plant Extracts Taste In</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Depth_. R package, version 0.0.0.9002.  Adriano Rutz; Pascale Deneulin; Ivano Tonutti; Benoit Bach and</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Jean-Luc Wolfender. (5 April 2025). SAPID: a Strategy to Analyze</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Plant Extracts Taste In Depth. Application to the complex taste of</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Swertia chirayita (Roxb.) H.Karst. Current Research in Food Science.</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   doi:10.1016/j.crfs.2025.101043.To see these entries in BibTeX format, use 'format(&lt;citation&gt;,</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; bibtex=TRUE)', or 'toBibtex(.)'.</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">harmonize_terms</span>(</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">dictionary =</span> dictionary_generic,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="st">"amer"</span>, <span class="st">"acidité"</span>, <span class="st">"ferreux"</span>),</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"word"</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "BITTER"   "ACID"     "METALLIC"</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>consistent <span class="ot">&lt;-</span> <span class="fu">load_consistent_profiles</span>(profiles, <span class="at">min_jury =</span> <span class="dv">2</span>L)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  consistent[, <span class="fu">c</span>(<span class="st">"fraction"</span>, <span class="st">"session"</span>, <span class="st">"jury"</span>, <span class="st">"taste_original"</span>, <span class="st">"taste"</span>, <span class="st">"value"</span>)],</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="dv">6</span>L</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      fraction    session    jury taste_original  taste value</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 fraction_17 session_01 jury_08       AMERTUME BITTER   0.0</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 fraction_17 session_01 jury_11           AMER BITTER   2.5</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 fraction_17 session_01 jury_13   MINERAL AMER BITTER   3.8</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 fraction_17 session_01 jury_16       AMERTUME BITTER   3.3</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 fraction_18 session_01 jury_08       AMERTUME BITTER   4.7</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 fraction_18 session_01 jury_11           AMER BITTER   2.4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; To cite sapid in publications use:  Rutz A (2026). _sapid: A Strategy to Analyze Plant Extracts Taste In</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Depth_. R package, version 0.0.0.9002.  Adriano Rutz; Pascale Deneulin; Ivano Tonutti; Benoit Bach and</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Jean-Luc Wolfender. (5 April 2025). SAPID: a Strategy to Analyze</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Plant Extracts Taste In Depth. Application to the complex taste of</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   Swertia chirayita (Roxb.) H.Karst. Current Research in Food Science.</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   doi:10.1016/j.crfs.2025.101043.To see these entries in BibTeX format, use 'format(&lt;citation&gt;,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; bibtex=TRUE)', or 'toBibtex(.)'.</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">harmonize_terms</span>(</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">dictionary =</span> dictionary_generic,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="st">"amer"</span>, <span class="st">"acidité"</span>, <span class="st">"ferreux"</span>),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"word"</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "BITTER"   "ACID"     "METALLIC"</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>consistent <span class="ot">&lt;-</span> <span class="fu">load_consistent_profiles</span>(profiles, <span class="at">min_jury =</span> <span class="dv">2</span>L)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  consistent[, <span class="fu">c</span>(<span class="st">"fraction"</span>, <span class="st">"session"</span>, <span class="st">"jury"</span>, <span class="st">"taste_original"</span>, <span class="st">"taste"</span>, <span class="st">"value"</span>)],</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="dv">6</span>L</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      fraction    session    jury taste_original  taste value</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 fraction_17 session_01 jury_08       AMERTUME BITTER   0.0</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 fraction_17 session_01 jury_11           AMER BITTER   2.5</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 fraction_17 session_01 jury_13   MINERAL AMER BITTER   3.8</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 fraction_17 session_01 jury_16       AMERTUME BITTER   3.3</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 fraction_18 session_01 jury_08       AMERTUME BITTER   4.7</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 fraction_18 session_01 jury_11           AMER BITTER   2.4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="package-scope-and-data-requirements" class="level2">
 <h2 class="anchored" data-anchor-id="package-scope-and-data-requirements">Package Scope and Data Requirements</h2>
@@ -316,7 +315,7 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td>Sensory and psychophysical visualization</td>
-<td><code>plot_profiles()</code> (sensory mode), <code>plot_napping()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_concentration()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>geom_sigmoid()</code>, <code>sigmoid()</code></td>
+<td><code>plot_napping()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_concentration()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>geom_sigmoid()</code>, <code>sigmoid()</code></td>
 <td>Bundled datasets (<code>profiles</code>, <code>napping_*</code>, <code>chasselas</code>, <code>concentration_afc</code>, <code>fractions</code>)</td>
 </tr>
 <tr class="odd">
@@ -326,7 +325,7 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td>LC-MS, CAD, and TIMA correlation</td>
-<td><code>prepare_chemical_profiles()</code>, <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code> (chemical/combined modes)</td>
+<td><code>prepare_chemical_profiles()</code>, <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code></td>
 <td>External MZmine <code>.csv</code>, <code>.mzML</code>, CAD peak lists, and TIMA annotations</td>
 </tr>
 <tr class="odd">

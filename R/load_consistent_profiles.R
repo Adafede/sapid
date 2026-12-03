@@ -37,6 +37,15 @@ load_consistent_profiles <- function(
   min_jury = 2L,
   normalize_panelists = FALSE
 ) {
+  if (
+    !is.numeric(min_jury) ||
+      length(min_jury) != 1L ||
+      !is.finite(min_jury) ||
+      min_jury < 1
+  ) {
+    stop("'min_jury' must be a single numeric value >= 1.", call. = FALSE)
+  }
+
   profiles_df <- if (is.character(input)) {
     data.table::fread(input, data.table = FALSE)
   } else {
@@ -51,6 +60,7 @@ load_consistent_profiles <- function(
     "taste_harmonized",
     "value"
   )
+  check_required_cols(profiles_df, keep_cols, "load_consistent_profiles()")
   profiles_df <- profiles_df[, keep_cols, drop = FALSE]
   names(profiles_df)[names(profiles_df) == "taste_harmonized"] <- "taste"
 

@@ -25,15 +25,29 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_chasselas_modulation(output = out)
 #' }
-plot_chasselas_modulation <- function(
+prepare_chasselas_modulation_plot_data <- function(
   input = NULL,
-  output = "./data/figures/figure_modulation.pdf",
   test_method = c("pratt", "sign"),
   p_adjust = "BH"
 ) {
   test_method <- match.arg(test_method)
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
   input_data <- load_dataset_or_file(input, "chasselas")
+  check_required_cols(
+    input_data,
+    c("date", "jury", "session", "taste", "product", "value"),
+    "plot_chasselas_modulation()"
+  )
+  if (nrow(input_data) == 0L) {
+    stop("plot_chasselas_modulation(): input data is empty.", call. = FALSE)
+  }
+  if (!all(c("product_1before", "product_2after") %in% input_data$product)) {
+    stop(
+      "plot_chasselas_modulation(): input must contain both ",
+      "'product_1before' and 'product_2after' ratings.",
+      call. = FALSE
+    )
+  }
 
   wide <- stats::reshape(
     input_data,
@@ -44,8 +58,20 @@ plot_chasselas_modulation <- function(
   wide$delta <- wide$value.product_2after - wide$value.product_1before
 
   deltas_3 <- wide[wide$taste %in% chasselas_tastes, , drop = FALSE]
+  if (nrow(deltas_3) == 0L) {
+    stop(
+      "plot_chasselas_modulation(): no rows match Chasselas taste descriptors.",
+      call. = FALSE
+    )
+  }
 
   deltas_3$group <- unname(session_fraction_labels[deltas_3$session])
+  if (anyNA(deltas_3$group)) {
+    stop(
+      "plot_chasselas_modulation(): unrecognized session identifier(s).",
+      call. = FALSE
+    )
+  }
 
   grp_key <- paste(deltas_3$taste, deltas_3$group, sep = "\r")
   is_pratt <- test_method == "pratt"
@@ -61,11 +87,40 @@ plot_chasselas_modulation <- function(
     sum(u_key)
   )
 
-  deltas_3$stars <- ifelse(
-    p_vals < 0.001,
-    "***",
-    ifelse(p_vals < 0.01, "**", ifelse(p_vals < 0.05, "*", ""))
+  stars_from_p <- function(p) {
+    ifelse(
+      p < 0.001,
+      "***",
+      ifelse(p < 0.01, "**", ifelse(p < 0.05, "*", ""))
+    )
+  }
+  deltas_3$stars <- stars_from_p(p_vals)
+
+  tests_df <- data.frame(
+    taste = deltas_3$taste[u_key],
+    group = deltas_3$group[u_key],
+    p_raw = p_raw[u_key],
+    p_adj = p_adj,
+    stars = stars_from_p(p_adj),
+    stringsAsFactors = FALSE
   )
+
+  list(data = deltas_3, tests = tests_df, caption = caption_label)
+}
+
+plot_chasselas_modulation <- function(
+  input = NULL,
+  output = "./data/figures/figure_modulation.pdf",
+  test_method = c("pratt", "sign"),
+  p_adjust = "BH"
+) {
+  plot_data <- prepare_chasselas_modulation_plot_data(
+    input = input,
+    test_method = test_method,
+    p_adjust = p_adjust
+  )
+  deltas_3 <- plot_data$data
+  caption_label <- plot_data$caption
 
   build_modulation_panel <- function(
     mapping,

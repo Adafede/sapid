@@ -34,12 +34,16 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_concentration(output = out)
 #' }
-plot_concentration <- function(
-  input = NULL,
-  output = "./data/figures/figure_raw_extract.pdf",
-  afc_m = 3L
-) {
+prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   prepared <- load_dataset_or_file(input, "concentration_afc")
+  check_required_cols(
+    prepared,
+    c("concentration", "jury", "taste", "value", "afc_correct", "afc_total"),
+    "plot_concentration()"
+  )
+  if (nrow(prepared) == 0L) {
+    stop("plot_concentration(): input data is empty.", call. = FALSE)
+  }
 
   prepared$correct_percent <- prepared$afc_correct / prepared$afc_total
   raw_panel_key <- paste(
@@ -53,6 +57,12 @@ plot_concentration <- function(
     ,
     drop = FALSE
   ]
+  if (nrow(panel_ratings) == 0L) {
+    stop(
+      "plot_concentration(): no non-missing panel intensity ratings found.",
+      call. = FALSE
+    )
+  }
 
   ct_key <- paste(prepared$concentration, prepared$taste, sep = "\r")
   prepared$n <- stats::ave(
@@ -81,6 +91,12 @@ plot_concentration <- function(
     drop = FALSE
   ]
   counted <- counted[order(counted$m, counted$n), , drop = FALSE]
+  conc_num_vec <- as.numeric(counted$concentration)
+  counted$conc_facet <- fct_reorder_base(
+    paste(format(round(conc_num_vec, digits = 2), nsmall = 2), "[mg/L]"),
+    conc_num_vec,
+    fun = min
+  )
 
   afc_unique <- unique(prepared[,
     c("concentration", "afc_correct", "afc_total", "correct_percent"),
@@ -95,7 +111,23 @@ plot_concentration <- function(
     m = afc_m
   )
 
-  boxes <- panel_ratings |>
+  list(
+    panel_ratings = panel_ratings,
+    counted = counted,
+    afc_unique = afc_unique,
+    afc_fit = afc_fit
+  )
+}
+
+plot_concentration <- function(
+  input = NULL,
+  output = "./data/figures/figure_raw_extract.pdf",
+  afc_m = 3L
+) {
+  plot_data <- prepare_concentration_plot_data(input = input, afc_m = afc_m)
+  afc_fit <- plot_data$afc_fit
+
+  boxes <- plot_data$panel_ratings |>
     ggplot2::ggplot(
       mapping = ggplot2::aes(
         x = as.numeric(concentration),
@@ -119,7 +151,7 @@ plot_concentration <- function(
       text = ggplot2::element_text(face = "bold")
     )
 
-  scurve <- afc_unique |>
+  scurve <- plot_data$afc_unique |>
     ggplot2::ggplot(
       mapping = ggplot2::aes(
         x = conc_num,
@@ -173,14 +205,7 @@ plot_concentration <- function(
       text = ggplot2::element_text(face = "bold")
     )
 
-  conc_num_vec <- as.numeric(counted$concentration)
-  counted$conc_facet <- fct_reorder_base(
-    paste(format(round(conc_num_vec, digits = 2), nsmall = 2), "[mg/L]"),
-    conc_num_vec,
-    fun = min
-  )
-
-  dots_corrected <- counted |>
+  dots_corrected <- plot_data$counted |>
     ggplot2::ggplot() +
     ggplot2::geom_segment(
       mapping = ggplot2::aes(

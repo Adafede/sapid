@@ -19,18 +19,20 @@ prepare_concentration <- get("prepare_concentration", envir = ns)
 withr::with_tempdir({
   empty_dir <- file.path(getwd(), "empty_mzml")
   dir.create(empty_dir)
-  ret <- prepare_chemical_profiles(
-    mzmls_dir = empty_dir,
-    peaks_dir_extract = file.path(getwd(), "peaks_extract"),
-    peaks_dir_fractions = file.path(getwd(), "peaks_fractions"),
-    features_path_extract = file.path(getwd(), "features_extract.csv"),
-    features_path_fractions = file.path(getwd(), "features_fractions.csv"),
-    start_extract = 1L,
-    end_extract = 0L,
-    start_fractions = 1L,
-    end_fractions = 0L
+  expect_error(
+    prepare_chemical_profiles(
+      mzmls_dir = empty_dir,
+      peaks_dir_extract = file.path(getwd(), "peaks_extract"),
+      peaks_dir_fractions = file.path(getwd(), "peaks_fractions"),
+      features_path_extract = file.path(getwd(), "features_extract.csv"),
+      features_path_fractions = file.path(getwd(), "features_fractions.csv"),
+      start_extract = 1L,
+      end_extract = 0L,
+      start_fractions = 1L,
+      end_fractions = 0L
+    ),
+    "No \\.mzML files found in mzmls_dir"
   )
-  expect_true(is.null(ret))
 })
 
 withr::with_tempdir({
@@ -136,7 +138,7 @@ withr::with_tempdir({
       fractions_indices = 1L,
       output = file.path(getwd(), "chrom.pdf")
     ),
-    "File NA not found"
+    "No \\.mzML files found in input_dir"
   )
 })
 

@@ -25,17 +25,28 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_descriptors_network(output = out)
 #' }
-plot_descriptors_network <- function(
-  input = NULL,
-  output = "./data/figures/figure_network.pdf"
-) {
+prepare_descriptors_network_plot_data <- function(input = NULL) {
   input_data <- load_dataset_or_file(input, "napping_descriptors")
+  check_required_cols(
+    input_data,
+    c("fraction", "jury", "taste_original", "taste_harmonized"),
+    "plot_descriptors_network()"
+  )
+  if (nrow(input_data) == 0L) {
+    stop("plot_descriptors_network(): input data is empty.", call. = FALSE)
+  }
 
   table_descriptors <- unique(input_data[
     !is.na(input_data$taste_harmonized) & input_data$taste_harmonized != "",
     c("fraction", "jury", "taste_original", "taste_harmonized"),
     drop = FALSE
   ])
+  if (nrow(table_descriptors) == 0L) {
+    stop(
+      "plot_descriptors_network(): no harmonized descriptors found.",
+      call. = FALSE
+    )
+  }
 
   jury_per_orig <- tapply(
     table_descriptors$jury,
@@ -48,6 +59,12 @@ plot_descriptors_network <- function(
     ,
     drop = FALSE
   ]
+  if (nrow(table_descriptors) == 0L) {
+    stop(
+      "plot_descriptors_network(): no descriptors used by at least 2 panelists remain.",
+      call. = FALSE
+    )
+  }
 
   table_edges_raw <- rbind(
     data.frame(
@@ -130,9 +147,18 @@ plot_descriptors_network <- function(
     desc = TRUE
   )
 
+  list(edges = table_edges, vertices = table_vertices)
+}
+
+plot_descriptors_network <- function(
+  input = NULL,
+  output = "./data/figures/figure_network.pdf"
+) {
+  net_data <- prepare_descriptors_network_plot_data(input = input)
+
   mygraph <- igraph::graph_from_data_frame(
-    d = table_edges,
-    vertices = table_vertices
+    d = net_data$edges,
+    vertices = net_data$vertices
   )
 
   plot <- ggraph::ggraph(mygraph) +

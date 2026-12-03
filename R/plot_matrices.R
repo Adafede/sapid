@@ -22,6 +22,14 @@ plot_matrices <- function(
   output = "./data/figures/figure_matrices.pdf"
 ) {
   input_data <- load_dataset_or_file(input, "profiles")
+  check_required_cols(
+    input_data,
+    c("fraction", "jury", "taste_original", "taste_harmonized", "value"),
+    "plot_matrices()"
+  )
+  if (nrow(input_data) == 0L) {
+    stop("plot_matrices(): input data is empty.", call. = FALSE)
+  }
 
   table_profiles <- unique(input_data)
 
@@ -32,6 +40,16 @@ plot_matrices <- function(
       ,
       drop = FALSE
     ]
+    if (nrow(sub_df) == 0L) {
+      stop(
+        "plot_matrices(): no rows found for ",
+        col_name,
+        " == '",
+        target_val,
+        "'.",
+        call. = FALSE
+      )
+    }
     unique(data.frame(
       fraction = as.numeric(
         gsub("fraction_", "", sub_df$fraction, fixed = TRUE)

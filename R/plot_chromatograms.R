@@ -57,7 +57,7 @@ plot_chromatograms <- function(
     chrom_loaded <- .cascade_load_chromatograms(file)
     preprocessed <- .cascade_preprocess_chromatograms(
       list = list(chrom_loaded[[3L]]),
-      name = .cascade_load_name(file)
+      name = basename(file)
     )
     baselined <- as.data.frame(
       preprocessed$chromatograms_baselined[[1L]],

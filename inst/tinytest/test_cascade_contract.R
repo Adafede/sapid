@@ -11,8 +11,9 @@ source(
 ns <- asNamespace("sapid")
 ensure_dir <- get("ensure_dir", envir = ns)
 
-# 1. .cascade_check_export_dir removed; ensure_dir handles nested/existing/empty
+# 1. .cascade_check_export_dir and .cascade_load_name removed; ensure_dir handles nested/existing/empty
 expect_false(exists(".cascade_check_export_dir", envir = ns, inherits = FALSE))
+expect_false(exists(".cascade_load_name", envir = ns, inherits = FALSE))
 
 withr::with_tempdir({
   nested <- file.path(getwd(), "a", "b", "c")
@@ -30,7 +31,6 @@ cascade_wrappers <- sort(ls(ns, pattern = "^\\.cascade_", all.names = TRUE))
 expected_wrappers <- sort(c(
   ".cascade_keep_best_candidates",
   ".cascade_load_chromatograms",
-  ".cascade_load_name",
   ".cascade_make_confident",
   ".cascade_make_other",
   ".cascade_no_other",
@@ -60,8 +60,7 @@ expected_contract <- list(
   prepare_hierarchy = c("dataframe", "type", "detector"),
   prepare_plot = "dataframe",
   preprocess_chromatograms = c("list", "name"),
-  load_chromatograms = "file",
-  load_name = "file"
+  load_chromatograms = "file"
 )
 
 for (sym in names(expected_contract)) {

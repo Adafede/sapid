@@ -116,12 +116,31 @@ make_kendall_lut_cache <- function() {
 
 tie_stats_vec <- function(v) {
   dup_v <- v[duplicated(v)]
-  if (length(dup_v) == 0L) {
+  if (anyNA(dup_v)) {
+    dup_v <- dup_v[!is.na(dup_v)]
+  }
+  nd <- length(dup_v)
+  if (nd == 0L) {
     return(c(0, 0, 0, 0))
   }
-  xt <- as.numeric(table(dup_v) + 1L)
+  if (nd == 1L) {
+    return(c(1, 2, 18, 0))
+  }
+  xt <- tabulate(match(dup_v, dup_v)) + 1
+  xt <- xt[xt > 1]
   xt1 <- xt * (xt - 1)
   c(1, sum(xt1), sum(xt1 * (2 * xt + 5)), sum(xt1 * (xt - 2)))
+}
+
+kendall_pair_indices <- function(n) {
+  if (n < 2L) {
+    return(list(i = integer(0), j = integer(0)))
+  }
+  k <- seq.int(n - 1L, 1L, by = -1L)
+  list(
+    i = rep.int(seq_len(n - 1L), k),
+    j = sequence(k, from = seq.int(2L, n))
+  )
 }
 
 compute_window_info <- function(
@@ -149,10 +168,25 @@ compute_window_info <- function(
       n_c <- ncol(comp_mat)
       x_const <- colSums(comp_mat != rep(comp_mat[1L, ], each = n)) == 0L
       t_mat <- matrix(0, nrow = 4L, ncol = n_c)
-      for (j in seq_len(n_c)) {
-        col_v <- comp_mat[, j]
-        if (anyDuplicated(col_v) > 0L) {
-          t_mat[, j] <- tie_stats_vec(col_v)
+      if (n >= 2L && n <= 25L) {
+        pairs <- kendall_pair_indices(n)
+        t1_v <- colSums(
+          comp_mat[pairs$i, , drop = FALSE] == comp_mat[pairs$j, , drop = FALSE]
+        )
+        eq1 <- which(t1_v == 1)
+        if (length(eq1) > 0L) {
+          t_mat[, eq1] <- c(1, 2, 18, 0)
+        }
+        gt1 <- which(t1_v > 1)
+        for (j in gt1) {
+          t_mat[, j] <- tie_stats_vec(comp_mat[, j])
+        }
+      } else {
+        for (j in seq_len(n_c)) {
+          col_v <- comp_mat[, j]
+          if (anyDuplicated(col_v) > 0L) {
+            t_mat[, j] <- tie_stats_vec(col_v)
+          }
         }
       }
       info <- list(
@@ -213,18 +247,34 @@ compute_kendall_block <- function(
   greiner_kendall,
   get_kendall_lut
 ) {
-  r_k <- as.numeric(stats::cor(
-    comp_mat[, is_k, drop = FALSE],
-    taste_vec,
-    method = "kendall"
-  ))
-  cor_out <- if (greiner_kendall) sin(pi / 2 * r_k) else r_k
-  pval_out <- rep(NA_real_, length(r_k))
-
   k_idx <- which(is_k)
   y_ts <- tie_stats_vec(taste_vec)
   y_ties <- y_ts[1L] > 0
   has_ties <- info$x_ties[k_idx] | y_ties | (n >= 50L)
+
+  s_all <- NULL
+  if (n >= 2L && n <= 25L) {
+    k_mat <- comp_mat[, is_k, drop = FALSE]
+    pairs <- kendall_pair_indices(n)
+    dy <- sign(taste_vec[pairs$i] - taste_vec[pairs$j])
+    dx <- sign(
+      k_mat[pairs$i, , drop = FALSE] - k_mat[pairs$j, , drop = FALSE]
+    )
+    s_all <- as.numeric(crossprod(dy, dx))
+    t0 <- n * (n - 1) / 2
+    t1_all <- info$x_s1[k_idx] / 2
+    t2_val <- y_ts[2L] / 2
+    denom <- sqrt((t0 - t1_all) * (t0 - t2_val))
+    r_k <- ifelse(denom > 0, s_all / denom, NA_real_)
+  } else {
+    r_k <- as.numeric(stats::cor(
+      comp_mat[, is_k, drop = FALSE],
+      taste_vec,
+      method = "kendall"
+    ))
+  }
+  cor_out <- if (greiner_kendall) sin(pi / 2 * r_k) else r_k
+  pval_out <- rep(NA_real_, length(r_k))
 
   if (!all(has_ties)) {
     ut_sub <- !has_ties
@@ -242,7 +292,11 @@ compute_kendall_block <- function(
     t0 <- n * (n - 1) / 2
     t1 <- info$x_s1[kt_idx] / 2
     t2 <- y_ts[2L] / 2
-    s_stat <- r_t * sqrt((t0 - t1) * (t0 - t2))
+    s_stat <- if (!is.null(s_all)) {
+      s_all[has_ties]
+    } else {
+      r_t * sqrt((t0 - t1) * (t0 - t2))
+    }
     v0 <- n * (n - 1) * (2 * n + 5)
     vt <- info$x_s2[kt_idx]
     vu <- y_ts[3L]

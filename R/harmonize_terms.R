@@ -77,17 +77,48 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
     patterns
   }
   use_fixed <- mode == "fixed"
+  non_na <- !is.na(u_out)
+  haystack <- paste(u_out[non_na], collapse = "\n")
+  matched_idx <- integer(0)
   for (i in seq_along(match_patterns)) {
-    u_out <- gsub(
-      pattern = match_patterns[[i]],
-      replacement = placeholders[[i]],
-      x = u_out,
-      fixed = use_fixed,
-      perl = !use_fixed
-    )
+    if (
+      mode != "substring" &&
+        !grepl("\n", patterns[[i]], fixed = TRUE) &&
+        !grepl(patterns[[i]], haystack, fixed = TRUE)
+    ) {
+      next
+    }
+    hits <- if (mode == "word") {
+      cand <- which(non_na & grepl(patterns[[i]], u_out, fixed = TRUE))
+      if (length(cand) == 0L) {
+        integer(0)
+      } else {
+        cand[grepl(match_patterns[[i]], u_out[cand], perl = TRUE)]
+      }
+    } else {
+      which(
+        non_na &
+          grepl(
+            match_patterns[[i]],
+            u_out,
+            fixed = use_fixed,
+            perl = !use_fixed
+          )
+      )
+    }
+    if (length(hits) > 0L) {
+      u_out[hits] <- gsub(
+        pattern = match_patterns[[i]],
+        replacement = placeholders[[i]],
+        x = u_out[hits],
+        fixed = use_fixed,
+        perl = !use_fixed
+      )
+      matched_idx <- c(matched_idx, i)
+    }
   }
 
-  for (i in seq_along(patterns)) {
+  for (i in matched_idx) {
     if (is.na(replacement[[i]])) {
       has_ph <- !is.na(u_out) & grepl(placeholders[[i]], u_out, fixed = TRUE)
       u_out[has_ph] <- NA_character_

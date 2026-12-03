@@ -19,13 +19,12 @@ badge](https://adafede.r-universe.dev/sapid/badges/version?&color=blue&style=cla
 A Strategy to Analyze Plant Extracts Taste in Depth (SAPID).
 
 `sapid` integrates sensory panel data (free profiling, projective
-napping, Chasselas model-wine modulation, and 3-AFC detection
-threshold testing) with untargeted LC-MS feature tables, Charged Aerosol
-Detection (CAD) semi-quantification, taxonomically informed metabolite
-annotations (TIMA), and 1D proton NMR spectral clustering. It
-accompanies the study of *Swertia chirayita* bitter extracts published
-in *Current Research in Food Science*
-(<https://doi.org/10.1016/j.crfs.2025.101043>).
+napping, Chasselas model-wine modulation, and 3-AFC detection threshold
+testing) with untargeted LC-MS feature tables, Charged Aerosol Detection
+(CAD) semi-quantification, taxonomically informed metabolite annotations
+(TIMA), and 1D proton NMR spectral clustering. It accompanies the study
+of *Swertia chirayita* bitter extracts published in *Current Research in
+Food Science* (<https://doi.org/10.1016/j.crfs.2025.101043>).
 
 ## Installation
 
@@ -54,7 +53,6 @@ consistency filtering immediately after installation:
 
 ``` r
 library(sapid)
-#> Welcome to sapid
 #> To cite sapid in publications use:  Rutz A (2026). _sapid: A Strategy to Analyze Plant Extracts Taste In
 #>   Depth_. R package, version 0.0.0.9002.  Adriano Rutz; Pascale Deneulin; Ivano Tonutti; Benoit Bach and
 #>   Jean-Luc Wolfender. (5 April 2025). SAPID: a Strategy to Analyze
@@ -96,9 +94,9 @@ the installed package due to file size.
 | Workflow stage | Exported functions | Required input |
 |----|----|----|
 | Term harmonization and filtering | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()` | Bundled dictionaries and `profiles` (or user data frames) |
-| Sensory and psychophysical visualization | `plot_profiles()` (sensory mode), `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_concentration()`, `plot_descriptors_network()`, `plot_matrices()`, `geom_sigmoid()`, `sigmoid()` | Bundled datasets (`profiles`, `napping_*`, `chasselas`, `concentration_afc`, `fractions`) |
+| Sensory and psychophysical visualization | `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_concentration()`, `plot_descriptors_network()`, `plot_matrices()`, `geom_sigmoid()`, `sigmoid()` | Bundled datasets (`profiles`, `napping_*`, `chasselas`, `concentration_afc`, `fractions`) |
 | Raw sensory spreadsheet import | `load_session()`, `get_session_info()`, `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()`, `plot_informed_tasting()` | External tasting session `.xlsx`/TSV exports and fraction mass tables |
-| LC-MS, CAD, and TIMA correlation | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()` (chemical/combined modes) | External MZmine `.csv`, `.mzML`, CAD peak lists, and TIMA annotations |
+| LC-MS, CAD, and TIMA correlation | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()` | External MZmine `.csv`, `.mzML`, CAD peak lists, and TIMA annotations |
 | 1D proton NMR clustering | `cluster_nmr()`, `plot_chromatograms()` | External 1D NMR directories (`AlpsNMR`) and chromatographic index tables |
 
 ## Documentation and Contributing

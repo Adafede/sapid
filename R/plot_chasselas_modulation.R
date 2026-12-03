@@ -25,6 +25,75 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_chasselas_modulation(output = out)
 #' }
+plot_chasselas_modulation <- function(
+  input = NULL,
+  output = "./data/figures/figure_modulation.pdf",
+  test_method = c("pratt", "sign"),
+  p_adjust = "BH"
+) {
+  plot_data <- prepare_chasselas_modulation_plot_data(
+    input = input,
+    test_method = test_method,
+    p_adjust = p_adjust
+  )
+  deltas_3 <- plot_data$data
+  caption_label <- plot_data$caption
+
+  build_modulation_panel <- function(
+    mapping,
+    text_mapping,
+    facet_formula,
+    colour_label,
+    color_scale
+  ) {
+    deltas_3 |>
+      ggplot2::ggplot(mapping = mapping) +
+      color_scale +
+      ggplot2::geom_violin() +
+      ggplot2::geom_jitter(
+        position = ggplot2::position_jitter(width = 0.05),
+        alpha = 0.5
+      ) +
+      ggplot2::facet_wrap(facets = facet_formula, scales = "free") +
+      ggplot2::theme_minimal() +
+      ggplot2::ylab(label = "Intensity difference") +
+      ggplot2::labs(colour = colour_label, caption = caption_label) +
+      ggplot2::ylim(-8, 8) +
+      theme_sapid_violin(plot.caption = ggplot2::element_text(face = "bold")) +
+      ggplot2::geom_text(
+        text_mapping,
+        color = "black",
+        size = 8,
+        vjust = 0
+      )
+  }
+
+  p_1 <- build_modulation_panel(
+    mapping = ggplot2::aes(x = group, y = delta, colour = group),
+    text_mapping = ggplot2::aes(x = group, y = 5, label = stars),
+    facet_formula = ~taste,
+    colour_label = "Group",
+    color_scale = ggplot2::scale_color_manual(values = discrete_rainbow_7)
+  )
+  p_2 <- build_modulation_panel(
+    mapping = ggplot2::aes(x = taste, y = delta, colour = taste),
+    text_mapping = ggplot2::aes(x = taste, y = 5, label = stars),
+    facet_formula = ~group,
+    colour_label = "Taste",
+    color_scale = ggplot2::scale_color_brewer(palette = "Paired")
+  )
+
+  ensure_dir(dirname(output))
+  ggpubr::ggarrange(p_1, p_2, nrow = 2, labels = "AUTO", align = "hv") |>
+    ggplot2::ggsave(
+      filename = output,
+      width = 9,
+      height = 12
+    )
+
+  output
+}
+
 prepare_chasselas_modulation_plot_data <- function(
   input = NULL,
   test_method = c("pratt", "sign"),
@@ -106,73 +175,4 @@ prepare_chasselas_modulation_plot_data <- function(
   )
 
   list(data = deltas_3, tests = tests_df, caption = caption_label)
-}
-
-plot_chasselas_modulation <- function(
-  input = NULL,
-  output = "./data/figures/figure_modulation.pdf",
-  test_method = c("pratt", "sign"),
-  p_adjust = "BH"
-) {
-  plot_data <- prepare_chasselas_modulation_plot_data(
-    input = input,
-    test_method = test_method,
-    p_adjust = p_adjust
-  )
-  deltas_3 <- plot_data$data
-  caption_label <- plot_data$caption
-
-  build_modulation_panel <- function(
-    mapping,
-    text_mapping,
-    facet_formula,
-    colour_label,
-    color_scale
-  ) {
-    deltas_3 |>
-      ggplot2::ggplot(mapping = mapping) +
-      color_scale +
-      ggplot2::geom_violin() +
-      ggplot2::geom_jitter(
-        position = ggplot2::position_jitter(width = 0.05),
-        alpha = 0.5
-      ) +
-      ggplot2::facet_wrap(facets = facet_formula, scales = "free") +
-      ggplot2::theme_minimal() +
-      ggplot2::ylab(label = "Intensity difference") +
-      ggplot2::labs(colour = colour_label, caption = caption_label) +
-      ggplot2::ylim(-8, 8) +
-      theme_sapid_violin(plot.caption = ggplot2::element_text(face = "bold")) +
-      ggplot2::geom_text(
-        text_mapping,
-        color = "black",
-        size = 8,
-        vjust = 0
-      )
-  }
-
-  p_1 <- build_modulation_panel(
-    mapping = ggplot2::aes(x = group, y = delta, colour = group),
-    text_mapping = ggplot2::aes(x = group, y = 5, label = stars),
-    facet_formula = ~taste,
-    colour_label = "Group",
-    color_scale = ggplot2::scale_color_manual(values = discrete_rainbow_7)
-  )
-  p_2 <- build_modulation_panel(
-    mapping = ggplot2::aes(x = taste, y = delta, colour = taste),
-    text_mapping = ggplot2::aes(x = taste, y = 5, label = stars),
-    facet_formula = ~group,
-    colour_label = "Taste",
-    color_scale = ggplot2::scale_color_brewer(palette = "Paired")
-  )
-
-  ensure_dir(dirname(output))
-  ggpubr::ggarrange(p_1, p_2, nrow = 2, labels = "AUTO", align = "hv") |>
-    ggplot2::ggsave(
-      filename = output,
-      width = 9,
-      height = 12
-    )
-
-  output
 }

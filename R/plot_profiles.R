@@ -33,6 +33,113 @@
 #' \dontrun{
 #' plot_profiles()
 #' }
+plot_profiles <- function(
+  input = NULL,
+  output = "./data/figures/figure_profiles.pdf",
+  annotation_path_extract = "./data/processed/241026_103144_extract/extract_results.tsv",
+  annotation_path_fractions = "./data/processed/241217_130815_fractions/fractions_results.tsv",
+  features_path_extract = "./data/extract_mzmine/extract.csv",
+  features_path_fractions = "./data/fractions_mzmine/fractions.csv",
+  peaks_dir_extract = "./data/interim/peaks/extract",
+  peaks_dir_fractions = "./data/interim/peaks/fractions",
+  min_confidence = 0.45,
+  min_similarity_prefilter = 0.6,
+  min_similarity_filter = 0.8,
+  mode = "pos",
+  detector = "ms",
+  type = "analysis"
+) {
+  supplied <- c(
+    annotation_path_extract = !missing(annotation_path_extract),
+    features_path_extract = !missing(features_path_extract),
+    peaks_dir_extract = !missing(peaks_dir_extract)
+  )
+  if (any(supplied)) {
+    warning(
+      "Deprecated and ignored argument(s): ",
+      paste(names(supplied)[supplied], collapse = ", "),
+      call. = FALSE
+    )
+  }
+
+  plot_data <- prepare_profiles_plot_data(
+    input = input,
+    annotation_path_fractions = annotation_path_fractions,
+    features_path_fractions = features_path_fractions,
+    peaks_dir_fractions = peaks_dir_fractions,
+    min_confidence = min_confidence,
+    min_similarity_prefilter = min_similarity_prefilter,
+    min_similarity_filter = min_similarity_filter,
+    mode = mode,
+    detector = detector,
+    type = type
+  )
+
+  profile_sensorial <- plot_data$sens_distinct |>
+    ggplot2::ggplot(
+      mapping = ggplot2::aes(
+        x = fraction,
+        y = sum,
+        fill = taste,
+        color = taste
+      )
+    ) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(
+      values = plot_data$sens_colors,
+      guide = ggplot2::guide_legend(reverse = TRUE, ncol = 1)
+    ) +
+    ggplot2::scale_color_manual(
+      values = plot_data$sens_colors,
+      guide = ggplot2::guide_legend(reverse = TRUE, ncol = 1)
+    ) +
+    ggplot2::labs(fill = "Taste", color = "Taste") +
+    ggplot2::theme_bw() +
+    ggplot2::xlab("Fraction") +
+    ggplot2::ylab("Taste intensity") +
+    theme_sapid_bar()
+
+  profile_chemical <- plot_data$chem_df |>
+    ggplot2::ggplot(
+      mapping = ggplot2::aes(
+        x = fraction,
+        y = values,
+        fill = ids,
+        color = ids
+      )
+    ) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(
+      values = plot_data$chem_colors,
+      guide = ggplot2::guide_legend(reverse = FALSE, ncol = 1)
+    ) +
+    ggplot2::scale_color_manual(
+      values = plot_data$chem_colors,
+      guide = ggplot2::guide_legend(reverse = FALSE, ncol = 1)
+    ) +
+    ggplot2::labs(color = "Chemical class", fill = "Chemical class") +
+    ggplot2::theme_bw() +
+    ggplot2::xlab("Fraction") +
+    ggplot2::ylab("Feature intensity") +
+    ggplot2::scale_y_continuous(labels = label_short_scale) +
+    theme_sapid_bar()
+
+  profiles <- ggpubr::ggarrange(
+    profile_sensorial,
+    profile_chemical,
+    nrow = 2,
+    align = "v"
+  )
+  ensure_dir(dirname(output))
+  profiles |>
+    ggplot2::ggsave(
+      filename = output,
+      width = 15,
+      height = 15
+    )
+  output
+}
+
 prepare_profiles_sensory_data <- function(input = NULL) {
   raw_profiles <- load_dataset_or_file(input, "profiles")
   profiles_consistent <- load_consistent_profiles(raw_profiles)
@@ -192,111 +299,4 @@ prepare_profiles_plot_data <- function(
     chem_df = chem_df,
     chem_colors = chem_colors
   )
-}
-
-plot_profiles <- function(
-  input = NULL,
-  output = "./data/figures/figure_profiles.pdf",
-  annotation_path_extract = "./data/processed/241026_103144_extract/extract_results.tsv",
-  annotation_path_fractions = "./data/processed/241217_130815_fractions/fractions_results.tsv",
-  features_path_extract = "./data/extract_mzmine/extract.csv",
-  features_path_fractions = "./data/fractions_mzmine/fractions.csv",
-  peaks_dir_extract = "./data/interim/peaks/extract",
-  peaks_dir_fractions = "./data/interim/peaks/fractions",
-  min_confidence = 0.45,
-  min_similarity_prefilter = 0.6,
-  min_similarity_filter = 0.8,
-  mode = "pos",
-  detector = "ms",
-  type = "analysis"
-) {
-  supplied <- c(
-    annotation_path_extract = !missing(annotation_path_extract),
-    features_path_extract = !missing(features_path_extract),
-    peaks_dir_extract = !missing(peaks_dir_extract)
-  )
-  if (any(supplied)) {
-    warning(
-      "Deprecated and ignored argument(s): ",
-      paste(names(supplied)[supplied], collapse = ", "),
-      call. = FALSE
-    )
-  }
-
-  plot_data <- prepare_profiles_plot_data(
-    input = input,
-    annotation_path_fractions = annotation_path_fractions,
-    features_path_fractions = features_path_fractions,
-    peaks_dir_fractions = peaks_dir_fractions,
-    min_confidence = min_confidence,
-    min_similarity_prefilter = min_similarity_prefilter,
-    min_similarity_filter = min_similarity_filter,
-    mode = mode,
-    detector = detector,
-    type = type
-  )
-
-  profile_sensorial <- plot_data$sens_distinct |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = fraction,
-        y = sum,
-        fill = taste,
-        color = taste
-      )
-    ) +
-    ggplot2::geom_col() +
-    ggplot2::scale_fill_manual(
-      values = plot_data$sens_colors,
-      guide = ggplot2::guide_legend(reverse = TRUE, ncol = 1)
-    ) +
-    ggplot2::scale_color_manual(
-      values = plot_data$sens_colors,
-      guide = ggplot2::guide_legend(reverse = TRUE, ncol = 1)
-    ) +
-    ggplot2::labs(fill = "Taste", color = "Taste") +
-    ggplot2::theme_bw() +
-    ggplot2::xlab("Fraction") +
-    ggplot2::ylab("Taste intensity") +
-    theme_sapid_bar()
-
-  profile_chemical <- plot_data$chem_df |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = fraction,
-        y = values,
-        fill = ids,
-        color = ids
-      )
-    ) +
-    ggplot2::geom_col() +
-    ggplot2::scale_fill_manual(
-      values = plot_data$chem_colors,
-      guide = ggplot2::guide_legend(reverse = FALSE, ncol = 1)
-    ) +
-    ggplot2::scale_color_manual(
-      values = plot_data$chem_colors,
-      guide = ggplot2::guide_legend(reverse = FALSE, ncol = 1)
-    ) +
-    ggplot2::labs(color = "Chemical class", fill = "Chemical class") +
-    ggplot2::theme_bw() +
-    ggplot2::xlab("Fraction") +
-    ggplot2::ylab("Feature intensity") +
-    ggplot2::scale_y_continuous(labels = label_short_scale) +
-    theme_sapid_bar()
-
-  profiles <- ggpubr::ggarrange(
-    profile_sensorial,
-    profile_chemical,
-    nrow = 2,
-    align = "v"
-  )
-  ensure_dir(dirname(output))
-  profiles |>
-    ggplot2::ggsave(
-      filename = output,
-      width = 15,
-      height = 15
-    )
-  output
 }

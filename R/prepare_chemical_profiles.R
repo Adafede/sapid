@@ -37,6 +37,34 @@ prepare_chemical_profiles <- function(
   end_fractions = 65L
 ) {
   mzmls <- list.files(mzmls_dir, pattern = "\\.mzML$", full.names = TRUE)
+  if (length(mzmls) == 0L) {
+    stop("No .mzML files found in mzmls_dir: ", mzmls_dir, call. = FALSE)
+  }
+  n_mzmls <- length(mzmls)
+  start_extract <- check_file_indices(
+    start_extract,
+    n_mzmls,
+    "start_extract",
+    scalar = TRUE
+  )
+  end_extract <- check_file_indices(
+    end_extract,
+    n_mzmls,
+    "end_extract",
+    scalar = TRUE
+  )
+  start_fractions <- check_file_indices(
+    start_fractions,
+    n_mzmls,
+    "start_fractions",
+    scalar = TRUE
+  )
+  end_fractions <- check_file_indices(
+    end_fractions,
+    n_mzmls,
+    "end_fractions",
+    scalar = TRUE
+  )
 
   run_peak_range <- function(start_idx, end_idx, export_dir, features_path) {
     if (start_idx <= end_idx) {

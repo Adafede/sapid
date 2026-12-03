@@ -16,6 +16,33 @@
 #' @examples
 #' info <- get_session_info(1)
 load_session <- function(input_dir, session_info, tab) {
+  tab <- match.arg(
+    tab,
+    c("chasselas", "napping_coord", "napping_words", "profiles")
+  )
+  has_scalar_field <- function(x) {
+    !is.null(x) &&
+      length(x) == 1L &&
+      !is.na(x) &&
+      nzchar(as.character(x))
+  }
+  if (
+    !is.list(session_info) ||
+      !has_scalar_field(session_info$date) ||
+      !has_scalar_field(session_info$cluster)
+  ) {
+    stop(
+      "session_info must be a list with non-empty 'date' and 'cluster' fields.",
+      call. = FALSE
+    )
+  }
+  if (tab == "chasselas" && !has_scalar_field(session_info$product_name)) {
+    stop(
+      "session_info$product_name must be non-empty when tab = 'chasselas'.",
+      call. = FALSE
+    )
+  }
+
   sheet <- switch(
     tab,
     "chasselas" = 1L,

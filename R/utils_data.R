@@ -141,3 +141,43 @@ load_sessions_df <- function(sessions, input_dir, tab) {
     stringsAsFactors = FALSE
   )
 }
+
+check_required_cols <- function(df, required, context) {
+  if (!is.data.frame(df)) {
+    stop(context, ": input must be a data.frame.", call. = FALSE)
+  }
+  missing_cols <- setdiff(required, names(df))
+  if (length(missing_cols) > 0L) {
+    stop(
+      context,
+      ": missing required column(s): ",
+      paste(missing_cols, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  invisible(df)
+}
+
+check_file_indices <- function(indices, n_files, arg_name, scalar = FALSE) {
+  valid <- is.numeric(indices) &&
+    length(indices) > 0L &&
+    (!scalar || length(indices) == 1L) &&
+    all(is.finite(indices)) &&
+    all(indices == floor(indices)) &&
+    all(indices >= 1L) &&
+    all(indices <= n_files)
+  if (!valid) {
+    stop(
+      "'",
+      arg_name,
+      "' must be ",
+      if (scalar) "a single integer" else "integer index/indices",
+      " between 1 and ",
+      n_files,
+      ".",
+      call. = FALSE
+    )
+  }
+  as.integer(indices)
+}

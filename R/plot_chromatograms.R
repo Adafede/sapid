@@ -32,11 +32,25 @@ plot_chromatograms <- function(
   output = "./data/figures/figure_chromatograms.pdf"
 ) {
   table_groups <- load_dataset_or_file(input_groups, "groups")
+  check_required_cols(
+    table_groups,
+    c("rowname", "group"),
+    "plot_chromatograms()"
+  )
 
   files <- list.files(
     path = input_dir,
     pattern = "\\.mzML$",
     full.names = TRUE
+  )
+  if (length(files) == 0L) {
+    stop("No .mzML files found in input_dir: ", input_dir, call. = FALSE)
+  }
+  raw_index <- check_file_indices(raw_index, length(files), "raw_index")
+  fractions_indices <- check_file_indices(
+    fractions_indices,
+    length(files),
+    "fractions_indices"
   )
 
   extract_chromatogram_df <- function(file) {

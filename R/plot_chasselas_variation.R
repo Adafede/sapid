@@ -25,6 +25,14 @@ plot_chasselas_variation <- function(
   output_session = "./data/figures/figure_variation_session.pdf"
 ) {
   input_data <- load_dataset_or_file(input, "chasselas")
+  check_required_cols(
+    input_data,
+    c("jury", "session", "taste", "product", "value"),
+    "plot_chasselas_variation()"
+  )
+  if (nrow(input_data) == 0L) {
+    stop("plot_chasselas_variation(): input data is empty.", call. = FALSE)
+  }
 
   deltas <- as.data.frame(
     lapply(input_data, function(col_v) {
@@ -49,6 +57,12 @@ plot_chasselas_variation <- function(
   jt_key <- paste(deltas_3$jury, deltas_3$taste, sep = "\r")
   deltas_3$n <- stats::ave(deltas_3$value, jt_key, FUN = length)
   deltas_3 <- deltas_3[deltas_3$n >= 3L, , drop = FALSE]
+  if (nrow(deltas_3) == 0L) {
+    stop(
+      "plot_chasselas_variation(): no juror x taste groups with >= 3 baseline ratings remain.",
+      call. = FALSE
+    )
+  }
 
   build_variation_panel <- function(
     mapping,

@@ -29,16 +29,26 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_informed_tasting(output = out)
 #' }
-plot_informed_tasting <- function(
+prepare_informed_tasting_plot_data <- function(
   file_fractions_mass = NULL,
   file_taste_raw = NULL,
   file_taste_informed = NULL,
-  output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
   normalize_panelists = TRUE,
   raw_concentration = 3.10
 ) {
   raw_fractions <- load_dataset_or_file(file_fractions_mass, "fractions")
+  check_required_cols(
+    raw_fractions,
+    c("label", "mass"),
+    "plot_informed_tasting()"
+  )
+  if (nrow(raw_fractions) == 0L) {
+    stop(
+      "plot_informed_tasting(): fraction mass table is empty.",
+      call. = FALSE
+    )
+  }
   fraction_masses <- data.frame(
     fraction = gsub(
       "M_",
@@ -51,6 +61,11 @@ plot_informed_tasting <- function(
   )
 
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
+  check_required_cols(
+    raw_conc,
+    c("concentration", "taste", "value"),
+    "plot_informed_tasting()"
+  )
   conc_sub <- raw_conc[
     abs(as.numeric(raw_conc$concentration) - raw_concentration) < 1e-9,
     ,
@@ -65,7 +80,14 @@ plot_informed_tasting <- function(
     )
   }
   taste_raw <- stats::aggregate(value ~ taste, data = conc_sub, FUN = sum)
-  taste_raw$value <- taste_raw$value / sum(taste_raw$value)
+  raw_total <- sum(taste_raw$value)
+  if (!is.finite(raw_total) || raw_total <= 0) {
+    stop(
+      "plot_informed_tasting(): total raw tasting intensity must be positive.",
+      call. = FALSE
+    )
+  }
+  taste_raw$value <- taste_raw$value / raw_total
   raw_map <- c(
     "amer" = "BITTER",
     "astringence moyenne" = "ASTRINGENT",
@@ -75,14 +97,19 @@ plot_informed_tasting <- function(
   taste_raw$taste <- ifelse(!is.na(mapped), unname(mapped), taste_raw$taste)
 
   prof_df <- load_dataset_or_file(file_taste_informed, "profiles")
-
   prof_filtered <- load_consistent_profiles(
     prof_df,
     min_jury = as.integer(min_panelists),
     normalize_panelists = normalize_panelists
   )
+  if (nrow(prof_filtered) == 0L) {
+    stop(
+      "plot_informed_tasting(): no consistent sensory profiles remain.",
+      call. = FALSE
+    )
+  }
 
-  if (normalize_panelists && nrow(prof_filtered) > 0L) {
+  if (normalize_panelists) {
     sess_n_jury <- as.numeric(stats::ave(
       prof_filtered$jury,
       prof_filtered$session,
@@ -112,19 +139,58 @@ plot_informed_tasting <- function(
     data = prof_joined,
     FUN = sum
   )
+  if (nrow(taste_informed) == 0L) {
+    stop(
+      "plot_informed_tasting(): no fractions matched mass table.",
+      call. = FALSE
+    )
+  }
   names(taste_informed)[names(taste_informed) == "weighted"] <- "value"
 
-  taste_informed$value <- taste_informed$value / sum(taste_informed$value)
+  informed_total <- sum(taste_informed$value)
+  if (!is.finite(informed_total) || informed_total <= 0) {
+    stop(
+      "plot_informed_tasting(): total informed tasting intensity must be positive.",
+      call. = FALSE
+    )
+  }
+  taste_informed$value <- taste_informed$value / informed_total
   taste_informed <- taste_informed[
     order(taste_informed$value, decreasing = TRUE),
     ,
     drop = FALSE
   ]
+  rownames(taste_informed) <- NULL
 
   u_tastes <- unique(taste_informed$taste)
   col <- stats::setNames(
     discrete_rainbow_14[seq_along(u_tastes)],
     as.character(u_tastes)
+  )
+
+  list(
+    taste_raw = taste_raw,
+    taste_informed = taste_informed,
+    colors = col
+  )
+}
+
+plot_informed_tasting <- function(
+  file_fractions_mass = NULL,
+  file_taste_raw = NULL,
+  file_taste_informed = NULL,
+  output = "./data/figures/figure_chemically_informed_tasting.pdf",
+  min_panelists = 2,
+  normalize_panelists = TRUE,
+  raw_concentration = 3.10
+) {
+  plot_data <- prepare_informed_tasting_plot_data(
+    file_fractions_mass = file_fractions_mass,
+    file_taste_raw = file_taste_raw,
+    file_taste_informed = file_taste_informed,
+    min_panelists = min_panelists,
+    normalize_panelists = normalize_panelists,
+    raw_concentration = raw_concentration
   )
 
   build_treemap_panel <- function(df, title, grow = FALSE, show_guide = TRUE) {
@@ -143,7 +209,7 @@ plot_informed_tasting <- function(
         reflow = grow
       ) +
       ggplot2::scale_fill_manual(
-        values = col,
+        values = plot_data$colors,
         guide = if (show_guide) "legend" else "none"
       ) +
       ggplot2::labs(title = title, fill = "Taste") +
@@ -159,13 +225,13 @@ plot_informed_tasting <- function(
   }
 
   plot_raw <- build_treemap_panel(
-    taste_raw,
+    plot_data$taste_raw,
     "Classical tasting",
     grow = TRUE,
     show_guide = FALSE
   )
   plot_informed <- build_treemap_panel(
-    taste_informed,
+    plot_data$taste_informed,
     "Chemically informed tasting"
   )
 

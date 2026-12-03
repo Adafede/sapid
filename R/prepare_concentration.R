@@ -84,7 +84,7 @@ prepare_concentration <- function(
   out <- out[order(out$jury), , drop = FALSE]
   out$jury <- recode_jury_ids(out$jury)
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   data.table::fwrite(out, file = output, sep = "\t")
   output
 }

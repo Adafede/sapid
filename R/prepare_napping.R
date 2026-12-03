@@ -54,7 +54,7 @@ prepare_napping <- function(
     ,
     drop = FALSE
   ]
-  .cascade_check_export_dir(dirname(output_coordinates))
+  ensure_dir(dirname(output_coordinates))
   data.table::fwrite(coords_df, file = output_coordinates, sep = "\t")
 
   session_infos <- lapply(sessions, get_session_info)
@@ -90,7 +90,7 @@ prepare_napping <- function(
     ,
     drop = FALSE
   ]
-  .cascade_check_export_dir(dirname(output_descriptors))
+  ensure_dir(dirname(output_descriptors))
   data.table::fwrite(desc_out, file = output_descriptors, sep = "\t")
 
   list(

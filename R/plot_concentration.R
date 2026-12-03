@@ -242,7 +242,7 @@ plot_concentration <- function(
       strip.background = ggplot2::element_rect(fill = "white")
     )
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   ggpubr::ggarrange(
     ggpubr::ggarrange(boxes, scurve, ncol = 2, labels = "AUTO"),
     dots_corrected,

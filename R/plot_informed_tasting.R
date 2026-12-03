@@ -235,7 +235,7 @@ plot_informed_tasting <- function(
     "Chemically informed tasting"
   )
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   ggpubr::ggarrange(
     plotlist = list(plot_raw, plot_informed),
     ncol = 2,

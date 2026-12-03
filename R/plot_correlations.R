@@ -240,7 +240,7 @@ plot_correlations <- function(
       legend.position = "none"
     )
   )
-  .cascade_check_export_dir(dirname(output_1))
+  ensure_dir(dirname(output_1))
   ggplot2::ggsave(
     plot = plot_correlations_1,
     filename = output_1,
@@ -291,7 +291,7 @@ plot_correlations <- function(
     ),
     ylim_vals = c(0, 100)
   )
-  .cascade_check_export_dir(dirname(output_2))
+  ensure_dir(dirname(output_2))
   ggplot2::ggsave(
     plot = plot_correlations_2,
     filename = output_2,
@@ -335,7 +335,7 @@ plot_correlations <- function(
     "Feature intensity (BITTER / 300, PUNGENT / 100)"
   )
 
-  .cascade_check_export_dir(dirname(output_3))
+  ensure_dir(dirname(output_3))
   ggpubr::ggarrange(
     profiles_correlation_1,
     profiles_correlation_2,

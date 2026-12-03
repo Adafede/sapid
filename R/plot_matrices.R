@@ -81,7 +81,7 @@ plot_matrices <- function(
     "BITTER"
   ))
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   ggpubr::ggarrange(
     matrix_original,
     matrix_curated,

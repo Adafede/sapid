@@ -107,7 +107,7 @@ plot_chromatograms <- function(
     ggplot2::theme_minimal() +
     theme_sapid_bold()
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   ggplot2::ggsave(
     filename = output,
     plot = plot,

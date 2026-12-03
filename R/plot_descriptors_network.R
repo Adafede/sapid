@@ -25,6 +25,50 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_descriptors_network(output = out)
 #' }
+plot_descriptors_network <- function(
+  input = NULL,
+  output = "./data/figures/figure_network.pdf"
+) {
+  net_data <- prepare_descriptors_network_plot_data(input = input)
+
+  mygraph <- igraph::graph_from_data_frame(
+    d = net_data$edges,
+    vertices = net_data$vertices
+  )
+
+  plot <- ggraph::ggraph(mygraph) +
+    ggraph::geom_edge_arc(
+      ggplot2::aes(edge_alpha = weight),
+      strength = 0.2,
+      width = 0.5,
+      show.legend = FALSE
+    ) +
+    ggraph::scale_edge_alpha(range = c(0.15, 0.7)) +
+    ggraph::geom_node_point(
+      ggplot2::aes(size = size, color = color),
+      show.legend = FALSE
+    ) +
+    ggraph::geom_node_text(
+      ggplot2::aes(label = name, size = size, color = color),
+      repel = TRUE,
+      show.legend = FALSE
+    ) +
+    ggplot2::scale_color_manual(
+      values = discrete_rainbow_14,
+      na.value = "#767676"
+    ) +
+    ggplot2::theme_void()
+
+  ensure_dir(dirname(output))
+  plot |>
+    ggplot2::ggsave(
+      filename = output,
+      width = 7,
+      height = 7
+    )
+  output
+}
+
 prepare_descriptors_network_plot_data <- function(input = NULL) {
   input_data <- load_dataset_or_file(input, "napping_descriptors")
   check_required_cols(
@@ -148,48 +192,4 @@ prepare_descriptors_network_plot_data <- function(input = NULL) {
   )
 
   list(edges = table_edges, vertices = table_vertices)
-}
-
-plot_descriptors_network <- function(
-  input = NULL,
-  output = "./data/figures/figure_network.pdf"
-) {
-  net_data <- prepare_descriptors_network_plot_data(input = input)
-
-  mygraph <- igraph::graph_from_data_frame(
-    d = net_data$edges,
-    vertices = net_data$vertices
-  )
-
-  plot <- ggraph::ggraph(mygraph) +
-    ggraph::geom_edge_arc(
-      ggplot2::aes(edge_alpha = weight),
-      strength = 0.2,
-      width = 0.5,
-      show.legend = FALSE
-    ) +
-    ggraph::scale_edge_alpha(range = c(0.15, 0.7)) +
-    ggraph::geom_node_point(
-      ggplot2::aes(size = size, color = color),
-      show.legend = FALSE
-    ) +
-    ggraph::geom_node_text(
-      ggplot2::aes(label = name, size = size, color = color),
-      repel = TRUE,
-      show.legend = FALSE
-    ) +
-    ggplot2::scale_color_manual(
-      values = discrete_rainbow_14,
-      na.value = "#767676"
-    ) +
-    ggplot2::theme_void()
-
-  ensure_dir(dirname(output))
-  plot |>
-    ggplot2::ggsave(
-      filename = output,
-      width = 7,
-      height = 7
-    )
-  output
 }

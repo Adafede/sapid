@@ -29,6 +29,81 @@
 #' out <- tempfile(fileext = ".pdf")
 #' plot_informed_tasting(output = out)
 #' }
+plot_informed_tasting <- function(
+  file_fractions_mass = NULL,
+  file_taste_raw = NULL,
+  file_taste_informed = NULL,
+  output = "./data/figures/figure_chemically_informed_tasting.pdf",
+  min_panelists = 2,
+  normalize_panelists = TRUE,
+  raw_concentration = 3.10
+) {
+  plot_data <- prepare_informed_tasting_plot_data(
+    file_fractions_mass = file_fractions_mass,
+    file_taste_raw = file_taste_raw,
+    file_taste_informed = file_taste_informed,
+    min_panelists = min_panelists,
+    normalize_panelists = normalize_panelists,
+    raw_concentration = raw_concentration
+  )
+
+  build_treemap_panel <- function(df, title, grow = FALSE, show_guide = TRUE) {
+    df$value <- df$value * 100
+    df$taste <- fct_reorder_base(df$taste, df$value, desc = TRUE)
+    df$label <- sprintf("%0.1f%%", round(df$value, 2))
+
+    df |>
+      ggplot2::ggplot(
+        mapping = ggplot2::aes(area = value, fill = taste, label = label)
+      ) +
+      treemapify::geom_treemap() +
+      treemapify::geom_treemap_text(
+        place = "centre",
+        grow = grow,
+        reflow = grow
+      ) +
+      ggplot2::scale_fill_manual(
+        values = plot_data$colors,
+        guide = if (show_guide) "legend" else "none"
+      ) +
+      ggplot2::labs(title = title, fill = "Taste") +
+      ggplot2::theme_void() +
+      ggplot2::theme(
+        legend.text = ggplot2::element_text(color = "#767676"),
+        text = ggplot2::element_text(
+          face = "bold",
+          color = "#767676",
+          size = 20
+        )
+      )
+  }
+
+  plot_raw <- build_treemap_panel(
+    plot_data$taste_raw,
+    "Classical tasting",
+    grow = TRUE,
+    show_guide = FALSE
+  )
+  plot_informed <- build_treemap_panel(
+    plot_data$taste_informed,
+    "Chemically informed tasting"
+  )
+
+  ensure_dir(dirname(output))
+  ggpubr::ggarrange(
+    plotlist = list(plot_raw, plot_informed),
+    ncol = 2,
+    legend = "bottom",
+    common.legend = TRUE
+  ) |>
+    ggplot2::ggsave(
+      filename = output,
+      width = 10,
+      height = 6
+    )
+  output
+}
+
 prepare_informed_tasting_plot_data <- function(
   file_fractions_mass = NULL,
   file_taste_raw = NULL,
@@ -173,79 +248,4 @@ prepare_informed_tasting_plot_data <- function(
     taste_informed = taste_informed,
     colors = col
   )
-}
-
-plot_informed_tasting <- function(
-  file_fractions_mass = NULL,
-  file_taste_raw = NULL,
-  file_taste_informed = NULL,
-  output = "./data/figures/figure_chemically_informed_tasting.pdf",
-  min_panelists = 2,
-  normalize_panelists = TRUE,
-  raw_concentration = 3.10
-) {
-  plot_data <- prepare_informed_tasting_plot_data(
-    file_fractions_mass = file_fractions_mass,
-    file_taste_raw = file_taste_raw,
-    file_taste_informed = file_taste_informed,
-    min_panelists = min_panelists,
-    normalize_panelists = normalize_panelists,
-    raw_concentration = raw_concentration
-  )
-
-  build_treemap_panel <- function(df, title, grow = FALSE, show_guide = TRUE) {
-    df$value <- df$value * 100
-    df$taste <- fct_reorder_base(df$taste, df$value, desc = TRUE)
-    df$label <- sprintf("%0.1f%%", round(df$value, 2))
-
-    df |>
-      ggplot2::ggplot(
-        mapping = ggplot2::aes(area = value, fill = taste, label = label)
-      ) +
-      treemapify::geom_treemap() +
-      treemapify::geom_treemap_text(
-        place = "centre",
-        grow = grow,
-        reflow = grow
-      ) +
-      ggplot2::scale_fill_manual(
-        values = plot_data$colors,
-        guide = if (show_guide) "legend" else "none"
-      ) +
-      ggplot2::labs(title = title, fill = "Taste") +
-      ggplot2::theme_void() +
-      ggplot2::theme(
-        legend.text = ggplot2::element_text(color = "#767676"),
-        text = ggplot2::element_text(
-          face = "bold",
-          color = "#767676",
-          size = 20
-        )
-      )
-  }
-
-  plot_raw <- build_treemap_panel(
-    plot_data$taste_raw,
-    "Classical tasting",
-    grow = TRUE,
-    show_guide = FALSE
-  )
-  plot_informed <- build_treemap_panel(
-    plot_data$taste_informed,
-    "Chemically informed tasting"
-  )
-
-  ensure_dir(dirname(output))
-  ggpubr::ggarrange(
-    plotlist = list(plot_raw, plot_informed),
-    ncol = 2,
-    legend = "bottom",
-    common.legend = TRUE
-  ) |>
-    ggplot2::ggsave(
-      filename = output,
-      width = 10,
-      height = 6
-    )
-  output
 }

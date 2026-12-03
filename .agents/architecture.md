@@ -14,7 +14,7 @@
 ## Internal Helpers (`R/globals.R`, `R/utils_*.R`, `R/*_helpers.R`)
 
 - `utils::globalVariables()` (`R/globals.R`): 34 NSE symbols. Keep `"median"`, `"stars"`, and `"time"` registered alongside data-table/ggplot column names so clean-session `R CMD check` emits no binding notes.
-- `.cascade_*` wrappers (`10` functions + `load_confident_candidates()` in `R/utils_cascade.R`): resolved lazily via `utils::getFromNamespace(..., "cascade")` and verified by `test_cascade_contract.R`. Directory creation uses local `ensure_dir()` in `R/utils_data.R`.
+- `.cascade_*` wrappers (`9` functions + `load_confident_candidates()` in `R/utils_cascade.R`): resolved lazily via `utils::getFromNamespace(..., "cascade")` and verified by `test_cascade_contract.R`. Directory creation uses local `ensure_dir()` in `R/utils_data.R`, and chromatogram file naming uses base `basename()`.
 - Base `.xlsx` reader (`R/utils_xlsx.R`): `read_xlsx_base()`, `resolve_xlsx_sheet_file()`, `parse_xlsx_date_styles()`, `format_excel_serial_date()`, `read_xlsx_shared_strings()`, `parse_xlsx_row_cells()`, `extract_xml_attr()`, `unescape_xml()`.
 - Statistical, data, & intensity helpers (`R/utils_stats.R`, `R/utils_data.R`, `R/utils_intensities.R`): `fit_afc_psychometric()`, `sign_test_pvalue()`, `pratt_wilcox_pvalue()`, `is_numeric_string()`, `order_numeric_labels()`, `fct_rev_base()`, `fct_reorder_base()`, `load_dataset_or_file()`, `ensure_dir()`, `check_required_cols()`, `check_file_indices()`, `prepare_ion_intensities_df()`, `prepare_taste_intensities_df()`.
 - Pipeline helpers (`R/correlate_helpers.R`, `R/plot_correlations_helpers.R`, `R/cluster_nmr_helpers.R`): vectorized small-window Kendall + tie-stats math, Greiner/TIMA/iridoid filtering, NMR peak merging and matrix clustering.

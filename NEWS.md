@@ -1,5 +1,23 @@
 # sapid
 
+- Internal condition hygiene: removed silent `tryCatch()`, `suppressWarnings()`,
+  and `suppressMessages()` wrappers across `R/` and tests so unexpected
+  warnings and errors surface directly.
+- Decomposed correlation, NMR clustering, and `geom_sigmoid()` modules into
+  focused internal helpers and added upfront input validation in
+  `load_session()`, `load_consistent_profiles()`, `plot_chromatograms()`,
+  `prepare_chemical_profiles()`, and all `plot_*()` entry points.
+- Separated pure data preparation (`prepare_*_plot_data()`) from `ggsave()`
+  rendering in `plot_profiles()`, `plot_concentration()`,
+  `plot_informed_tasting()`, `plot_descriptors_network()`, and
+  `plot_chasselas_modulation()`.
+- Vectorized small-window Kendall correlation and tie-variance calculations,
+  `.xlsx` row cell XML parsing, and dictionary pre-filtering in
+  `harmonize_terms()` while preserving exact numerical and sentinel semantics.
+- Replaced private `cascade` directory-creation imports with an internal
+  `ensure_dir()` helper and added offline `cascade` namespace contract tests.
+- Documentation: corrected the `README` scope table so `plot_profiles()` is
+  listed under LC-MS, CAD, and TIMA inputs rather than standalone sensory mode.
 - `correlate_ion_taste_intensities()` / `plot_correlations()`
   (`complete_grid = TRUE`): every juror who tasted a fraction now contributes
   to every descriptor sum, with unnamed descriptors imputed as zero ratings.

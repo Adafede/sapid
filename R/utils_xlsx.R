@@ -188,61 +188,126 @@ read_xlsx_shared_strings <- function(tmp) {
 
 parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
   col_to_int <- function(col_str) {
-    chars <- utf8ToInt(col_str) - 64L
-    as.integer(sum(chars * (26^rev(seq_along(chars) - 1L))))
+    vapply(
+      col_str,
+      function(s) {
+        chars <- utf8ToInt(s) - 64L
+        as.integer(sum(chars * (26^rev(seq_along(chars) - 1L))))
+      },
+      integer(1L),
+      USE.NAMES = FALSE
+    )
   }
   cells <- regmatches(
     r_xml,
     gregexpr("<c\\b[^>]*?(?:/>|>[\\s\\S]*?</c>)", r_xml, perl = TRUE)
   )[[1L]]
-  if (length(cells) == 0L) {
+  n_cells <- length(cells)
+  if (n_cells == 0L) {
     return(list(cols = integer(0), vals = character(0)))
   }
-  cols <- integer(length(cells))
-  vals <- rep(NA_character_, length(cells))
-  col_cursor <- 1L
-  for (i in seq_along(cells)) {
-    cell <- cells[[i]]
-    open_tag <- sub("^([^>]+)>.*$", "\\1", cell, perl = TRUE)
-    if (grepl("\\br=\"([A-Z]+)[0-9]+\"", open_tag, perl = TRUE)) {
-      ref <- sub(".*\\br=\"([A-Z]+)[0-9]+\".*", "\\1", open_tag, perl = TRUE)
-      cols[[i]] <- col_to_int(ref)
-    } else {
-      cols[[i]] <- col_cursor
-    }
-    col_cursor <- cols[[i]] + 1L
 
-    ctype <- extract_xml_attr(open_tag, "t")
-    if (is.na(ctype)) {
-      ctype <- "n"
+  open_tags <- sub("^([^>]+)>.*$", "\\1", cells, perl = TRUE)
+  r_attr <- extract_xml_attr(open_tags, "r")
+  has_r <- !is.na(r_attr) & grepl("^[A-Z]+[0-9]+$", r_attr, perl = TRUE)
+  if (!any(has_r)) {
+    cols <- seq_len(n_cells)
+  } else if (all(has_r)) {
+    cols <- col_to_int(sub("[0-9]+$", "", r_attr, perl = TRUE))
+  } else {
+    ref_ints <- rep(NA_integer_, n_cells)
+    ref_ints[has_r] <- col_to_int(sub(
+      "[0-9]+$",
+      "",
+      r_attr[has_r],
+      perl = TRUE
+    ))
+    cols <- integer(n_cells)
+    col_cursor <- 1L
+    for (i in seq_len(n_cells)) {
+      cols[[i]] <- if (!is.na(ref_ints[[i]])) ref_ints[[i]] else col_cursor
+      col_cursor <- cols[[i]] + 1L
     }
-    s_idx <- as.integer(extract_xml_attr(open_tag, "s"))
+  }
 
-    if (ctype == "inlineStr") {
-      if (grepl("<t[^>]*>[\\s\\S]*?</t>", cell, perl = TRUE)) {
-        vals[[i]] <- unescape_xml(
-          sub(".*<t[^>]*>([\\s\\S]*?)</t>.*", "\\1", cell, perl = TRUE)
-        )
+  ctype <- extract_xml_attr(open_tags, "t")
+  ctype[is.na(ctype)] <- "n"
+  s_attr <- extract_xml_attr(open_tags, "s")
+  s_idx <- rep(NA_integer_, n_cells)
+  valid_s <- !is.na(s_attr) & grepl("^[0-9]+$", s_attr, perl = TRUE)
+  if (any(valid_s)) {
+    s_idx[valid_s] <- as.integer(s_attr[valid_s])
+  }
+
+  vals <- rep(NA_character_, n_cells)
+
+  is_inline <- ctype == "inlineStr"
+  if (any(is_inline)) {
+    in_cells <- cells[is_inline]
+    has_t <- grepl("<t[^>]*>[\\s\\S]*?</t>", in_cells, perl = TRUE)
+    if (any(has_t)) {
+      vals[which(is_inline)[has_t]] <- unescape_xml(
+        sub(".*<t[^>]*>([\\s\\S]*?)</t>.*", "\\1", in_cells[has_t], perl = TRUE)
+      )
+    }
+  }
+
+  non_inline_idx <- which(!is_inline)
+  if (length(non_inline_idx) > 0L) {
+    ni_cells <- cells[non_inline_idx]
+    has_v <- grepl("<v>([\\s\\S]*?)</v>", ni_cells, perl = TRUE)
+    if (any(has_v)) {
+      v_pos <- non_inline_idx[has_v]
+      v_raw <- sub(
+        ".*<v>([\\s\\S]*?)</v>.*",
+        "\\1",
+        ni_cells[has_v],
+        perl = TRUE
+      )
+      v_type <- ctype[v_pos]
+      v_s <- s_idx[v_pos]
+
+      is_s <- v_type == "s"
+      if (any(is_s)) {
+        vals[v_pos[is_s]] <- shared[as.integer(v_raw[is_s]) + 1L]
       }
-    } else if (grepl("<v>([\\s\\S]*?)</v>", cell, perl = TRUE)) {
-      v <- sub(".*<v>([\\s\\S]*?)</v>.*", "\\1", cell, perl = TRUE)
-      if (ctype == "s") {
-        vals[[i]] <- shared[[as.integer(v) + 1L]]
-      } else if (ctype == "b") {
-        vals[[i]] <- if (v == "1") "TRUE" else "FALSE"
-      } else if (
-        ctype == "n" &&
-          !is.na(s_idx) &&
-          (s_idx + 1L) <= length(date_styles) &&
-          isTRUE(date_styles[[s_idx + 1L]])
-      ) {
-        vals[[i]] <- if (is_numeric_string(v)) {
-          format_excel_serial_date(as.numeric(trimws(v)))
-        } else {
-          unescape_xml(v)
+      is_b <- v_type == "b"
+      if (any(is_b)) {
+        vals[v_pos[is_b]] <- ifelse(v_raw[is_b] == "1", "TRUE", "FALSE")
+      }
+      n_ds <- length(date_styles)
+      is_date <- rep(FALSE, length(v_pos))
+      if (n_ds > 0L) {
+        cand_date <- v_type == "n" &
+          !is.na(v_s) &
+          v_s >= 0L &
+          (v_s + 1L) <= n_ds
+        if (any(cand_date)) {
+          is_date[cand_date] <- vapply(
+            date_styles[v_s[cand_date] + 1L],
+            isTRUE,
+            logical(1L)
+          )
         }
-      } else {
-        vals[[i]] <- unescape_xml(v)
+      }
+      if (any(is_date)) {
+        d_raw <- v_raw[is_date]
+        d_pos <- v_pos[is_date]
+        is_num <- is_numeric_string(d_raw)
+        if (any(is_num)) {
+          vals[d_pos[is_num]] <- vapply(
+            as.numeric(trimws(d_raw[is_num])),
+            format_excel_serial_date,
+            character(1L)
+          )
+        }
+        if (!all(is_num)) {
+          vals[d_pos[!is_num]] <- unescape_xml(d_raw[!is_num])
+        }
+      }
+      is_other <- !is_s & !is_b & !is_date
+      if (any(is_other)) {
+        vals[v_pos[is_other]] <- unescape_xml(v_raw[is_other])
       }
     }
   }

@@ -73,10 +73,12 @@ install.packages(
      ($\text{EC}_{50}$ at $P = 2/3$) and delta-method 95% confidence ribbons.
    - `plot_chasselas_modulation()` evaluates paired before/after wine modulation
      using Pratt's (1959) zero-preserving Wilcoxon signed-rank test
-     (`test_method = "pratt"`).
-   - `plot_informed_tasting()` compares classical raw-extract tasting against
-     gravimetrically reconstituted fraction tasting using harmonized
-     panelist-normalized intensities.
+     (`test_method = "pratt"`) with Benjamini-Hochberg multiplicity adjustment
+     across all taste x group tests (`p_adjust = "BH"`).
+   - `plot_informed_tasting()` compares classical raw-extract tasting (at
+     `raw_concentration = 3.10` mg/L by default) against gravimetrically
+     reconstituted fraction tasting using harmonized panelist-normalized
+     intensities.
    - `plot_napping()` performs Procrustes MFA (`SensoMineR::pmfa()`), MFA with
      descriptor word contingencies as a supplementary block
      (`FactoMineR::MFA()`), and Ward's hierarchical clustering
@@ -89,12 +91,15 @@ install.packages(
      fractions using Euclidean distance on square-root peak areas
      (`dist_method = "euclidean"`) with `ward.D2` linkage.
    - `correlate_ion_taste_intensities()` and `plot_correlations()` compute
-     rolling-window correlations across contiguous fractions, map Kendall's
-     $\tau$ onto the Pearson-equivalent scale via Greiner's relation
-     $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$, deduplicate co-eluting 2D
-     InChIKeys within local retention-time windows (`rt_window = 0.5` min) to
-     preserve chromatographic isomers, and rank candidates via a
-     sample-size-adjusted Fisher-$z$ desirability score.
+     rolling-window correlations across contiguous fractions using Kendall's
+     $\tau_b$ by default (`correlation_method = "kendall"`, or Shapiro-Wilk
+     Pearson/Kendall selection under `"auto"`) with per-juror zero imputation
+     under `complete_grid = TRUE` and per-window Benjamini-Hochberg screening
+     (`fdr_scope = "window"`), map Kendall's $\tau$ onto the Pearson-equivalent
+     scale via Greiner's relation $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$,
+     deduplicate co-eluting 2D InChIKeys within local retention-time windows
+     (`rt_window = 0.5` min) to preserve chromatographic isomers, and rank
+     candidates via a sample-size-adjusted Fisher-$z$ desirability score.
 
 ## Articles
 

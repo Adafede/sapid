@@ -102,7 +102,9 @@ plot_concentration(output = out_conc, afc_m = 3L)
 `plot_chasselas_modulation()` evaluates paired before/after wine taste ratings
 around median zero using Pratt's (1959) zero-preserving Wilcoxon signed-rank
 test (`test_method = "pratt"`), retaining zero differences during ranking with
-exact zero- and tie-variance corrections:
+exact zero- and tie-variance corrections, and adjusts p-values across all
+taste x group tests via `p_adjust = "BH"` (set `p_adjust = "none"` for
+unadjusted p-values):
 
 ```{r}
 #| label: plot-modulation
@@ -110,14 +112,18 @@ exact zero- and tie-variance corrections:
 #| warning: false
 
 out_mod <- tempfile(fileext = ".pdf")
-plot_chasselas_modulation(output = out_mod, test_method = "pratt")
+plot_chasselas_modulation(
+  output = out_mod,
+  test_method = "pratt",
+  p_adjust = "BH"
+)
 ```
 
 ## Classical vs. chemically informed tasting
 
-`plot_informed_tasting()` compares classical tasting of the raw extract against
-gravimetrically weighted fraction tasting across all 14 consistent harmonized
-descriptors:
+`plot_informed_tasting()` compares classical tasting of the raw extract (at
+`raw_concentration = 3.10` mg/L by default) against gravimetrically weighted
+fraction tasting across all 14 consistent harmonized descriptors:
 
 ```{r}
 #| label: plot-informed
@@ -125,7 +131,11 @@ descriptors:
 #| warning: false
 
 out_inf <- tempfile(fileext = ".pdf")
-plot_informed_tasting(output = out_inf, normalize_panelists = TRUE)
+plot_informed_tasting(
+  output = out_inf,
+  normalize_panelists = TRUE,
+  raw_concentration = 3.10
+)
 ```
 
 ## Sensory descriptors network

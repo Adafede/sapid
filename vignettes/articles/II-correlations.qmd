@@ -72,16 +72,24 @@ cluster_nmr(
 `correlate_ion_taste_intensities()` correlates LC-MS feature peak areas with
 sensory taste intensities across contiguous fraction windows (`widths = 5:9`):
 
-- **Complete `fraction x taste` grid (`complete_grid = TRUE`)**: evaluated
-  fractions where a taste was not reported receive the baseline imputed
-  intensity (`imputation_factor * min_v`) rather than dropping out of sliding
-  windows.
-- **Normality-guided correlation**: uses Pearson's $r$ when both vectors pass
-  Shapiro-Wilk normality ($p > 0.05$) and Kendall's $\tau$ otherwise.
+- **Complete `fraction x taste` grid (`complete_grid = TRUE`)**: every juror who
+  tasted a fraction contributes to every descriptor sum; descriptors a juror did
+  not name count as zero ratings and are imputed at `imputation_factor * min_v`
+  (`0.5` times the smallest positive rating) before summing across jurors,
+  completing the `fraction x taste` grid on that basis.
+- **Kendall correlation by default (`correlation_method = "kendall"`)**: uses
+  Kendall's $\tau_b$ for every ion-taste pair. Setting
+  `correlation_method = "auto"` selects Pearson's $r$ when both vectors pass a
+  Shapiro-Wilk normality test ($p > 0.05$) and Kendall's $\tau_b$ otherwise.
 - **Greiner's relation (`greiner_kendall = TRUE`)**: maps Kendall's $\tau$ onto
-  the Pearson-equivalent scale via $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$.
+  the Pearson-equivalent scale via $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$ and
+  tags transformed rows as `"kendall_greiner"` so `plot_correlations()` does not
+  transform them twice.
 - **Configurable FDR scope (`fdr_scope`)**: applies Benjamini-Hochberg
-  adjustment per `"window"`, per `"taste"`, or `"global"`.
+  adjustment per `"window"` (default), per `"taste"`, or `"global"`. Under the
+  default `fdr_scope = "window"`, `p_adjusted` serves as a per-window screening
+  score rather than controlling the false discovery rate across windows, widths,
+  or tastes.
 
 ```{r}
 #| label: correlate-synthetic
@@ -116,6 +124,7 @@ correlate_ion_taste_intensities(
   input_tastes = tastes_demo,
   output = corr_file,
   widths = 5L,
+  correlation_method = "kendall",
   greiner_kendall = TRUE,
   fdr_scope = "window"
 )

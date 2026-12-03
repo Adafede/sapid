@@ -64,7 +64,7 @@ prepare_chasselas <- function(
   )
   out <- out[order(out$date, out$jury), , drop = FALSE]
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   data.table::fwrite(out, file = output, sep = "\t")
   output
 }

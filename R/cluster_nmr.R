@@ -251,8 +251,8 @@ cluster_nmr <- function(
     ylim = ylim
   )
 
-  .cascade_check_export_dir(dirname(output_figure))
-  .cascade_check_export_dir(dirname(output_groups))
+  ensure_dir(dirname(output_figure))
+  ensure_dir(dirname(output_groups))
   ggpubr::ggarrange(plot_1, plot_2, widths = c(0.2, 1)) |>
     ggplot2::ggsave(
       filename = output_figure,

@@ -184,7 +184,7 @@ plot_descriptors_network <- function(
     ) +
     ggplot2::theme_void()
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   plot |>
     ggplot2::ggsave(
       filename = output,

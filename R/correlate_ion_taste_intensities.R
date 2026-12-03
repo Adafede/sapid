@@ -124,7 +124,7 @@ correlate_ion_taste_intensities <- function(
     correlations <- as.data.frame(corr_dt, stringsAsFactors = FALSE)
   }
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   data.table::fwrite(correlations, file = output, sep = "\t")
   output
 }

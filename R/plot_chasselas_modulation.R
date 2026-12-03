@@ -166,7 +166,7 @@ plot_chasselas_modulation <- function(
     color_scale = ggplot2::scale_color_brewer(palette = "Paired")
   )
 
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   ggpubr::ggarrange(p_1, p_2, nrow = 2, labels = "AUTO", align = "hv") |>
     ggplot2::ggsave(
       filename = output,

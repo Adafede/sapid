@@ -291,7 +291,7 @@ plot_profiles <- function(
     nrow = 2,
     align = "v"
   )
-  .cascade_check_export_dir(dirname(output))
+  ensure_dir(dirname(output))
   profiles |>
     ggplot2::ggsave(
       filename = output,

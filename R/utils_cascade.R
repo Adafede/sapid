@@ -1,7 +1,3 @@
-.cascade_check_export_dir <- function(...) {
-  utils::getFromNamespace("check_export_dir", "cascade")(...)
-}
-
 .cascade_keep_best_candidates <- function(df, ...) {
   if (
     is.data.frame(df) &&

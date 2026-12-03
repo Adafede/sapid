@@ -142,6 +142,18 @@ load_sessions_df <- function(sessions, input_dir, tab) {
   )
 }
 
+ensure_dir <- function(path) {
+  if (
+    is.character(path) &&
+      length(path) == 1L &&
+      nzchar(path) &&
+      !dir.exists(path)
+  ) {
+    dir.create(path, recursive = TRUE, showWarnings = FALSE)
+  }
+  invisible(path)
+}
+
 check_required_cols <- function(df, required, context) {
   if (!is.data.frame(df)) {
     stop(context, ": input must be a data.frame.", call. = FALSE)

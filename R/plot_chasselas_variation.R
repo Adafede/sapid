@@ -113,7 +113,7 @@ plot_chasselas_variation <- function(
   )
 
   save_variation_pair <- function(p_a, p_b, out_path) {
-    .cascade_check_export_dir(dirname(out_path))
+    ensure_dir(dirname(out_path))
     ggpubr::ggarrange(p_a, p_b, nrow = 2, labels = "AUTO", align = "hv") |>
       ggplot2::ggsave(filename = out_path, width = 9, height = 12)
   }

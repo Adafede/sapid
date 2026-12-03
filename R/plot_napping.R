@@ -78,7 +78,7 @@ plot_napping <- function(
     add = TRUE
   )
   if (!is.null(output)) {
-    .cascade_check_export_dir(dirname(output))
+    ensure_dir(dirname(output))
     grDevices::pdf(file = output, width = 10, height = 8)
   } else if (!interactive()) {
     tmp_pdf <- tempfile(fileext = ".pdf")

@@ -419,3 +419,57 @@ expect_identical(
 )
 expect_identical(order_numeric_labels(c("10", "x")), c("10", "x"))
 expect_identical(order_numeric_labels(character(0)), character(0))
+
+# 8. .onAttach guard paths and deduplicate_confident_candidates RT/score edge cases
+on_attach <- get(".onAttach", envir = ns)
+expect_true(is.null(on_attach(1L, "sapid")))
+expect_true(is.null(on_attach(tempfile("missing_lib_"), "sapid")))
+
+dedup_cands <- get("deduplicate_confident_candidates", envir = ns)
+ion_int_toy <- data.frame(
+  id_ion = c(1L, 2L),
+  intensity_ion = c(100, 200),
+  stringsAsFactors = FALSE
+)
+cand_frt <- data.frame(
+  feature_id = c(1L, 2L),
+  inchikey_2D = c("IK1", "IK1"),
+  feature_rt = c(1.0, 5.0),
+  stringsAsFactors = FALSE
+)
+res_frt <- dedup_cands(cand_frt, ion_int_toy, rt_window = 0.5)
+expect_identical(nrow(res_frt), 2L)
+
+res_nowin <- dedup_cands(cand_frt, ion_int_toy, rt_window = 0)
+expect_identical(res_nowin$feature_id, 2L)
+
+cand_nort <- data.frame(
+  feature_id = c(1L, 2L),
+  inchikey_2D = c("IK1", "IK1"),
+  stringsAsFactors = FALSE
+)
+w_nort <- capture_warnings(dedup_cands(cand_nort, ion_int_toy, rt_window = 0.5))
+expect_true(any(grepl("No 'rt' or 'feature_rt'", w_nort$warnings)))
+expect_identical(w_nort$value$feature_id, 2L)
+
+# select_top_positive_correlations: taste with all-NA score_mixed dropped when another taste has scores
+corr_mixed <- data.frame(
+  id_ion = c(1L, 2L),
+  id_taste = c("BITTER", "SOUR"),
+  fractions.x = c("1 2 3 4", "1 2 3 4"),
+  correlation = c(0.95, 0.90),
+  p_adjusted = c(0.01, 0.01),
+  stringsAsFactors = FALSE
+)
+cand_mixed <- data.frame(
+  feature_id = c(1L, 2L),
+  score_final = c(0.8, NA_real_),
+  stringsAsFactors = FALSE
+)
+res_mixed <- select_top_positive_correlations(
+  corr_mixed,
+  cand_mixed,
+  min_corr = 0.5,
+  min_confidence = 0.45
+)
+expect_true(all(res_mixed$id_taste == "BITTER"))

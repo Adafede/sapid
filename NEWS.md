@@ -14,8 +14,9 @@
 - Vectorized small-window Kendall correlation and tie-variance calculations,
   `.xlsx` row cell XML parsing, and dictionary pre-filtering in
   `harmonize_terms()` while preserving exact numerical and sentinel semantics.
-- Replaced private `cascade` directory-creation imports with an internal
-  `ensure_dir()` helper and added offline `cascade` namespace contract tests.
+- Replaced private `cascade` directory-creation and file-name imports with
+  internal `ensure_dir()` and base `basename()`, and added offline `cascade`
+  namespace contract tests.
 - Documentation: corrected the `README` scope table so `plot_profiles()` is
   listed under LC-MS, CAD, and TIMA inputs rather than standalone sensory mode.
 - `correlate_ion_taste_intensities()` / `plot_correlations()`

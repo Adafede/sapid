@@ -42,10 +42,6 @@
   utils::getFromNamespace("load_chromatograms", "cascade")(...)
 }
 
-.cascade_load_name <- function(...) {
-  utils::getFromNamespace("load_name", "cascade")(...)
-}
-
 load_confident_candidates <- function(
   annotation_path,
   mode,

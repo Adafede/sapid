@@ -36,19 +36,19 @@ expect_identical(p4$i, c(1L, 1L, 1L, 2L, 2L, 3L))
 expect_identical(p4$j, c(2L, 3L, 4L, 3L, 4L, 4L))
 
 # 2. Kendall correlation + p-value oracle vs stats::cor.test(..., method = "kendall")
-verify_window_oracle <- function(mat, y) {
+verify_window_oracle <- function(mat, y, capture_fn) {
   n <- nrow(mat)
   wc <- new.env(parent = emptyenv())
   lut <- make_kendall_lut_cache()
   info <- compute_window_info(mat, seq_len(ncol(mat)), seq_len(n), FALSE, wc)
   is_k <- !info$x_const
-  res <- capture_warnings(
+  res <- capture_fn(
     compute_kendall_block(info$comp_mat, y, info, is_k, n, FALSE, lut)
   )$value
   cols <- which(is_k)
   for (idx in seq_along(cols)) {
     j <- cols[[idx]]
-    ct <- capture_warnings(
+    ct <- capture_fn(
       stats::cor.test(mat[, j], y, method = "kendall")
     )$value
     expect_equal(res$cor[[idx]], unname(ct$estimate), tolerance = 1e-12)
@@ -70,8 +70,8 @@ for (n in c(2L, 3L, 5L, 9L, 25L, 26L, 50L)) {
   if (length(unique(y_tied)) == 1L) {
     y_tied[1L] <- y_tied[1L] + 1
   }
-  verify_window_oracle(mat, y_untied)
-  verify_window_oracle(mat, y_tied)
+  verify_window_oracle(mat, y_untied, capture_warnings)
+  verify_window_oracle(mat, y_tied, capture_warnings)
 }
 
 # 3. Vectorized parse_xlsx_row_cells() edge cases

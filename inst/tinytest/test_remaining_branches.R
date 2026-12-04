@@ -10,6 +10,11 @@ source(
 
 ns <- asNamespace("sapid")
 apply_greiner_idempotent <- get("apply_greiner_idempotent", envir = ns)
+build_correlation_profile_data <- get(
+  "build_correlation_profile_data",
+  envir = ns
+)
+build_window_overlap_filter <- get("build_window_overlap_filter", envir = ns)
 check_file_indices <- get("check_file_indices", envir = ns)
 check_required_cols <- get("check_required_cols", envir = ns)
 compute_kendall_block <- get("compute_kendall_block", envir = ns)
@@ -18,11 +23,23 @@ correlate_ion_taste_intensities <- get(
   "correlate_ion_taste_intensities",
   envir = ns
 )
+deduplicate_confident_candidates <- get(
+  "deduplicate_confident_candidates",
+  envir = ns
+)
 fit_afc_psychometric <- get("fit_afc_psychometric", envir = ns)
 ensure_dir <- get("ensure_dir", envir = ns)
 is_finite_range2 <- get("is_finite_range2", envir = ns)
 load_consistent_profiles <- get("load_consistent_profiles", envir = ns)
 make_kendall_lut_cache <- get("make_kendall_lut_cache", envir = ns)
+mark_utf8 <- get("mark_utf8", envir = ns)
+order_numeric_labels <- get("order_numeric_labels", envir = ns)
+pivot_cols_long <- get("pivot_cols_long", envir = ns)
+pivot_numeric_descriptors_long <- get(
+  "pivot_numeric_descriptors_long",
+  envir = ns
+)
+pkendall_lut <- get("pkendall_lut", envir = ns)
 plot_chasselas_variation <- get("plot_chasselas_variation", envir = ns)
 plot_napping <- get("plot_napping", envir = ns)
 prepare_informed_tasting_plot_data <- get(
@@ -454,6 +471,409 @@ irid_boundary <- select_bitter_iridoid_correlations(
 expect_identical(nrow(irid_boundary), 3L)
 expect_identical(irid_boundary$fraction, 32:34)
 expect_identical(unique(irid_boundary$id_ion), 101L)
+
+# 10g. Psychometric argument guards, zero-warning fit, and non-symmetric CI bounds
+expect_error(
+  fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), m = "3"),
+  "'m' must be a single numeric value >= 2\\."
+)
+expect_error(
+  fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), m = c(3, 4)),
+  "'m' must be a single numeric value >= 2\\."
+)
+expect_error(
+  fit_afc_psychometric(c(1, 2), c(1, NA_real_), c(3, 3)),
+  "At least two distinct concentrations"
+)
+afc_clean <- capture_warnings(
+  fit_afc_psychometric(
+    conc = c(0.1, 1, 10, 100),
+    k = c(1, 3, 8, 10),
+    n = c(10, 10, 10, 10)
+  )
+)
+expect_identical(length(afc_clean$warnings), 0L)
+expect_true(all(afc_clean$value$curve$ymin < afc_clean$value$curve$y))
+expect_true(all(afc_clean$value$curve$ymax > afc_clean$value$curve$y))
+expect_true(
+  afc_clean$value$curve$ymax[1L] - afc_clean$value$curve$ymin[1L] > 0.05
+)
+
+# 10h. RMS normalization excludes zeros & NAs and handles all-zero ratings
+prof_mixed <- data.frame(
+  fraction = c(
+    "fraction_1",
+    "fraction_2",
+    "fraction_3",
+    "fraction_1",
+    "fraction_2",
+    "fraction_3"
+  ),
+  session = rep("session_1", 6L),
+  jury = rep(c("J1", "J2"), each = 3L),
+  taste_original = rep("AMER", 6L),
+  taste_harmonized = rep("BITTER", 6L),
+  value = c(0, 2, 4, NA_real_, 4, 8),
+  stringsAsFactors = FALSE
+)
+res_mixed <- load_consistent_profiles(
+  prof_mixed,
+  min_jury = 2L,
+  normalize_panelists = TRUE
+)
+j1_vals <- res_mixed$value[res_mixed$jury == "J1"]
+expect_identical(j1_vals[1L], 0)
+expect_equal(j1_vals[3L] / j1_vals[2L], 2, tolerance = 1e-12)
+expect_equal(
+  sqrt(mean(j1_vals[2:3]^2)),
+  sqrt(mean(c(2, 4, 4, 8)^2)),
+  tolerance = 1e-12
+)
+
+prof_all_zero <- prof_mixed
+prof_all_zero$value <- c(0, 0, 0, 0, 0, 0)
+res_all_zero <- load_consistent_profiles(
+  prof_all_zero,
+  min_jury = 2L,
+  normalize_panelists = TRUE
+)
+expect_true(all(res_all_zero$value == 0))
+
+# 10i. Additional xlsx edge cases: multi-letter col AA, style 0 date, 1-row header, missing rels, empty target
+withr::with_tempdir({
+  sheet_aa <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>d0</t></is></c>",
+    "<c r=\"AA1\" t=\"inlineStr\"><is><t>wide</t></is></c>",
+    "</row>",
+    "<row r=\"2\">",
+    "<c r=\"A2\" s=\"0\"><v>44298</v></c>",
+    "<c r=\"AA2\"><v>99</v></c>",
+    "</row>",
+    "</sheetData></worksheet>"
+  )
+  z_aa <- build_test_xlsx(
+    sheets_xml = list(sheet_aa),
+    extra_xml = list(
+      "xl/styles.xml" = "<styleSheet><cellXfs count=\"1\"><xf numFmtId=\"14\"/></cellXfs></styleSheet>"
+    ),
+    out_zip = file.path(getwd(), "aa.xlsx")
+  )
+  df_aa <- read_xlsx_base(z_aa, sheet = 1L)
+  expect_identical(ncol(df_aa), 27L)
+  expect_identical(df_aa$d0, "2021-04-12")
+  expect_identical(df_aa$wide, 99)
+
+  sheet_hdr <- paste0(
+    "<worksheet><sheetData><row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>h</t></is></c>",
+    "</row></sheetData></worksheet>"
+  )
+  z_hdr <- build_test_xlsx(
+    sheets_xml = list(sheet_hdr),
+    out_zip = file.path(getwd(), "hdr.xlsx")
+  )
+  df_hdr <- read_xlsx_base(z_hdr, sheet = 1L)
+  expect_identical(nrow(df_hdr), 0L)
+  expect_identical(names(df_hdr), "h")
+
+  z_no_rels <- build_test_xlsx(
+    sheets_xml = list(sheet_hdr),
+    extra_xml = list(
+      "xl/workbook.xml" = "<workbook><sheets><sheet name=\"S1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+    ),
+    out_zip = file.path(getwd(), "no_rels.xlsx")
+  )
+  expect_error(read_xlsx_base(z_no_rels, sheet = "S1"), "Sheet S1 not found")
+
+  z_empty_tgt <- build_test_xlsx(
+    sheets_xml = list(sheet_hdr),
+    extra_xml = list(
+      "xl/workbook.xml" = "<workbook><sheets><sheet name=\"S1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+      "xl/_rels/workbook.xml.rels" = "<Relationships><Relationship Id=\"rId1\" Target=\"\"/></Relationships>"
+    ),
+    out_zip = file.path(getwd(), "empty_tgt.xlsx")
+  )
+  expect_error(read_xlsx_base(z_empty_tgt, sheet = "S1"), "Sheet S1 not found")
+})
+
+# 10j. mark_utf8 handles already-UTF-8 strings and NA without corruption
+u_in <- c("caf\u00e9", NA_character_)
+Encoding(u_in[1L]) <- "UTF-8"
+u_out <- mark_utf8(u_in)
+expect_identical(u_out, u_in)
+
+# 10k. plot_correlations_helpers: Greiner FALSE, rt_window <= 0, overlap boundary, score_mixed competition
+gr_false <- apply_greiner_idempotent(
+  data.frame(
+    id_ion = 1L,
+    correlation = 0.5,
+    method = "kendall",
+    stringsAsFactors = FALSE
+  ),
+  greiner_kendall = FALSE
+)
+expect_equal(gr_false$correlation, 0.5, tolerance = 1e-12)
+expect_identical(gr_false$method, "kendall")
+
+dedup_0 <- deduplicate_confident_candidates(
+  conf_cand = data.frame(
+    feature_id = c(1L, 2L),
+    inchikey_2D = c("IK1", "IK1"),
+    rt = c(1.0, 10.0),
+    stringsAsFactors = FALSE
+  ),
+  df_ion_intensities = data.frame(
+    id_ion = c(1L, 2L),
+    intensity_ion = c(100, 200)
+  ),
+  rt_window = 0
+)
+expect_identical(dedup_0$feature_id, 2L)
+
+ov <- build_window_overlap_filter(
+  df_ion_intensities = data.frame(
+    id_ion = c(1L, 1L, 1L, 1L),
+    fraction = c("1", "2", "3", "4"),
+    intensity_ion = c(10, 20, 30, 40),
+    stringsAsFactors = FALSE
+  ),
+  u_wins = "1 2 3 4",
+  min_width = 4L,
+  min_intense_ions_ratio = 1.0
+)
+ov_res <- ov$filter(data.frame(
+  id_ion = 1L,
+  fractions = "1 2 3 4",
+  stringsAsFactors = FALSE
+))
+expect_identical(nrow(ov_res), 1L)
+
+top_comp <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = c(101L, 102L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions.x = c("32 33 34 35", "32 33 34 35 36"),
+    correlation = c(0.85, 0.85),
+    p_adjusted = c(0.01, 0.01),
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = c(101L, 102L),
+    score_final = c(0.5, 0.9),
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.45
+)
+expect_identical(unique(top_comp$id_ion), 102L)
+expect_identical(nrow(top_comp), 5L)
+
+# 10l. Mutation-killing invariants across harmonize, profiles, LUT, xlsx, data, plot_correlations
+h_na <- sapid::harmonize_terms(
+  dictionary = data.frame(
+    original = c("DROPME", "KEEPME"),
+    translated = c(NA_character_, "SWEET"),
+    stringsAsFactors = FALSE
+  ),
+  x = c("dropme", "keepme")
+)
+expect_identical(h_na, c(NA_character_, "SWEET"))
+
+prof_one <- data.frame(
+  fraction = "fraction_1",
+  session = "session_1",
+  jury = "J1",
+  taste_original = "AMER",
+  taste_harmonized = "BITTER",
+  value = 4,
+  stringsAsFactors = FALSE
+)
+res_one <- load_consistent_profiles(
+  prof_one,
+  min_jury = 1L,
+  normalize_panelists = TRUE
+)
+expect_identical(nrow(res_one), 1L)
+expect_equal(res_one$value, 4)
+expect_equal(res_one$sum, 4)
+expect_equal(res_one$sum_taste, 4)
+expect_identical(res_one$group, 1L)
+
+expect_identical(length(pkendall_lut(4L)), 7L)
+
+withr::with_tempdir({
+  z_nowb <- build_test_xlsx(
+    sheets_xml = list(
+      paste0(
+        "<worksheet><sheetData><row r=\"1\">",
+        "<c r=\"A1\" t=\"inlineStr\"><is><t>x</t></is></c>",
+        "</row></sheetData></worksheet>"
+      )
+    ),
+    out_zip = file.path(getwd(), "nowb.xlsx")
+  )
+  w_nowb <- capture_warnings(
+    tryCatch(read_xlsx_base(z_nowb, sheet = "Missing"), error = function(e) e)
+  )
+  expect_identical(length(w_nowb$warnings), 0L)
+  expect_true(inherits(w_nowb$value, "error"))
+
+  z_str_date <- build_test_xlsx(
+    sheets_xml = list(
+      paste0(
+        "<worksheet><sheetData>",
+        "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>1</v></c></row>",
+        "<row r=\"2\"><c r=\"A2\" t=\"s\" s=\"1\"><v>0</v></c></row>",
+        "</sheetData></worksheet>"
+      )
+    ),
+    extra_xml = list(
+      "xl/sharedStrings.xml" = paste0(
+        "<sst><si><t>100</t></si><si><t>val</t></si></sst>"
+      ),
+      "xl/styles.xml" = paste0(
+        "<styleSheet><cellXfs count=\"2\">",
+        "<xf numFmtId=\"0\"/><xf numFmtId=\"14\"/>",
+        "</cellXfs></styleSheet>"
+      )
+    ),
+    out_zip = file.path(getwd(), "str_date.xlsx")
+  )
+  df_sd <- read_xlsx_base(z_str_date, sheet = 1L)
+  expect_equal(df_sd$val, 100)
+})
+
+lbl1 <- order_numeric_labels("10")
+expect_true(is.factor(lbl1))
+expect_identical(levels(lbl1), "10")
+
+df_piv <- data.frame(
+  id = c("a", "b"),
+  x = c(1, 2),
+  stringsAsFactors = FALSE
+)
+rownames(df_piv) <- c("row_a", "row_b")
+piv_no_name <- pivot_cols_long(df_piv, "id", "x", include_name = FALSE)
+expect_false("name" %in% names(piv_no_name))
+piv_num <- pivot_numeric_descriptors_long(df_piv)
+expect_identical(rownames(piv_num), c("1", "2"))
+
+dedup_div <- deduplicate_confident_candidates(
+  conf_cand = data.frame(
+    feature_id = c(1L, 2L),
+    inchikey_2D = c("IK1", "IK1"),
+    rt = c(1.01, 1.31),
+    stringsAsFactors = FALSE
+  ),
+  df_ion_intensities = data.frame(
+    id_ion = c(1L, 2L),
+    intensity_ion = c(100, 200)
+  ),
+  rt_window = 0.2
+)
+expect_identical(sort(dedup_div$feature_id), c(1L, 2L))
+
+expect_error(
+  select_top_positive_correlations(
+    corr_sig = data.frame(
+      id_ion = 1L,
+      id_taste = "BITTER",
+      fractions.x = "1 2 3 4",
+      correlation = 0.5,
+      p_adjusted = 0.01,
+      stringsAsFactors = FALSE
+    ),
+    candidates = data.frame(feature_id = 1L, score_final = 0.9),
+    min_corr = 0.5,
+    min_confidence = 0.4
+  ),
+  "No significant positive correlations"
+)
+
+top_fz <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = c(1L, 2L, 3L),
+    id_taste = c("BITTER", "BITTER", "BITTER"),
+    fractions.x = c("1 2 3 4 5 6 7 8 9 10", "1 2 3 4", "1 2 3 4"),
+    correlation = c(0.85, 0.90, 0.88),
+    p_adjusted = c(0.05, 0.01, 0.02),
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = c(1L, 2L, 3L),
+    score_final = c(0.8, 0.8, NA_real_),
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.4
+)
+expect_identical(nrow(top_fz), 10L)
+expect_identical(unique(top_fz$id_ion), 1L)
+
+top_mixed_guard <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = c(1L, 2L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions.x = c("1 2 3 4", "1 2 3 4"),
+    correlation = c(0.85, 0.85),
+    p_adjusted = c(0.05, 0.01),
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = c(1L, 2L),
+    score_final = c(0.8, 0.5),
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.4
+)
+expect_identical(unique(top_mixed_guard$id_ion), 1L)
+
+top_pa <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = c(1L, 2L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions.x = c("1 2 3", "1 2 3 4"),
+    correlation = c(0.85, 0.85),
+    p_adjusted = c(0.01, 0.05),
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = c(1L, 2L),
+    score_final = c(0.8, 0.8),
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.4
+)
+expect_identical(nrow(top_pa), 3L)
+expect_identical(unique(top_pa$id_ion), 1L)
+
+prof_other <- build_correlation_profile_data(
+  df_merged_pos = data.frame(
+    fraction = c(1, 2),
+    intensity_taste = c(2, 3),
+    intensity_ion = c(10, 20),
+    id_taste = c("BITTER", "BITTER"),
+    id_ion = c(1L, 1L),
+    stringsAsFactors = FALSE
+  ),
+  df_taste_intensities = data.frame(
+    fraction = c(1, 2, 1),
+    intensity_taste = c(2, 3, 1),
+    id_taste = c("BITTER", "BITTER", "SWEET"),
+    stringsAsFactors = FALSE
+  ),
+  df_ion_intensities = data.frame(
+    fraction = c(1, 2),
+    id_ion = c(1L, 1L),
+    intensity_ion = c(10, 20),
+    stringsAsFactors = FALSE
+  )
+)
+expect_identical(levels(prof_other$taste), c("OTHER", "BITTER"))
 
 # 11. All inst/scripts/*.R parse cleanly and reference exported sapid functions
 scripts_dir <- system.file("scripts", package = "sapid")

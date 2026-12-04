@@ -154,11 +154,13 @@ compute_window_info <- function(
       n_c <- ncol(comp_mat)
       x_const <- colSums(comp_mat != rep(comp_mat[1L, ], each = n)) == 0L
       t_mat <- matrix(0, nrow = 4L, ncol = n_c)
+      dx_mat <- NULL
       if (n >= 2L && n <= 25L) {
         pairs <- kendall_pair_indices(n)
-        t1_v <- colSums(
-          comp_mat[pairs$i, , drop = FALSE] == comp_mat[pairs$j, , drop = FALSE]
+        dx_mat <- sign(
+          comp_mat[pairs$i, , drop = FALSE] - comp_mat[pairs$j, , drop = FALSE]
         )
+        t1_v <- colSums(dx_mat == 0)
         eq1 <- which(t1_v == 1)
         if (length(eq1) > 0L) {
           t_mat[, eq1] <- c(1, 2, 18, 0)
@@ -180,6 +182,7 @@ compute_window_info <- function(
         n = n,
         comp_ions = comp_ions,
         comp_mat = comp_mat,
+        dx_mat = dx_mat,
         x_const = x_const,
         x_ties = t_mat[1L, ] > 0,
         x_s1 = t_mat[2L, ],
@@ -240,12 +243,13 @@ compute_kendall_block <- function(
 
   s_all <- NULL
   if (n >= 2L && n <= 25L) {
-    k_mat <- comp_mat[, is_k, drop = FALSE]
     pairs <- kendall_pair_indices(n)
     dy <- sign(taste_vec[pairs$i] - taste_vec[pairs$j])
-    dx <- sign(
-      k_mat[pairs$i, , drop = FALSE] - k_mat[pairs$j, , drop = FALSE]
-    )
+    dx <- if (length(k_idx) == ncol(info$dx_mat)) {
+      info$dx_mat
+    } else {
+      info$dx_mat[, k_idx, drop = FALSE]
+    }
     s_all <- as.numeric(crossprod(dy, dx))
     t0 <- n * (n - 1) / 2
     t1_all <- info$x_s1[k_idx] / 2
@@ -403,10 +407,10 @@ correlate_window_for_taste <- function(
     }
   }
 
-  data.frame(
+  list(
     id_ion = info$comp_ions,
-    id_taste = taste,
-    fractions = paste(fractions_list, collapse = " "),
+    id_taste = rep(taste, n_c),
+    fractions = rep(paste(fractions_list, collapse = " "), n_c),
     correlation = cor_v,
     p_value = pval_v,
     p_adjusted = if (fdr_scope == "window") {
@@ -414,8 +418,7 @@ correlate_window_for_taste <- function(
     } else {
       pval_v
     },
-    method = meth_v,
-    stringsAsFactors = FALSE
+    method = meth_v
   )
 }
 
@@ -458,12 +461,9 @@ correlate_one_taste <- function(
   if (length(non_null) == 0L) {
     return(NULL)
   }
-  taste_df <- as.data.frame(
-    data.table::rbindlist(non_null),
-    stringsAsFactors = FALSE
-  )
+  taste_dt <- data.table::rbindlist(non_null)
   if (fdr_scope == "taste") {
-    taste_df$p_adjusted <- stats::p.adjust(taste_df$p_value, method = "BH")
+    taste_dt$p_adjusted <- stats::p.adjust(taste_dt$p_value, method = "BH")
   }
-  taste_df
+  taste_dt
 }

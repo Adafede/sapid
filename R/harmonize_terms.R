@@ -41,9 +41,11 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
     nzchar(as.character(dict_df$original))
   dict_df <- dict_df[valid_rows, , drop = FALSE]
 
-  processed_string <- toupper(mark_utf8(x))
+  u_x <- unique(x)
+  u_proc <- toupper(mark_utf8(u_x))
+  x_map <- match(x, u_x)
   if (length(x) == 0L || nrow(dict_df) == 0L) {
-    return(processed_string)
+    return(u_proc[x_map])
   }
 
   orig_chr <- mark_utf8(dict_df$original)
@@ -57,7 +59,7 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
     mark_utf8(prepared_dict$translated)
   }
 
-  u_str <- unique(processed_string)
+  u_str <- unique(u_proc)
   u_out <- u_str
   placeholders <- paste0("\x01", seq_along(patterns), "\x02")
 
@@ -79,7 +81,9 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   use_fixed <- mode == "fixed"
   non_na <- !is.na(u_out)
   haystack <- paste(u_out[non_na], collapse = "\n")
-  matched_idx <- integer(0)
+  matched_idx <- integer(length(match_patterns))
+  matched_hits <- vector("list", length(match_patterns))
+  n_matched <- 0L
   for (i in seq_along(match_patterns)) {
     if (
       mode != "substring" &&
@@ -114,28 +118,32 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
         fixed = use_fixed,
         perl = !use_fixed
       )
-      matched_idx <- c(matched_idx, i)
+      n_matched <- n_matched + 1L
+      matched_idx[n_matched] <- i
+      matched_hits[[n_matched]] <- hits
     }
   }
 
-  for (i in matched_idx) {
+  for (k in seq_len(n_matched)) {
+    i <- matched_idx[k]
+    h <- matched_hits[[k]]
     if (is.na(replacement[[i]])) {
-      has_ph <- !is.na(u_out) & grepl(placeholders[[i]], u_out, fixed = TRUE)
-      u_out[has_ph] <- NA_character_
+      has_ph <- grepl(placeholders[[i]], u_out[h], fixed = TRUE)
+      u_out[h[has_ph]] <- NA_character_
     } else {
-      u_out <- gsub(
+      u_out[h] <- gsub(
         pattern = placeholders[[i]],
         replacement = replacement[[i]],
-        x = u_out,
+        x = u_out[h],
         fixed = TRUE
       )
     }
   }
-  out <- u_out[match(processed_string, u_str)]
+  out <- u_out[match(u_proc, u_str)[x_map]]
 
   if (fallback) {
     na_idx <- is.na(out)
-    out[na_idx] <- processed_string[na_idx]
+    out[na_idx] <- u_proc[x_map][na_idx]
   }
 
   out

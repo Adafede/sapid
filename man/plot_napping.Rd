@@ -50,8 +50,9 @@ clustering on principal components (\code{\link[FactoMineR:HCPC]{FactoMineR::HCP
 minimum-variance criterion (\code{method = "ward"}) to avoid centroid reversals.
 }
 \examples{
-\dontrun{
-plot_napping(sessions = 2)
+\donttest{
+out <- tempfile(fileext = ".pdf")
+plot_napping(sessions = 2, output = out)
 }
 }
 \concept{EDAM:operation_0337 Visualisation}

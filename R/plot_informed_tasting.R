@@ -208,18 +208,19 @@ prepare_informed_tasting_plot_data <- function(
       call. = FALSE
     )
   }
+  prof_joined <- prof_joined[!is.na(prof_joined$mass), , drop = FALSE]
+  if (nrow(prof_joined) == 0L) {
+    stop(
+      "plot_informed_tasting(): no fractions matched mass table.",
+      call. = FALSE
+    )
+  }
   prof_joined$weighted <- prof_joined$value * prof_joined$mass
   taste_informed <- stats::aggregate(
     weighted ~ taste,
     data = prof_joined,
     FUN = sum
   )
-  if (nrow(taste_informed) == 0L) {
-    stop(
-      "plot_informed_tasting(): no fractions matched mass table.",
-      call. = FALSE
-    )
-  }
   names(taste_informed)[names(taste_informed) == "weighted"] <- "value"
 
   informed_total <- sum(taste_informed$value)

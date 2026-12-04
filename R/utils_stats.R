@@ -35,9 +35,6 @@ pratt_wilcox_pvalue <- function(x, md = 0) {
     n0 * (n0 + 1) * (2 * n0 + 1) -
     tie_corr) /
     24
-  if (var_w <= 0) {
-    return(1)
-  }
   z <- (abs(w_plus - mu_w) - 0.5) / sqrt(var_w)
   if (z <= 0) {
     return(1)

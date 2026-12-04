@@ -130,6 +130,14 @@ plot_napping <- function(
     colSums(is.na(df_coord)) < nrow(df_coord),
     drop = FALSE
   ]
+  if (ncol(df_coord) %% 2L != 0L) {
+    stop(
+      "Napping coordinates must come in X/Y column pairs; got ",
+      ncol(df_coord),
+      " non-empty columns.",
+      call. = FALSE
+    )
+  }
 
   df_words_cleaned <- df_words_cleaned[,
     colSums(df_words_cleaned) != 0,
@@ -144,14 +152,6 @@ plot_napping <- function(
     graph.mfa = FALSE
   )
 
-  if (ncol(df_coord) %% 2L != 0L) {
-    stop(
-      "Napping coordinates must come in X/Y column pairs; got ",
-      ncol(df_coord),
-      " non-empty columns.",
-      call. = FALSE
-    )
-  }
   n_coord_groups <- ncol(df_coord) / 2
   res_nap <- FactoMineR::MFA(
     base = nap_tot,

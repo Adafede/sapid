@@ -9,13 +9,20 @@ source(
 )
 
 ns <- asNamespace("sapid")
+apply_greiner_idempotent <- get("apply_greiner_idempotent", envir = ns)
+check_file_indices <- get("check_file_indices", envir = ns)
 check_required_cols <- get("check_required_cols", envir = ns)
+compute_kendall_block <- get("compute_kendall_block", envir = ns)
+compute_window_info <- get("compute_window_info", envir = ns)
 correlate_ion_taste_intensities <- get(
   "correlate_ion_taste_intensities",
   envir = ns
 )
 fit_afc_psychometric <- get("fit_afc_psychometric", envir = ns)
+ensure_dir <- get("ensure_dir", envir = ns)
+is_finite_range2 <- get("is_finite_range2", envir = ns)
 load_consistent_profiles <- get("load_consistent_profiles", envir = ns)
+make_kendall_lut_cache <- get("make_kendall_lut_cache", envir = ns)
 plot_chasselas_variation <- get("plot_chasselas_variation", envir = ns)
 plot_napping <- get("plot_napping", envir = ns)
 prepare_informed_tasting_plot_data <- get(
@@ -23,10 +30,15 @@ prepare_informed_tasting_plot_data <- get(
   envir = ns
 )
 read_xlsx_base <- get("read_xlsx_base", envir = ns)
+select_bitter_iridoid_correlations <- get(
+  "select_bitter_iridoid_correlations",
+  envir = ns
+)
 select_top_positive_correlations <- get(
   "select_top_positive_correlations",
   envir = ns
 )
+sign_test_pvalue <- get("sign_test_pvalue", envir = ns)
 
 # 1. check_required_cols rejects non-data.frame input
 expect_error(
@@ -276,7 +288,174 @@ expect_error(
   "No significant positive correlations passed the filtering thresholds"
 )
 
-# 10. All inst/scripts/*.R parse cleanly and reference exported sapid functions
+# 10. Mutation-killing boundary and exact numerical assertions
+# 10a. sign_test_pvalue handles non-NA positive counts and drops NAs
+expect_equal(
+  sign_test_pvalue(c(1, 2, 3, 4, 5, NA_real_)),
+  0.0625,
+  tolerance = 1e-12
+)
+expect_equal(sign_test_pvalue(c(1, 2, 3, 4, 5, 6)), 0.03125, tolerance = 1e-12)
+
+# 10b. load_consistent_profiles accepts boundary min_jury = 1L
+data(profiles, package = "sapid")
+res_j1 <- load_consistent_profiles(profiles, min_jury = 1L)
+res_j2 <- load_consistent_profiles(profiles, min_jury = 2L)
+expect_true(nrow(res_j1) > nrow(res_j2))
+
+# 10c. Untied non-monotone Kendall exact p-value and tie warning for n < 50
+wc_mut <- new.env(parent = emptyenv())
+lut_mut <- make_kendall_lut_cache()
+mat_ut <- cbind(c(1, 2, 3, 5, 4), c(4, 5, 3, 2, 1))
+info_ut <- compute_window_info(mat_ut, c(1L, 2L), seq_len(5L), FALSE, wc_mut)
+kb_ut <- compute_kendall_block(
+  info_ut$comp_mat,
+  c(1, 2, 3, 4, 5),
+  info_ut,
+  c(TRUE, TRUE),
+  5L,
+  FALSE,
+  lut_mut
+)
+expect_equal(kb_ut$cor, c(0.8, -0.8), tolerance = 1e-12)
+expect_equal(
+  kb_ut$pval,
+  c(
+    stats::cor.test(
+      mat_ut[, 1L],
+      1:5,
+      method = "kendall",
+      exact = TRUE
+    )$p.value,
+    stats::cor.test(mat_ut[, 2L], 1:5, method = "kendall", exact = TRUE)$p.value
+  ),
+  tolerance = 1e-12
+)
+
+mat_tie <- matrix(c(1, 1, 2, 3, 4), ncol = 1L)
+wc_tie <- new.env(parent = emptyenv())
+info_tie <- compute_window_info(mat_tie, 1L, seq_len(5L), FALSE, wc_tie)
+tie_res <- capture_warnings(
+  compute_kendall_block(
+    info_tie$comp_mat,
+    c(1, 2, 3, 4, 5),
+    info_tie,
+    TRUE,
+    5L,
+    FALSE,
+    lut_mut
+  )
+)
+expect_true(any(grepl(
+  "cannot compute exact p-value with ties",
+  tie_res$warnings
+)))
+
+# 10d. read_xlsx_base formats fractional Excel date-time serials accurately
+withr::with_tempdir({
+  sheet_dt <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>dt</t></is></c></row>",
+    "<row r=\"2\"><c r=\"A2\" s=\"1\"><v>44298.5</v></c></row>",
+    "</sheetData></worksheet>"
+  )
+  z_dt <- build_test_xlsx(
+    sheets_xml = list(sheet_dt),
+    extra_xml = list(
+      "xl/styles.xml" = paste0(
+        "<styleSheet><cellXfs count=\"2\">",
+        "<xf numFmtId=\"0\"/><xf numFmtId=\"22\"/>",
+        "</cellXfs></styleSheet>"
+      )
+    ),
+    out_zip = file.path(getwd(), "dt.xlsx")
+  )
+  df_dt <- read_xlsx_base(z_dt, sheet = 1L)
+  expect_identical(df_dt$dt, "2021-04-12 12:00:00")
+})
+
+# 10e. Validation boundaries: zero-width range, empty indices, and ensure_dir
+expect_true(is_finite_range2(c(2.5, 2.5)))
+expect_false(is_finite_range2(c(2.6, 2.5)))
+expect_error(
+  check_file_indices(integer(0), 5L, "idx"),
+  "'idx' must be integer index/indices between 1 and 5\\."
+)
+withr::with_tempdir({
+  nested <- file.path(getwd(), "a", "b")
+  expect_false(dir.exists(nested))
+  expect_identical(ensure_dir(nested), nested)
+  expect_true(dir.exists(nested))
+})
+
+# 10f. plot_correlations_helpers: exact min_consistency, NA p_adjusted, Greiner apply
+gr_df <- data.frame(
+  id_ion = 1L,
+  correlation = 0.5,
+  method = "kendall",
+  stringsAsFactors = FALSE
+)
+gr_out <- apply_greiner_idempotent(gr_df, greiner_kendall = TRUE)
+expect_equal(gr_out$correlation, sin(pi / 4), tolerance = 1e-12)
+expect_identical(gr_out$method, "kendall_greiner")
+
+top_na_p <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = 101L,
+    id_taste = "BITTER",
+    fractions.x = "32 33 34",
+    correlation = 0.9,
+    p_adjusted = NA_real_,
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = 101L,
+    score_final = 0.8,
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.45
+)
+expect_identical(nrow(top_na_p), 3L)
+
+irid_boundary <- select_bitter_iridoid_correlations(
+  correlations = data.frame(
+    id_ion = 101L,
+    id_taste = "BITTER",
+    fractions = "32 33 34",
+    correlation = 0.85,
+    p_adjusted = 0.01,
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = 101L,
+    best_candidate_3 = "Iridoids",
+    consensus_3 = "Iridoids",
+    consistency_3 = 0.9,
+    inchikey_2D = "IKONE",
+    smiles_2D = "C",
+    best_candidate = "Sweroside",
+    best_candidate_1 = "Terpenoids",
+    best_candidate_2 = "Monoterpenoids",
+    consensus_1 = "Terpenoids",
+    consistency_1 = 1.0,
+    consensus_2 = "Monoterpenoids",
+    consistency_2 = 1.0,
+    score_final = 0.8,
+    stringsAsFactors = FALSE
+  ),
+  ion_ids_int = 101L,
+  filter_overlap = function(df) {
+    df$fractions.x <- df$fractions
+    df
+  },
+  min_consistency = 0.9
+)
+expect_identical(nrow(irid_boundary), 3L)
+expect_identical(irid_boundary$fraction, 32:34)
+expect_identical(unique(irid_boundary$id_ion), 101L)
+
+# 11. All inst/scripts/*.R parse cleanly and reference exported sapid functions
 scripts_dir <- system.file("scripts", package = "sapid")
 if (nzchar(scripts_dir)) {
   script_files <- list.files(

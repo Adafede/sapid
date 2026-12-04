@@ -27,6 +27,7 @@ prep_conc <- get("prepare_concentration_plot_data", envir = ns)
 prep_informed <- get("prepare_informed_tasting_plot_data", envir = ns)
 prep_network <- get("prepare_descriptors_network_plot_data", envir = ns)
 prep_modulation <- get("prepare_chasselas_modulation_plot_data", envir = ns)
+sign_test_pvalue <- get("sign_test_pvalue", envir = ns)
 
 # 1. Upfront validation: load_session()
 expect_error(
@@ -533,3 +534,21 @@ expect_identical(
   stats::p.adjust(mod_none$tests$p_raw, method = "BH")
 )
 expect_true(all(mod_bh$tests$stars == ""))
+
+mod_sign <- prep_modulation(test_method = "sign", p_adjust = "BH")
+expect_true(grepl("Pratt signed-rank test", mod_bh$caption, fixed = TRUE))
+expect_true(grepl("sign test", mod_sign$caption, fixed = TRUE))
+expect_identical(
+  mod_sign$tests$p_adj,
+  stats::p.adjust(mod_sign$tests$p_raw, method = "BH")
+)
+first_row <- mod_sign$tests[1L, ]
+first_deltas <- mod_sign$data$delta[
+  mod_sign$data$taste == first_row$taste &
+    mod_sign$data$group == first_row$group
+]
+expect_equal(
+  first_row$p_raw,
+  sign_test_pvalue(first_deltas),
+  tolerance = 1e-12
+)

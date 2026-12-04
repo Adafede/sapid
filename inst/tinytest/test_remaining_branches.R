@@ -368,6 +368,33 @@ expect_true(any(grepl(
   tie_res$warnings
 )))
 
+mat_tie_n2 <- matrix(c(1, 1), ncol = 1L)
+wc_tie_n2 <- new.env(parent = emptyenv())
+info_tie_n2 <- compute_window_info(
+  mat_tie_n2,
+  1L,
+  seq_len(2L),
+  FALSE,
+  wc_tie_n2
+)
+tie_n2 <- capture_warnings(
+  compute_kendall_block(
+    info_tie_n2$comp_mat,
+    c(1, 2),
+    info_tie_n2,
+    TRUE,
+    2L,
+    FALSE,
+    lut_mut
+  )
+)
+expect_true(any(grepl(
+  "cannot compute exact p-value with ties",
+  tie_n2$warnings
+)))
+expect_true(is.na(tie_n2$value$cor))
+expect_identical(tie_n2$value$pval, 1)
+
 # 10d. read_xlsx_base formats fractional Excel date-time serials accurately
 withr::with_tempdir({
   sheet_dt <- paste0(

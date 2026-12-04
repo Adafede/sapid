@@ -90,7 +90,7 @@ correlate_ion_taste_intensities <- function(
   ion_mat <- build_ion_matrix(df_ion_intensities, fractions, u_ions)
   row_has_any_ion <- rowSums(is.finite(ion_mat)) > 0L
 
-  fractions_lists <- build_fraction_windows(fractions, widths)
+  fractions_lists <- unique(build_fraction_windows(fractions, widths))
   win_cache <- new.env(parent = emptyenv())
   get_kendall_lut <- make_kendall_lut_cache()
 
@@ -120,8 +120,7 @@ correlate_ion_taste_intensities <- function(
     if (fdr_scope == "global") {
       corr_dt$p_adjusted <- stats::p.adjust(corr_dt$p_value, method = "BH")
     }
-    corr_dt <- unique(corr_dt[!is.na(corr_dt$p_adjusted)])
-    correlations <- as.data.frame(corr_dt, stringsAsFactors = FALSE)
+    correlations <- corr_dt[!is.na(corr_dt$p_adjusted)]
   }
 
   ensure_dir(dirname(output))

@@ -37,7 +37,15 @@ jobs:
             clean = FALSE,
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
           )
+          pct <- covr::percent_coverage(cov)
+          message(sprintf("Package coverage: %.2f%%", pct))
           covr::to_cobertura(cov)
+          if (pct < 100) {
+            stop(
+              sprintf("Coverage %.2f%% is below the required 100%% floor.", pct),
+              call. = FALSE
+            )
+          }
         shell: Rscript {0}
 
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5

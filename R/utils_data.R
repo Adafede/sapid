@@ -171,10 +171,22 @@ check_required_cols <- function(df, required, context) {
   invisible(df)
 }
 
+is_scalar_finite <- function(x) {
+  is.numeric(x) && length(x) == 1L && is.finite(x)
+}
+
+is_scalar_int_ge <- function(x, min_val = 1L) {
+  is_scalar_finite(x) && x >= min_val && x == floor(x)
+}
+
+is_finite_range2 <- function(x) {
+  is.numeric(x) && length(x) == 2L && all(is.finite(x)) && x[1L] <= x[2L]
+}
+
 check_file_indices <- function(indices, n_files, arg_name, scalar = FALSE) {
+  len_ok <- if (scalar) length(indices) == 1L else length(indices) > 0L
   valid <- is.numeric(indices) &&
-    length(indices) > 0L &&
-    (!scalar || length(indices) == 1L) &&
+    len_ok &&
     all(is.finite(indices)) &&
     all(indices == floor(indices)) &&
     all(indices >= 1L) &&

@@ -29,30 +29,16 @@ validate_correlate_args <- function(
       call. = FALSE
     )
   }
-  if (
-    !is.numeric(min_jury) ||
-      length(min_jury) != 1L ||
-      !is.finite(min_jury) ||
-      min_jury < 1
-  ) {
+  if (!is_scalar_finite(min_jury) || min_jury < 1) {
     stop("'min_jury' must be a single numeric value >= 1.", call. = FALSE)
   }
-  if (
-    !is.numeric(imputation_factor) ||
-      length(imputation_factor) != 1L ||
-      !is.finite(imputation_factor) ||
-      imputation_factor < 0
-  ) {
+  if (!is_scalar_finite(imputation_factor) || imputation_factor < 0) {
     stop(
       "'imputation_factor' must be a single non-negative finite number.",
       call. = FALSE
     )
   }
-  if (
-    !is.numeric(min_area_ion) ||
-      length(min_area_ion) != 1L ||
-      !is.finite(min_area_ion)
-  ) {
+  if (!is_scalar_finite(min_area_ion)) {
     stop("'min_area_ion' must be a single finite numeric value.", call. = FALSE)
   }
 }

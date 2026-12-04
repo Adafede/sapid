@@ -6,33 +6,18 @@ validate_cluster_nmr_args <- function(
   range_exclude_area,
   range_without_peaks
 ) {
-  if (
-    !is.numeric(k) ||
-      length(k) != 1L ||
-      !is.finite(k) ||
-      k < 1 ||
-      k != floor(k)
-  ) {
+  if (!is_scalar_int_ge(k, 1L)) {
     stop("'k' must be a positive integer.", call. = FALSE)
   }
-  if (
-    !is.numeric(peak_width_ppm) ||
-      length(peak_width_ppm) != 1L ||
-      !is.finite(peak_width_ppm) ||
-      peak_width_ppm < 0
-  ) {
+  if (!is_scalar_finite(peak_width_ppm) || peak_width_ppm < 0) {
     stop(
       "'peak_width_ppm' must be a single non-negative finite number.",
       call. = FALSE
     )
   }
   if (
-    !is.numeric(ppm_min) ||
-      length(ppm_min) != 1L ||
-      !is.finite(ppm_min) ||
-      !is.numeric(ppm_max) ||
-      length(ppm_max) != 1L ||
-      !is.finite(ppm_max) ||
+    !is_scalar_finite(ppm_min) ||
+      !is_scalar_finite(ppm_max) ||
       ppm_min >= ppm_max
   ) {
     stop("'ppm_min' must be strictly less than 'ppm_max'.", call. = FALSE)
@@ -43,12 +28,7 @@ validate_cluster_nmr_args <- function(
     } else {
       range_without_peaks
     }
-    if (
-      !is.numeric(rng) ||
-        length(rng) != 2L ||
-        !all(is.finite(rng)) ||
-        rng[1L] > rng[2L]
-    ) {
+    if (!is_finite_range2(rng)) {
       stop(
         "'",
         rng_nm,

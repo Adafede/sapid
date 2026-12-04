@@ -334,4 +334,131 @@ withr::with_tempdir({
     ),
     "Experiment\\(s\\) to fix not found"
   )
+  expect_error(
+    cluster_nmr(
+      nmr_dir = nmr_dir,
+      output_figure = file.path(getwd(), "x.pdf"),
+      output_groups = file.path(getwd(), "x.tsv"),
+      peak_width_ppm = -0.1,
+      k = 2
+    ),
+    "'peak_width_ppm' must be a single non-negative finite number"
+  )
+  expect_error(
+    cluster_nmr(
+      nmr_dir = nmr_dir,
+      output_figure = file.path(getwd(), "x.pdf"),
+      output_groups = file.path(getwd(), "x.tsv"),
+      experiment_raw = "proton_00",
+      experiment_ref = "proton_98",
+      experiments_fractions = c("proton_00", "proton_17"),
+      experiments_to_fix = NULL,
+      k = 2,
+      ppm_min = 1.9,
+      ppm_max = 2.4,
+      range_exclude_area = c(2.04, 2.14),
+      range_without_peaks = c(2.2, 2.3)
+    ),
+    "No NMR peaks detected within the specified ppm range"
+  )
+})
+
+# plot_correlations error paths: no consistent tastes, no positive hits, no overlapping iridoids
+withr::with_tempdir({
+  corr <- data.frame(
+    id_ion = c(101L, 102L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions = c("32 33 34", "32 33 34 35"),
+    correlation = c(0.85, 0.80),
+    p_value = c(0.001, 0.002),
+    p_adjusted = c(0.01, 0.02),
+    method = c("kendall", "kendall"),
+    stringsAsFactors = FALSE
+  )
+  ions <- data.frame(
+    id = c(101L, 102L),
+    rt = c(1.0, 2.0),
+    mz = c(100.0, 200.0),
+    stringsAsFactors = FALSE
+  )
+  ions[["datafile:210619_AR_12_M_32_01.mzML:area"]] <- c(5000, 5000)
+  ions[["datafile:210619_AR_13_M_33_01.mzML:area"]] <- c(6000, 6000)
+  ions[["datafile:210619_AR_14_M_34_01.mzML:area"]] <- c(0, 6000)
+  ions[["datafile:210619_AR_15_M_35_01.mzML:area"]] <- c(0, 6000)
+
+  ann_1 <- make_minimal_annotation_df(num_val = 0.95)
+  ann_1$candidate_structure_inchikey_connectivity_layer <- "IKONEAAAAAAAAA"
+  ann_1$candidate_structure_smiles_no_stereo <- "CCO"
+  ann_1$candidate_structure_molecular_formula <- "C2H6O"
+  ann_1$candidate_structure_tax_npc_03cla <- "Iridoids"
+  ann_1$feature_pred_tax_npc_03cla_val <- "Iridoids"
+  ann_2 <- make_minimal_annotation_df(num_val = 0.95)
+  ann_2$feature_id <- 102L
+  ann_2$candidate_structure_inchikey_connectivity_layer <- "IKTWOAAAAAAAAA"
+  ann_2$candidate_structure_smiles_no_stereo <- "CCCO"
+  ann_2$candidate_structure_molecular_formula <- "C3H8O"
+  ann_2$candidate_structure_tax_npc_03cla <- "Flavonoids"
+  ann_2$feature_pred_tax_npc_03cla_val <- "Flavonoids"
+  ann <- rbind(ann_1, ann_2)
+
+  corr_path <- file.path(getwd(), "corr.tsv")
+  ions_path <- file.path(getwd(), "ions.csv")
+  ann_path <- file.path(getwd(), "ann.tsv")
+  write_tsv(corr, corr_path)
+  write_csv_plain(ions, ions_path)
+  write_tsv(ann, ann_path)
+
+  expect_error(
+    plot_correlations(
+      input_correlations = corr_path,
+      input_ions = ions_path,
+      annotation_path_fractions = ann_path,
+      output_1 = file.path(getwd(), "c1.pdf"),
+      output_2 = file.path(getwd(), "c2.pdf"),
+      output_3 = file.path(getwd(), "c3.pdf"),
+      widths = 2:4,
+      min_corr = 0.1,
+      max_pval = 1.0,
+      min_intense_ions_ratio = 0.01,
+      min_jury = 99L,
+      min_area_ion = 1L
+    ),
+    "No consistent sensory taste profiles remain after filtering"
+  )
+
+  expect_error(
+    plot_correlations(
+      input_correlations = corr_path,
+      input_ions = ions_path,
+      annotation_path_fractions = ann_path,
+      output_1 = file.path(getwd(), "c1.pdf"),
+      output_2 = file.path(getwd(), "c2.pdf"),
+      output_3 = file.path(getwd(), "c3.pdf"),
+      widths = 2:4,
+      min_corr = 0.99,
+      max_pval = 1.0,
+      min_intense_ions_ratio = 0.01,
+      min_jury = 1L,
+      min_area_ion = 1L
+    ),
+    "No significant positive correlations passed the filtering thresholds"
+  )
+
+  expect_error(
+    plot_correlations(
+      input_correlations = corr_path,
+      input_ions = ions_path,
+      annotation_path_fractions = ann_path,
+      output_1 = file.path(getwd(), "c1.pdf"),
+      output_2 = file.path(getwd(), "c2.pdf"),
+      output_3 = file.path(getwd(), "c3.pdf"),
+      widths = 4L,
+      min_corr = 0.1,
+      max_pval = 1.0,
+      min_intense_ions_ratio = 0.8,
+      min_jury = 1L,
+      min_area_ion = 1L
+    ),
+    "No BITTER correlations found for iridoid features after window overlap filtering"
+  )
 })

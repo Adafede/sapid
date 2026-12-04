@@ -102,9 +102,9 @@ plot_concentration(output = out_conc, afc_m = 3L)
 `plot_chasselas_modulation()` evaluates paired before/after wine taste ratings
 around median zero using Pratt's (1959) zero-preserving Wilcoxon signed-rank
 test (`test_method = "pratt"`), retaining zero differences during ranking with
-exact zero- and tie-variance corrections, and adjusts p-values across all
-taste x group tests via `p_adjust = "BH"` (set `p_adjust = "none"` for
-unadjusted p-values):
+exact zero- and tie-variance corrections, and adjusts p-values across all taste
+x group tests via `p_adjust = "BH"` (set `p_adjust = "none"` for unadjusted
+p-values):
 
 ```{r}
 #| label: plot-modulation

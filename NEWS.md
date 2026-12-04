@@ -1,8 +1,16 @@
 # sapid
 
+- `plot_napping()` and `plot_informed_tasting()`: validated odd coordinate
+  column counts before calling `SensoMineR::pmfa()` and filtered missing
+  fraction masses before `stats::aggregate()` so clear diagnostic errors are
+  raised.
+- `harmonize_terms()` and `correlate_ion_taste_intensities()`: deduplicated
+  input terms prior to case folding, scoped pass-2 placeholder expansion, cached
+  per-window Kendall sign matrices, and reduced intermediate table allocations
+  with identical outputs.
 - Internal condition hygiene: removed silent `tryCatch()`, `suppressWarnings()`,
-  and `suppressMessages()` wrappers across `R/` and tests so unexpected
-  warnings and errors surface directly.
+  and `suppressMessages()` wrappers across `R/` and tests so unexpected warnings
+  and errors surface directly.
 - Decomposed correlation, NMR clustering, and `geom_sigmoid()` modules into
   focused internal helpers and added upfront input validation in
   `load_session()`, `load_consistent_profiles()`, `plot_chromatograms()`,
@@ -20,11 +28,11 @@
 - Documentation: corrected the `README` scope table so `plot_profiles()` is
   listed under LC-MS, CAD, and TIMA inputs rather than standalone sensory mode.
 - `correlate_ion_taste_intensities()` / `plot_correlations()`
-  (`complete_grid = TRUE`): every juror who tasted a fraction now contributes
-  to every descriptor sum, with unnamed descriptors imputed as zero ratings.
+  (`complete_grid = TRUE`): every juror who tasted a fraction now contributes to
+  every descriptor sum, with unnamed descriptors imputed as zero ratings.
   Missing cells were previously a single baseline value.
-- `plot_chasselas_modulation()`: p-values are adjusted across all taste x
-  group tests (`p_adjust = "BH"`); on `chasselas` no test remains below 0.05.
+- `plot_chasselas_modulation()`: p-values are adjusted across all taste x group
+  tests (`p_adjust = "BH"`); on `chasselas` no test remains below 0.05.
   `p_adjust = "none"` gives the previous unadjusted stars.
 - `plot_napping()`: an odd number of coordinate columns is an error.
 - `plot_informed_tasting()`: new `raw_concentration` (default 3.10 mg/L);
@@ -36,26 +44,26 @@
   `"kendall"` (Kendall's tau_b for every pair). The previous behavior, a
   Shapiro-Wilk pretest choosing Pearson or Kendall, is `"auto"`. On the study
   data, rows with per-window adjusted p < 0.05 go from 45048 to 42001.
-- `fdr_scope = "window"` (default) is documented as a per-window screen: on
-  the study data no test passes 0.05 under `"taste"` or `"global"`.
-- `correlate_ion_taste_intensities()` and `plot_correlations()`: the
-  `min_width` detection filter counted runs over MZmine column order instead of
-  adjacent fractions. Results change; on the study data the number of retained
-  feature rows goes from 179489 to 195821.
+- `fdr_scope = "window"` (default) is documented as a per-window screen: on the
+  study data no test passes 0.05 under `"taste"` or `"global"`.
+- `correlate_ion_taste_intensities()` and `plot_correlations()`: the `min_width`
+  detection filter counted runs over MZmine column order instead of adjacent
+  fractions. Results change; on the study data the number of retained feature
+  rows goes from 179489 to 195821.
 - `cluster_nmr()`: fraction labels came from the order of
   `experiments_fractions` rather than from the spectra; unsorted input
   mislabeled clusters.
-- `plot_concentration()` / internal `fit_afc_psychometric()`: error for a
-  single concentration, warning when the threshold lies outside the tested
-  range, no confidence band when the Hessian is singular (previously an
-  invented fixed covariance).
+- `plot_concentration()` / internal `fit_afc_psychometric()`: error for a single
+  concentration, warning when the threshold lies outside the tested range, no
+  confidence band when the Hessian is singular (previously an invented fixed
+  covariance).
 - `get_session_info()`: explicit error for sessions outside 1 to 8.
 - `plot_correlations()`: the third figure's axis label states the BITTER / 300
   and PUNGENT / 100 scaling.
 - Documentation: AFC means alternative forced choice; the NMR distance is
-  Euclidean on square-root areas, not Hellinger; corrected dataset
-  descriptions (`groups`, `concentration_afc`, `napping_coordinates`,
-  `profiles`, `fractions`).
+  Euclidean on square-root areas, not Hellinger; corrected dataset descriptions
+  (`groups`, `concentration_afc`, `napping_coordinates`, `profiles`,
+  `fractions`).
 
 # sapid 0.0.0.9002
 
@@ -64,10 +72,11 @@
 - **3-AFC psychometric curve (`fit_afc_psychometric()`,
   `plot_concentration()`)**: Replaced the decorative 2-point sigmoid and
   hardcoded `0.12` mg/L threshold with a guessing-corrected binomial
-  log-logistic penalized maximum-likelihood fit ($\gamma = 1/3$, Gaussian (L2) log-slope penalty
-  $\lambda = 0.05$), delta-method 95% confidence ribbons, and analytical
-  $\text{EC}_{50}$ threshold ($0.566\text{ mg/L}$ at $P = 2/3$ on `concentration_afc`). Preserved
-  individual juror ratings in Panel A violins instead of per-taste means.
+  log-logistic penalized maximum-likelihood fit ($\gamma = 1/3$, Gaussian (L2)
+  log-slope penalty $\lambda = 0.05$), delta-method 95% confidence ribbons, and
+  analytical $\text{EC}_{50}$ threshold ($0.566\text{ mg/L}$ at $P = 2/3$ on
+  `concentration_afc`). Preserved individual juror ratings in Panel A violins
+  instead of per-taste means.
 - **Pratt's zero-preserving signed-rank test (`pratt_wilcox_pvalue()`,
   `plot_chasselas_modulation()`)**: Replaced the binomial sign test with Pratt's (1959)
   zero-preserving Wilcoxon signed-rank test (`test_method = "pratt"`), retaining

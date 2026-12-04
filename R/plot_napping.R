@@ -37,8 +37,9 @@
 #'   (invisibly).
 #' @export
 #' @examples
-#' \dontrun{
-#' plot_napping(sessions = 2)
+#' \donttest{
+#' out <- tempfile(fileext = ".pdf")
+#' plot_napping(sessions = 2, output = out)
 #' }
 plot_napping <- function(
   input_coordinates = NULL,

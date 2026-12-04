@@ -111,26 +111,14 @@ sigmoid <- function(
     y_to = y_to
   )
   for (nm in names(coords)) {
-    val <- coords[[nm]]
-    if (!is.numeric(val) || length(val) != 1L || !is.finite(val)) {
+    if (!is_scalar_finite(coords[[nm]])) {
       stop("'", nm, "' must be a single finite numeric value.", call. = FALSE)
     }
   }
-  if (
-    !is.numeric(smooth) ||
-      length(smooth) != 1L ||
-      !is.finite(smooth) ||
-      smooth <= 0
-  ) {
+  if (!is_scalar_finite(smooth) || smooth <= 0) {
     stop("'smooth' must be a positive number.", call. = FALSE)
   }
-  if (
-    !is.numeric(n) ||
-      length(n) != 1L ||
-      !is.finite(n) ||
-      n < 2 ||
-      n != floor(n)
-  ) {
+  if (!is_scalar_int_ge(n, 2L)) {
     stop("'n' must be an integer >= 2.", call. = FALSE)
   }
 

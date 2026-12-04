@@ -37,12 +37,7 @@ load_consistent_profiles <- function(
   min_jury = 2L,
   normalize_panelists = FALSE
 ) {
-  if (
-    !is.numeric(min_jury) ||
-      length(min_jury) != 1L ||
-      !is.finite(min_jury) ||
-      min_jury < 1
-  ) {
+  if (!is_scalar_finite(min_jury) || min_jury < 1) {
     stop("'min_jury' must be a single numeric value >= 1.", call. = FALSE)
   }
 

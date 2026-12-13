@@ -770,6 +770,29 @@ withr::with_tempdir({
   )
   df_sd <- read_xlsx_base(z_str_date, sheet = 1L)
   expect_equal(df_sd$val, 100)
+
+  # Multi-run inlineStr with <rPh> and self-closing <numFmts/> + <cellXfs/>
+  z_inline_self <- build_test_xlsx(
+    sheets_xml = list(
+      paste0(
+        "<worksheet><sheetData>",
+        "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is>",
+        "<r><t>col</t></r><r><t>_a</t></r><rPh><t>ignore</t></rPh>",
+        "</is></c></row>",
+        "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is>",
+        "<r><t>he</t></r><r><t>llo</t></r><rPh><t>ruby</t></rPh>",
+        "</is></c></row>",
+        "</sheetData></worksheet>"
+      )
+    ),
+    extra_xml = list(
+      "xl/styles.xml" = "<styleSheet><numFmts count=\"0\"/><cellXfs count=\"0\"/></styleSheet>"
+    ),
+    out_zip = file.path(getwd(), "inline_self.xlsx")
+  )
+  df_inline_self <- read_xlsx_base(z_inline_self, sheet = 1L)
+  expect_identical(names(df_inline_self), "col_a")
+  expect_identical(df_inline_self$col_a, "hello")
 })
 
 lbl1 <- order_numeric_labels("10")

@@ -19,7 +19,7 @@
 #' Patterns are sorted in strictly decreasing order of character length so that
 #' multi-word expressions (e.g., `"MINERAL AMER"`) are matched before their
 #' constituent single-word tokens (e.g., `"AMER"`). Matched spans are first
-#' replaced by sentinel tokens (`\x01<idx>\x02`) and expanded in a second pass
+#' replaced by internal sentinel tokens and expanded in a second pass
 #' so that shorter patterns later in the dictionary cannot accidentally match
 #' substrings inside already-translated target terms.
 #'
@@ -61,7 +61,7 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
 
   u_str <- unique(u_proc)
   u_out <- u_str
-  placeholders <- paste0("\x01", seq_along(patterns), "\x02")
+  placeholders <- encode_placeholder_ids(seq_along(patterns))
 
   match_patterns <- if (mode == "word") {
     escaped <- gsub(
@@ -71,10 +71,12 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
       perl = TRUE
     )
     paste0(
-      "(*UCP)(?<=^|[^\\p{L}\\p{N}_])",
+      "(*UCP)\x01[^\x02]*\x02(*SKIP)(*FAIL)|(?<=^|[^\\p{L}\\p{N}_])",
       escaped,
       "(?=$|[^\\p{L}\\p{N}_])"
     )
+  } else if (mode == "substring") {
+    paste0("\x01[^\x02]*\x02(*SKIP)(*FAIL)|(?:", patterns, ")")
   } else {
     patterns
   }
@@ -147,4 +149,25 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   }
 
   out
+}
+
+encode_placeholder_ids <- function(ids) {
+  tokens <- c("\x03", "\x04", "\x05", "\x06")
+  vapply(
+    ids,
+    function(id) {
+      n <- as.integer(id) - 1L
+      digits <- character(0)
+      repeat {
+        digits <- c(tokens[(n %% 4L) + 1L], digits)
+        n <- n %/% 4L
+        if (n == 0L) {
+          break
+        }
+      }
+      paste0("\x01", paste(digits, collapse = ""), "\x02")
+    },
+    character(1L),
+    USE.NAMES = FALSE
+  )
 }

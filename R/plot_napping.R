@@ -145,6 +145,20 @@ plot_napping <- function(
     drop = FALSE
   ]
 
+  if (nrow(df_coord) != nrow(df_words_cleaned)) {
+    stop(
+      "Coordinate and descriptor tables have differing number of rows.",
+      call. = FALSE
+    )
+  }
+  if (!setequal(rownames(df_coord), rownames(df_words_cleaned))) {
+    stop(
+      "Coordinate and descriptor tables have mismatched row names.",
+      call. = FALSE
+    )
+  }
+  df_words_cleaned <- df_words_cleaned[rownames(df_coord), , drop = FALSE]
+
   nap_tot <- cbind(df_coord, df_words_cleaned)
 
   res_pmfa <- SensoMineR::pmfa(

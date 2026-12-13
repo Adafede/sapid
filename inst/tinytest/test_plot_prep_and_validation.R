@@ -552,3 +552,35 @@ expect_equal(
   sign_test_pvalue(first_deltas),
   tolerance = 1e-12
 )
+
+# Palette overflow (> 15 groups/tastes) clamps to #777777 without NA colors
+tastes_16 <- paste0("TASTE_", sprintf("%02d", seq_len(16L)))
+prof_16 <- data.frame(
+  fraction = rep("fraction_17", 32L),
+  session = rep("session_01", 32L),
+  jury = rep(c("jury_01", "jury_02"), times = 16L),
+  taste_original = rep(tastes_16, each = 2L),
+  taste_harmonized = rep(tastes_16, each = 2L),
+  value = rep(seq_len(16L), each = 2L),
+  stringsAsFactors = FALSE
+)
+sens_16 <- prep_profiles_sensory(prof_16)
+expect_identical(length(sens_16$sens_colors), 16L)
+expect_false(anyNA(sens_16$sens_colors))
+expect_identical(unname(sens_16$sens_colors["TASTE_01"]), "#777777")
+
+inf_16 <- prep_informed(
+  file_fractions_mass = data.frame(
+    label = "M_17",
+    mass = 10,
+    stringsAsFactors = FALSE
+  ),
+  file_taste_raw = raw_toy,
+  file_taste_informed = prof_16,
+  min_panelists = 2L,
+  normalize_panelists = FALSE,
+  raw_concentration = 3.10
+)
+expect_identical(length(inf_16$colors), 16L)
+expect_false(anyNA(inf_16$colors))
+expect_identical(unname(inf_16$colors["TASTE_01"]), "#777777")

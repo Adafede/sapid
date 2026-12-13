@@ -183,3 +183,35 @@ expect_identical(
   harmonize_terms(dict_sent, c("mineral amer", "amer"), mode = "substring"),
   c("BITTER_MIN", "BITTER")
 )
+
+# Multi-digit base-4 placeholder tokens cannot collide with numeric/regex patterns
+dict_num <- data.frame(
+  original = c(
+    "LONG_TOKEN_FIVE",
+    "ALPHA",
+    "BETA",
+    "GAMMA",
+    "DELTA",
+    "[0-9]+",
+    "1"
+  ),
+  translated = c("FIVE_OK", "A_OK", "B_OK", "G_OK", "D_OK", "NUM", "ONE"),
+  stringsAsFactors = FALSE
+)
+expect_identical(
+  harmonize_terms(
+    dict_num,
+    c("long_token_five 123", "alpha"),
+    mode = "substring"
+  ),
+  c("FIVE_OK NUM", "A_OK")
+)
+dict_num_word <- dict_num[dict_num$original != "[0-9]+", , drop = FALSE]
+expect_identical(
+  harmonize_terms(
+    dict_num_word,
+    c("long_token_five 1", "alpha"),
+    mode = "word"
+  ),
+  c("FIVE_OK ONE", "A_OK")
+)

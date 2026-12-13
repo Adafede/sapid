@@ -51,8 +51,8 @@
      `utils::citation(pkgname, lib.loc = libname)` guarded by explicit
      `libname`/`pkgname` and `file.exists(desc_path)` checks (no `tryCatch()`).
      Without `lib.loc`, loading from `mktemp -d` or custom libraries fails.
-3. **Spreadsheet parsing & ID protection (`R/globals.R`, `R/load_session.R`,
-   `R/prepare_chasselas.R`)**:
+3. **Spreadsheet parsing & ID protection (`R/utils_xlsx.R`, `R/utils_data.R`,
+   `R/load_session.R`, `R/prepare_chasselas.R`)**:
    - `read_xlsx_base()` resolves sheets through `xl/_rels/workbook.xml.rels`,
      formats date cells via `styles.xml`, strips `<rPh>` phonetic runs, and
      tracks column letters even on sparse cells or empty `<row/>` nodes.
@@ -70,14 +70,16 @@
      `"kendall_greiner"` in the `method` column. `plot_correlations()` must
      inspect `method` and skip transforming rows already tagged
      `"kendall_greiner"`.
-6. **Napping graphics device isolation (`R/plot_napping.R`)**:
+6. **Napping row alignment & graphics device isolation (`R/plot_napping.R`)**:
+   - Validate matching row counts and row-name sets and reorder descriptor
+     rows to match `rownames(df_coord)` before `cbind()` (`FactoMineR`/`SensoMineR`).
    - Always open an explicit output or temporary PDF device and override
      `options(device = function(...) invisible(NULL))` inside `on.exit()`
      cleanup when non-interactive (or saving to `output`).
      `FactoMineR`/`SensoMineR` otherwise call `dev.new()` and leak
      `Rplots*.pdf`.
-7. **Numeric fraction ordering (`R/globals.R:order_numeric_labels`,
-   `R/plot_profiles.R`, `R/plot_correlations.R`)**:
+7. **Numeric fraction ordering (`R/utils_data.R:order_numeric_labels`,
+   `R/plot_profiles.R`, `R/plot_correlations_helpers.R`)**:
    - Order `"fraction_2"` before `"fraction_10"` numerically via
      `order_numeric_labels()`, not lexicographically.
 8. **Backward-compatible unused parameters**:

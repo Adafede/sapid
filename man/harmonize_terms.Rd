@@ -31,7 +31,7 @@ placeholder protection to prevent cascading overwrites.
 Patterns are sorted in strictly decreasing order of character length so that
 multi-word expressions (e.g., \code{"MINERAL AMER"}) are matched before their
 constituent single-word tokens (e.g., \code{"AMER"}). Matched spans are first
-replaced by sentinel tokens (\verb{\\x01<idx>\\x02}) and expanded in a second pass
+replaced by internal sentinel tokens and expanded in a second pass
 so that shorter patterns later in the dictionary cannot accidentally match
 substrings inside already-translated target terms.
 }

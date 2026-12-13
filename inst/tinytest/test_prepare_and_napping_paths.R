@@ -471,4 +471,40 @@ withr::with_tempdir({
     ),
     "differing number of rows"
   )
+
+  # Reordered coordinate rows align descriptor rows before cbind()
+  coord_s2 <- as.data.frame(napping_coordinates[
+    napping_coordinates$session == "session_02",
+    ,
+    drop = FALSE
+  ])
+  desc_s2 <- as.data.frame(napping_descriptors[
+    napping_descriptors$session == "session_02",
+    ,
+    drop = FALSE
+  ])
+  res_ordered <- plot_napping(
+    input_coordinates = coord_s2,
+    input_descriptors = desc_s2,
+    sessions = 2L
+  )
+  res_reversed <- plot_napping(
+    input_coordinates = coord_s2[rev(seq_len(nrow(coord_s2))), , drop = FALSE],
+    input_descriptors = desc_s2,
+    sessions = 2L
+  )
+  expect_false(any(grepl("^Rplots", list.files(getwd()))))
+  expect_equal(res_reversed$mfa$eig, res_ordered$mfa$eig, tolerance = 1e-12)
+
+  # Same row count but mismatched fraction row names must error
+  coord_bad <- coord_s2
+  coord_bad$fraction[1L] <- "fraction_999"
+  expect_error(
+    plot_napping(
+      input_coordinates = coord_bad,
+      input_descriptors = desc_s2,
+      sessions = 2L
+    ),
+    "mismatched row names"
+  )
 })

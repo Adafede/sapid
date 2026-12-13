@@ -153,7 +153,10 @@ prepare_profiles_sensory_data <- function(input = NULL) {
   profiles_consistent$fraction <- order_numeric_labels(
     gsub("fraction_", "", profiles_consistent$fraction, fixed = TRUE)
   )
-  profiles_consistent$color <- discrete_rainbow_14[profiles_consistent$group]
+  profiles_consistent$color <- discrete_rainbow_14[pmin(
+    as.integer(profiles_consistent$group),
+    length(discrete_rainbow_14)
+  )]
 
   profiles_consistent$taste <- fct_reorder_base(
     profiles_consistent$taste,
@@ -169,7 +172,12 @@ prepare_profiles_sensory_data <- function(input = NULL) {
   sens_distinct <- unique(
     profiles_consistent[, c("fraction", "sum", "taste", "color"), drop = FALSE]
   )
-  sens_colors <- as.character(levels(profiles_consistent$color))
+  taste_lvls <- levels(profiles_consistent$taste)
+  taste_idx <- match(taste_lvls, as.character(profiles_consistent$taste))
+  sens_colors <- stats::setNames(
+    as.character(profiles_consistent$color[taste_idx]),
+    taste_lvls
+  )
   list(sens_distinct = sens_distinct, sens_colors = sens_colors)
 }
 

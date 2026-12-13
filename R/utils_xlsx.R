@@ -103,7 +103,7 @@ parse_xlsx_date_styles <- function(tmp) {
   builtin_date_ids <- c(14:22, 27:36, 45:47, 50:58)
   custom_date_ids <- integer(0)
 
-  if (grepl("<numFmts[^>]*>", s_xml, perl = TRUE)) {
+  if (grepl("<numFmts\\b[^>]*>[\\s\\S]*?</numFmts>", s_xml, perl = TRUE)) {
     nf_block <- sub(
       ".*<numFmts[^>]*>([\\s\\S]*?)</numFmts>.*",
       "\\1",
@@ -127,7 +127,7 @@ parse_xlsx_date_styles <- function(tmp) {
   }
 
   date_ids <- unique(c(builtin_date_ids, custom_date_ids))
-  if (!grepl("<cellXfs[^>]*>", s_xml, perl = TRUE)) {
+  if (!grepl("<cellXfs\\b[^>]*>[\\s\\S]*?</cellXfs>", s_xml, perl = TRUE)) {
     return(logical(0))
   }
   xfs_block <- sub(
@@ -154,6 +154,26 @@ format_excel_serial_date <- function(num_v) {
   }
 }
 
+extract_xlsx_text_runs <- function(nodes) {
+  vapply(
+    nodes,
+    function(node) {
+      # Strip phonetic guide runs (<rPh>) so only visible text is kept.
+      node_clean <- gsub("<rPh[^>]*>[\\s\\S]*?</rPh>", "", node, perl = TRUE)
+      t_m <- regmatches(
+        node_clean,
+        gregexpr("<t[^>]*>[\\s\\S]*?</t>", node_clean, perl = TRUE)
+      )[[1L]]
+      unescape_xml(paste(
+        sub("^<t[^>]*>([\\s\\S]*)</t>$", "\\1", t_m, perl = TRUE),
+        collapse = ""
+      ))
+    },
+    character(1L),
+    USE.NAMES = FALSE
+  )
+}
+
 read_xlsx_shared_strings <- function(tmp) {
   ss_file <- file.path(tmp, "xl", "sharedStrings.xml")
   if (!file.exists(ss_file)) {
@@ -167,23 +187,7 @@ read_xlsx_shared_strings <- function(tmp) {
     ss_xml,
     gregexpr("<si(?:\\s[^>]*)?>[\\s\\S]*?</si>", ss_xml, perl = TRUE)
   )[[1L]]
-  vapply(
-    si_matches,
-    function(si) {
-      # Strip phonetic guide runs (<rPh>) so only visible text is kept.
-      si_clean <- gsub("<rPh[^>]*>[\\s\\S]*?</rPh>", "", si, perl = TRUE)
-      t_m <- regmatches(
-        si_clean,
-        gregexpr("<t[^>]*>[\\s\\S]*?</t>", si_clean, perl = TRUE)
-      )[[1L]]
-      unescape_xml(paste(
-        sub("^<t[^>]*>([\\s\\S]*)</t>$", "\\1", t_m, perl = TRUE),
-        collapse = ""
-      ))
-    },
-    character(1L),
-    USE.NAMES = FALSE
-  )
+  extract_xlsx_text_runs(si_matches)
 }
 
 parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
@@ -246,9 +250,7 @@ parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
     in_cells <- cells[is_inline]
     has_t <- grepl("<t[^>]*>[\\s\\S]*?</t>", in_cells, perl = TRUE)
     if (any(has_t)) {
-      vals[which(is_inline)[has_t]] <- unescape_xml(
-        sub(".*<t[^>]*>([\\s\\S]*?)</t>.*", "\\1", in_cells[has_t], perl = TRUE)
-      )
+      vals[which(is_inline)[has_t]] <- extract_xlsx_text_runs(in_cells[has_t])
     }
   }
 

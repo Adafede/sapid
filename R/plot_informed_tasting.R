@@ -240,7 +240,7 @@ prepare_informed_tasting_plot_data <- function(
 
   u_tastes <- unique(taste_informed$taste)
   col <- stats::setNames(
-    discrete_rainbow_14[seq_along(u_tastes)],
+    discrete_rainbow_14[pmin(seq_along(u_tastes), length(discrete_rainbow_14))],
     as.character(u_tastes)
   )
 

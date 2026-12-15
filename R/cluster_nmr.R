@@ -209,13 +209,15 @@ cluster_nmr <- function(
   dataset_excluded <- dataset_interpolated |>
     AlpsNMR::nmr_exclude_region(exclude = regions_to_exclude)
 
-  peak_list_initial <- dataset_excluded |>
+  peak_list_initial <- with_speaq_fallback(
     AlpsNMR::nmr_detect_peaks(
+      dataset_excluded,
       baselineThresh = NULL,
       range_without_peaks = range_without_peaks,
       SNR.Th = -1,
       fit_lorentzians = TRUE
     )
+  )
   merged_ppm <- merge_nmr_peaks(peak_list_initial$ppm, peak_width_ppm)
   if (length(merged_ppm) == 0L) {
     stop(

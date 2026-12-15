@@ -215,3 +215,84 @@ build_nmr_dendrogram_plot <- function(dend) {
       plot.margin = ggplot2::margin(t = 75, r = 0, b = 2, l = 0, "pt")
     )
 }
+
+# speaq 2.7.0 imports html_session(), set_values() and submit_form() from rvest,
+# which rvest 1.1.0 removed, so speaq can no longer be loaded. AlpsNMR only
+# needs speaq::detectSpecPeaks() for peak detection, which is reproduced below
+# (same algorithm, MassSpecWavelet-based) and used when speaq fails to load.
+detect_spec_peaks <- function(
+  X,
+  nDivRange = 128,
+  scales = seq(1, 16, 2),
+  baselineThresh = 50000,
+  SNR.Th = -1,
+  verbose = TRUE
+) {
+  n_fea <- ncol(X)
+  noise_esp <- 0.005
+  if (SNR.Th < 0) {
+    SNR.Th <- max(scales) * 0.05
+  }
+  lapply(seq_len(nrow(X)), function(i) {
+    spec <- X[i, ]
+    peaks <- NULL
+    for (div_r in nDivRange) {
+      for (j in seq_len(max(trunc(n_fea / div_r) - 3, 0))) {
+        start_r <- min((j - 1) * div_r + 1, n_fea)
+        end_r <- min((j + 3) * div_r, n_fea)
+        x_range <- spec[start_r:end_r]
+        x_mean <- mean(x_range)
+        x_median <- stats::median(x_range)
+        if (
+          x_mean == x_median ||
+            abs(x_mean - x_median) / ((x_mean + x_median) * 2) < noise_esp
+        ) {
+          next
+        }
+        major <- tryCatch(
+          MassSpecWavelet::peakDetectionCWT(
+            x_range,
+            scales = scales,
+            SNR.Th = SNR.Th
+          )$majorPeakInfo,
+          error = function(e) NULL
+        )
+        if (length(major$peakIndex) > 0L) {
+          peaks <- c(peaks, major$peakIndex + start_r - 1)
+        }
+      }
+    }
+    if (!is.null(peaks)) {
+      peaks <- sort(unique(peaks))
+      peaks <- peaks[X[i, peaks] > baselineThresh]
+    }
+    peaks
+  })
+}
+
+# Run `expr` (an AlpsNMR::nmr_detect_peaks() call) so that it works whether or
+# not speaq can be loaded. When it cannot, AlpsNMR's internal speaq caller is
+# swapped for detect_spec_peaks() and the detection runs serially, because
+# parallel workers would load the unpatched AlpsNMR namespace again.
+with_speaq_fallback <- function(expr) {
+  if (requireNamespace("speaq", quietly = TRUE)) {
+    return(expr)
+  }
+  ns <- asNamespace("AlpsNMR")
+  original <- get("callDetectSpecPeaks", envir = ns)
+  previous <- BiocParallel::bpparam()
+  on.exit(
+    {
+      utils::assignInNamespace("callDetectSpecPeaks", original, ns = ns)
+      BiocParallel::register(previous)
+    },
+    add = TRUE
+  )
+  utils::assignInNamespace(
+    "callDetectSpecPeaks",
+    function(...) detect_spec_peaks(...)[[1L]],
+    ns = ns
+  )
+  BiocParallel::register(BiocParallel::SerialParam())
+  expr
+}

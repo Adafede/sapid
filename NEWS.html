@@ -204,6 +204,7 @@ window.Quarto = {
 <section id="sapid" class="level1">
 <h1>sapid</h1>
 <ul>
+<li><code>cluster_nmr()</code>: peak detection no longer fails when speaq cannot be loaded (speaq 2.7.0 imports functions that rvest 1.1.0 removed). sapid then runs speaq’s <code>detectSpecPeaks()</code> algorithm itself, serially, and uses speaq again once it loads.</li>
 <li><code>plot_napping()</code> and <code>plot_informed_tasting()</code>: validated odd coordinate column counts before calling <code>SensoMineR::pmfa()</code> and filtered missing fraction masses before <code>stats::aggregate()</code> so clear diagnostic errors are raised.</li>
 <li><code>harmonize_terms()</code> and <code>correlate_ion_taste_intensities()</code>: deduplicated input terms prior to case folding, scoped pass-2 placeholder expansion, cached per-window Kendall sign matrices, and reduced intermediate table allocations with identical outputs.</li>
 <li>Internal condition hygiene: removed silent <code>tryCatch()</code>, <code>suppressWarnings()</code>, and <code>suppressMessages()</code> wrappers across <code>R/</code> and tests so unexpected warnings and errors surface directly.</li>

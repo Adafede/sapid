@@ -20,30 +20,33 @@ Depends:
     R (>= 4.5.0)
 Imports:
     AlpsNMR (>= 4.12.0),
+    BiocParallel (>= 1.44.0),
     cascade (>= 0.0.0.9002),
-    data.table (>= 1.18.4),
+    data.table (>= 1.18.6.1),
     dendextend (>= 1.19.1),
-    FactoMineR (>= 2.16),
-    ggplot2 (>= 4.0.3),
+    FactoMineR (>= 2.18),
+    ggplot2 (>= 4.0.5),
     ggpubr (>= 1.0.0),
     ggraph (>= 2.2.2),
     ggrepel (>= 0.9.8),
     grDevices,
-    igraph (>= 2.3.3),
+    igraph (>= 2.3.4),
+    MassSpecWavelet (>= 1.76.0),
     SensoMineR (>= 1.28),
     stats,
     treemapify (>= 2.6.1),
     utils
 Suggests:
-    jsonlite (>= 1.9.0),
-    knitr (>= 1.51),
+    jsonlite (>= 2.0.0),
+    knitr (>= 1.52),
     mzR (>= 2.44.0),
     NMRphasing (>= 1.0.7),
     quarto (>= 1.5.1),
     R.utils (>= 2.13.0),
-    svglite (>= 2.2.2),
+    speaq (>= 2.7.0),
+    svglite (>= 2.3.0),
     tinytest (>= 1.4.3),
-    withr (>= 3.0.2)
+    withr (>= 3.0.3)
 Remotes:
     adafede/cascade,
     thomasp85/ggraph

@@ -1,5 +1,9 @@
 # sapid
 
+- `cluster_nmr()`: peak detection no longer fails when speaq cannot be loaded
+  (speaq 2.7.0 imports functions that rvest 1.1.0 removed). sapid then runs
+  speaq's `detectSpecPeaks()` algorithm itself, serially, and uses speaq again
+  once it loads.
 - `plot_napping()` and `plot_informed_tasting()`: validated odd coordinate
   column counts before calling `SensoMineR::pmfa()` and filtered missing
   fraction masses before `stats::aggregate()` so clear diagnostic errors are

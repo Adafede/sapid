@@ -274,8 +274,11 @@ detect_spec_peaks <- function(
 # not speaq can be loaded. When it cannot, AlpsNMR's internal speaq caller is
 # swapped for detect_spec_peaks() and the detection runs serially, because
 # parallel workers would load the unpatched AlpsNMR namespace again.
-with_speaq_fallback <- function(expr) {
-  if (requireNamespace("speaq", quietly = TRUE)) {
+with_speaq_fallback <- function(
+  expr,
+  speaq_available = requireNamespace("speaq", quietly = TRUE)
+) {
+  if (isTRUE(speaq_available)) {
     return(expr)
   }
   ns <- asNamespace("AlpsNMR")

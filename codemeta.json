@@ -114,6 +114,19 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "speaq",
+      "name": "speaq",
+      "version": ">= 2.7.0",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=speaq"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "svglite",
       "name": "svglite",
       "version": ">= 2.3.0",

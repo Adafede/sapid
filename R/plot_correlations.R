@@ -1,6 +1,6 @@
-#' Plot significant ion-taste correlations and iridoid profiles
+#' Plot screened ion-taste correlations and iridoid profiles
 #'
-#' Filter rolling-window ion-taste correlations by FDR-adjusted p-value,
+#' Screen rolling-window ion-taste correlations by BH-adjusted p-value,
 #' correlation coefficient, and TIMA annotation confidence, and export three
 #' publication figures: (1) top positive ion-taste linear regressions per taste,
 #' (2) bitter iridoid regressions colored by correlation strength, and (3)
@@ -16,6 +16,11 @@
 #' statistic for a Pearson coefficient; for Kendall rows it is used as a
 #' monotone ranking heuristic, not as a test statistic. Ties are broken by the
 #' smallest `p_adjusted`, then the widest window.
+#'
+#' The retained rows are screening candidates, not discoveries with a
+#' controlled false discovery rate: with the default
+#' `fdr_scope = "window"` of [correlate_ion_taste_intensities()], `p_adjusted`
+#' is adjusted only across the ions of one taste in one window.
 #'
 #' In the third figure, ion areas of `BITTER` and `PUNGENT` features are
 #' divided by 300 and 100 respectively so they share an axis with the other
@@ -46,7 +51,16 @@
 #' @param min_confidence Minimum TIMA final annotation score (default `0.45`).
 #' @param min_consistency Minimum chemical class consistency score
 #'   (default `0.9`).
-#' @param min_corr Minimum correlation coefficient threshold (default `0.95`).
+#' @param min_corr Minimum correlation threshold (default `0.95`); rows are
+#'   kept when `correlation > min_corr`. For Kendall rows the comparison is
+#'   made after the optional Greiner transform: with `greiner_kendall = TRUE`
+#'   (or rows already marked `"kendall_greiner"` upstream) the threshold
+#'   applies to \eqn{\sin(\frac{\pi}{2}\tau)}, i.e. to Kendall's
+#'   \eqn{\tau > \frac{2}{\pi}\arcsin(\code{min\_corr})}, about `0.798`
+#'   for the default. For untied windows of 5 to 9 fractions the default then
+#'   admits up to 1 (5 or 6 fractions), 2 (7 or 8) or 3 (9) discordant pairs.
+#'   With `greiner_kendall = FALSE` the threshold applies to raw \eqn{\tau},
+#'   and for those widths only \eqn{\tau = 1} passes `0.95`.
 #' @param min_intense_ions_ratio Minimum overlap ratio with top-intensity
 #'   fractions (default `0.8`).
 #' @param min_jury Minimum number of distinct jurors per taste (default `2L`).
@@ -55,7 +69,9 @@
 #' @param rt_window Numeric retention-time bin width in minutes for local
 #'   `inchikey_2D` deduplication (default `0.5`).
 #' @param greiner_kendall Logical; if `TRUE` (default), map Kendall's \eqn{\tau}
-#'   to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}.
+#'   to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}
+#'   before `min_corr` is applied. This loosens the cut on \eqn{\tau} itself;
+#'   see `min_corr`.
 #' @param complete_grid Logical; if `TRUE` (default), every juror who tasted a
 #'   fraction contributes to every descriptor of that fraction: a descriptor
 #'   the juror did not name counts as a zero rating and is imputed like one

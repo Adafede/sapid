@@ -441,7 +441,7 @@ withr::with_tempdir({
       min_jury = 1L,
       min_area_ion = 1L
     ),
-    "No significant positive correlations passed the filtering thresholds"
+    "No screened positive correlations passed the filtering thresholds"
   )
 
   expect_error(

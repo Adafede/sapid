@@ -219,7 +219,7 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#plot-significant-ion-taste-correlations-and-iridoid-profiles" id="toc-plot-significant-ion-taste-correlations-and-iridoid-profiles" class="nav-link active" data-scroll-target="#plot-significant-ion-taste-correlations-and-iridoid-profiles">Plot significant ion-taste correlations and iridoid profiles</a>
+  <li><a href="#plot-screened-ion-taste-correlations-and-iridoid-profiles" id="toc-plot-screened-ion-taste-correlations-and-iridoid-profiles" class="nav-link active" data-scroll-target="#plot-screened-ion-taste-correlations-and-iridoid-profiles">Plot screened ion-taste correlations and iridoid profiles</a>
   <ul class="collapse">
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
@@ -237,11 +237,11 @@ window.Quarto = {
 
 
 
-<section id="plot-significant-ion-taste-correlations-and-iridoid-profiles" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="plot-significant-ion-taste-correlations-and-iridoid-profiles">Plot significant ion-taste correlations and iridoid profiles</h2>
+<section id="plot-screened-ion-taste-correlations-and-iridoid-profiles" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="plot-screened-ion-taste-correlations-and-iridoid-profiles">Plot screened ion-taste correlations and iridoid profiles</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Filter rolling-window ion-taste correlations by FDR-adjusted p-value, correlation coefficient, and TIMA annotation confidence, and export three publication figures: (1) top positive ion-taste linear regressions per taste, (2) bitter iridoid regressions colored by correlation strength, and (3) stacked sensory and ion intensity profiles across fractions.</p>
+<p>Screen rolling-window ion-taste correlations by BH-adjusted p-value, correlation coefficient, and TIMA annotation confidence, and export three publication figures: (1) top positive ion-taste linear regressions per taste, (2) bitter iridoid regressions colored by correlation strength, and (3) stacked sensory and ion intensity profiles across fractions.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -374,7 +374,7 @@ Minimum chemical class consistency score (default <code>0.9</code>).
 <code id="min_corr">min_corr</code>
 </td>
 <td>
-Minimum correlation coefficient threshold (default <code>0.95</code>).
+Minimum correlation threshold (default <code>0.95</code>); rows are kept when <code>correlation &gt; min_corr</code>. For Kendall rows the comparison is made after the optional Greiner transform: with <code>greiner_kendall = TRUE</code> (or rows already marked <code>“kendall_greiner”</code> upstream) the threshold applies to <span class="math inline">\(\sin(\frac{\pi}{2}\tau)\)</span>, i.e.&nbsp;to Kendall’s <span class="math inline">\(\tau &gt; \frac{2}{\pi}\arcsin(\code{min\_corr})\)</span>, about <code>0.798</code> for the default. For untied windows of 5 to 9 fractions the default then admits up to 1 (5 or 6 fractions), 2 (7 or 8) or 3 (9) discordant pairs. With <code>greiner_kendall = FALSE</code> the threshold applies to raw <span class="math inline">\(\tau\)</span>, and for those widths only <span class="math inline">\(\tau = 1\)</span> passes <code>0.95</code>.
 </td>
 </tr>
 <tr>
@@ -422,7 +422,7 @@ Numeric retention-time bin width in minutes for local <code>inchikey_2D</code> d
 <code id="greiner_kendall">greiner_kendall</code>
 </td>
 <td>
-Logical; if <code>TRUE</code> (default), map Kendall’s <span class="math inline">\(\tau\)</span> to Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span>.
+Logical; if <code>TRUE</code> (default), map Kendall’s <span class="math inline">\(\tau\)</span> to Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> before <code>min_corr</code> is applied. This loosens the cut on <span class="math inline">\(\tau\)</span> itself; see <code>min_corr</code>.
 </td>
 </tr>
 <tr>
@@ -441,6 +441,7 @@ Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contr
 <p style="text-align: center;">
 </p><p><code class="reqn">s = (r)() S, z = (|r|),</code></p>
 <p>where <span class="math inline">\(r\)</span> is the window correlation (after the optional Greiner transform), <span class="math inline">\(n\)</span> the window width, and <span class="math inline">\(S\)</span> the TIMA <code>score_final</code> (multiplied by <code>0.1</code> when below <code>min_confidence</code>). <span class="math inline">\(z\)</span> is the Fisher statistic for a Pearson coefficient; for Kendall rows it is used as a monotone ranking heuristic, not as a test statistic. Ties are broken by the smallest <code>p_adjusted</code>, then the widest window.</p>
+<p>The retained rows are screening candidates, not discoveries with a controlled false discovery rate: with the default <code>fdr_scope = “window”</code> of <code>correlate_ion_taste_intensities()</code>, <code>p_adjusted</code> is adjusted only across the ions of one taste in one window.</p>
 <p>In the third figure, ion areas of <code>BITTER</code> and <code>PUNGENT</code> features are divided by 300 and 100 respectively so they share an axis with the other tastes; the axis label states the factors.</p>
 </section>
 <section id="value" class="level3">

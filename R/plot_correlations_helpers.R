@@ -117,7 +117,7 @@ select_top_positive_correlations <- function(
   pos_sub <- corr_sig[corr_sig$correlation > min_corr, , drop = FALSE]
   if (nrow(pos_sub) == 0L) {
     stop(
-      "No significant positive correlations passed the filtering thresholds.",
+      "No screened positive correlations passed the filtering thresholds.",
       call. = FALSE
     )
   }
@@ -175,7 +175,7 @@ select_top_positive_correlations <- function(
   top_pos <- do.call(rbind, pos_filtered_list)
   if (is.null(top_pos) || nrow(top_pos) == 0L) {
     stop(
-      "No significant positive correlations passed the filtering thresholds.",
+      "No screened positive correlations passed the filtering thresholds.",
       call. = FALSE
     )
   }

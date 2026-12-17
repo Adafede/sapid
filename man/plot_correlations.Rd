@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_correlations.R
 \name{plot_correlations}
 \alias{plot_correlations}
-\title{Plot significant ion-taste correlations and iridoid profiles}
+\title{Plot screened ion-taste correlations and iridoid profiles}
 \usage{
 plot_correlations(
   input_correlations = "./data/correlations.tsv",
@@ -60,7 +60,16 @@ per-window scope it is a screening threshold, not a family-wide FDR.}
 \item{min_consistency}{Minimum chemical class consistency score
 (default \code{0.9}).}
 
-\item{min_corr}{Minimum correlation coefficient threshold (default \code{0.95}).}
+\item{min_corr}{Minimum correlation threshold (default \code{0.95}); rows are
+kept when \code{correlation > min_corr}. For Kendall rows the comparison is
+made after the optional Greiner transform: with \code{greiner_kendall = TRUE}
+(or rows already marked \code{"kendall_greiner"} upstream) the threshold
+applies to \eqn{\sin(\frac{\pi}{2}\tau)}, i.e. to Kendall's
+\eqn{\tau > \frac{2}{\pi}\arcsin(\code{min\_corr})}, about \code{0.798}
+for the default. For untied windows of 5 to 9 fractions the default then
+admits up to 1 (5 or 6 fractions), 2 (7 or 8) or 3 (9) discordant pairs.
+With \code{greiner_kendall = FALSE} the threshold applies to raw \eqn{\tau},
+and for those widths only \eqn{\tau = 1} passes \code{0.95}.}
 
 \item{min_intense_ions_ratio}{Minimum overlap ratio with top-intensity
 fractions (default \code{0.8}).}
@@ -75,7 +84,9 @@ fractions (default \code{0.8}).}
 \code{inchikey_2D} deduplication (default \code{0.5}).}
 
 \item{greiner_kendall}{Logical; if \code{TRUE} (default), map Kendall's \eqn{\tau}
-to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}.}
+to Pearson-equivalent scale via \eqn{r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)}
+before \code{min_corr} is applied. This loosens the cut on \eqn{\tau} itself;
+see \code{min_corr}.}
 
 \item{complete_grid}{Logical; if \code{TRUE} (default), every juror who tasted a
 fraction contributes to every descriptor of that fraction: a descriptor
@@ -88,7 +99,7 @@ Named list with elements \code{plot_correlations_1},
 \code{plot_correlations_2}, and \code{plot_correlations_3}.
 }
 \description{
-Filter rolling-window ion-taste correlations by FDR-adjusted p-value,
+Screen rolling-window ion-taste correlations by BH-adjusted p-value,
 correlation coefficient, and TIMA annotation confidence, and export three
 publication figures: (1) top positive ion-taste linear regressions per taste,
 (2) bitter iridoid regressions colored by correlation strength, and (3)
@@ -104,6 +115,11 @@ transform), \eqn{n} the window width, and \eqn{S} the TIMA \code{score_final}
 statistic for a Pearson coefficient; for Kendall rows it is used as a
 monotone ranking heuristic, not as a test statistic. Ties are broken by the
 smallest \code{p_adjusted}, then the widest window.
+
+The retained rows are screening candidates, not discoveries with a
+controlled false discovery rate: with the default
+\code{fdr_scope = "window"} of \code{\link[=correlate_ion_taste_intensities]{correlate_ion_taste_intensities()}}, \code{p_adjusted}
+is adjusted only across the ions of one taste in one window.
 
 In the third figure, ion areas of \code{BITTER} and \code{PUNGENT} features are
 divided by 300 and 100 respectively so they share an axis with the other

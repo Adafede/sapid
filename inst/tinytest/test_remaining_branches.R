@@ -302,7 +302,7 @@ expect_error(
     min_corr = 0.5,
     min_confidence = 0.45
   ),
-  "No significant positive correlations passed the filtering thresholds"
+  "No screened positive correlations passed the filtering thresholds"
 )
 
 # 10. Mutation-killing boundary and exact numerical assertions
@@ -839,7 +839,7 @@ expect_error(
     min_corr = 0.5,
     min_confidence = 0.4
   ),
-  "No significant positive correlations"
+  "No screened positive correlations"
 )
 
 top_fz <- select_top_positive_correlations(
@@ -934,7 +934,7 @@ if (nzchar(scripts_dir)) {
     recursive = TRUE,
     full.names = TRUE
   )
-  expect_identical(length(script_files), 17L)
+  expect_identical(length(script_files), 18L)
   exported <- getNamespaceExports("sapid")
   for (sf in script_files) {
     parsed <- parse(file = sf, keep.source = FALSE)

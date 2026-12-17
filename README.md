@@ -24,6 +24,17 @@ semi-quantification, taxonomically informed metabolite annotations (TIMA), and
 chirayita* bitter extracts published in *Current Research in Food Science*
 (<https://doi.org/10.1016/j.crfs.2025.101043>).
 
+Some defaults differ from the methods described in the article:
+`cluster_nmr()` uses Euclidean rather than Canberra distance,
+`correlate_ion_taste_intensities()` uses Kendall's tau_b for every pair rather
+than a Shapiro-Wilk pretest choosing Pearson or Kendall, and
+`plot_chasselas_modulation()` uses a BH-adjusted Pratt signed-rank test rather
+than an unadjusted sign test (see `NEWS.md`). The script
+`inst/scripts/reproduce_publication.R` reruns these analyses with the article's
+settings on the (not distributed) study data. Because of bug fixes made since
+publication, its outputs are not expected to match the published figures and
+counts exactly.
+
 ## Installation
 
 Install `sapid` along with its CRAN, Bioconductor, and R-universe dependencies:

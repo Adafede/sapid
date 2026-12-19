@@ -71,8 +71,8 @@
      inspect `method` and skip transforming rows already tagged
      `"kendall_greiner"`.
 6. **Napping row alignment & graphics device isolation (`R/plot_napping.R`)**:
-   - Validate matching row counts and row-name sets and reorder descriptor
-     rows to match `rownames(df_coord)` before `cbind()` (`FactoMineR`/`SensoMineR`).
+   - Validate matching row counts and row-name sets and reorder descriptor rows
+     to match `rownames(df_coord)` before `cbind()` (`FactoMineR`/`SensoMineR`).
    - Always open an explicit output or temporary PDF device and override
      `options(device = function(...) invisible(NULL))` inside `on.exit()`
      cleanup when non-interactive (or saving to `output`).

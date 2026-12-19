@@ -1,19 +1,18 @@
 # sapid
 
 - `plot_correlations()`: documented that, with the default
-  `greiner_kendall = TRUE`, `min_corr = 0.95` applies to
-  sin(pi / 2 * tau) for Kendall rows, i.e. to Kendall's tau > 0.798 (up to
-  1, 2 or 3 discordant pairs for untied windows of 5 or 6, 7 or 8, and 9
-  fractions); with `greiner_kendall = FALSE` only tau = 1 passes for those
-  widths. Defaults are unchanged. Retained rows are now called "screened"
-  rather than "significant" in the title, documentation and error messages,
-  since the default per-window BH adjustment is a screen, not family-wide FDR
-  control.
+  `greiner_kendall = TRUE`, `min_corr = 0.95` applies to sin(pi / 2 \* tau) for
+  Kendall rows, i.e. to Kendall's tau > 0.798 (up to 1, 2 or 3 discordant pairs
+  for untied windows of 5 or 6, 7 or 8, and 9 fractions); with
+  `greiner_kendall = FALSE` only tau = 1 passes for those widths. Defaults are
+  unchanged. Retained rows are now called "screened" rather than "significant"
+  in the title, documentation and error messages, since the default per-window
+  BH adjustment is a screen, not family-wide FDR control.
 - New `inst/scripts/reproduce_publication.R` reruns the NMR clustering,
   ion-taste correlation and Chasselas modulation analyses with the settings
-  described in the published article (Canberra distance, Shapiro-Wilk
-  pretest, unadjusted sign test). The other analysis scripts state where their
-  defaults differ from the article.
+  described in the published article (Canberra distance, Shapiro-Wilk pretest,
+  unadjusted sign test). The other analysis scripts state where their defaults
+  differ from the article.
 - `cluster_nmr()`: peak detection no longer fails when speaq cannot be loaded
   (speaq 2.7.0 imports functions that rvest 1.1.0 removed). sapid then runs
   speaq's `detectSpecPeaks()` algorithm itself, serially, and uses speaq again
@@ -60,17 +59,17 @@
 - MZmine area columns without `_M_<n>` in the file name are an error.
 - `correlate_ion_taste_intensities()`: new `correlation_method`, default
   `"kendall"` (Kendall's tau_b for every pair). The previous behavior, a
-  Shapiro-Wilk pretest choosing Pearson or Kendall, is `"auto"`. On the
-  author's local study data (not distributed; no committed script reproduces
-  this count), rows with per-window adjusted p < 0.05 go from 45048 to 42001.
+  Shapiro-Wilk pretest choosing Pearson or Kendall, is `"auto"`. On the author's
+  local study data (not distributed; no committed script reproduces this count),
+  rows with per-window adjusted p < 0.05 go from 45048 to 42001.
 - `fdr_scope = "window"` (default) is documented as a per-window screen: on the
   author's local study data (not distributed) no test passes 0.05 under
   `"taste"` or `"global"`.
 - `correlate_ion_taste_intensities()` and `plot_correlations()`: the `min_width`
   detection filter counted runs over MZmine column order instead of adjacent
-  fractions. Results change; on the author's local study data (not
-  distributed; no committed script reproduces this count) the number of
-  retained feature rows goes from 179489 to 195821.
+  fractions. Results change; on the author's local study data (not distributed;
+  no committed script reproduces this count) the number of retained feature rows
+  goes from 179489 to 195821.
 - `cluster_nmr()`: fraction labels came from the order of
   `experiments_fractions` rather than from the spectra; unsorted input
   mislabeled clusters.

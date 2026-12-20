@@ -37,11 +37,7 @@ plot_descriptors_network <- function(
   )
 
   n_colors <- nlevels(net_data$vertices$color)
-  node_pal <- if (n_colors > length(discrete_rainbow_14)) {
-    grDevices::hcl.colors(n_colors, "Dark 3")
-  } else {
-    discrete_rainbow_14
-  }
+  node_pal <- resolve_discrete_palette(n_colors, discrete_rainbow_14)
 
   plot <- ggraph::ggraph(mygraph) +
     ggraph::geom_edge_arc(

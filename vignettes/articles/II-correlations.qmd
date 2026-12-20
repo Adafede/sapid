@@ -50,7 +50,7 @@ four chemometric steps:
 1. **Pre-normalization solvent exclusion**: excludes `range_exclude_area` (e.g.,
    residual DMSO-$d_6$ at 2.5--2.6 ppm) prior to `AlpsNMR::nmr_normalize()`.
 2. **Peak position merging**: merges detected peak positions closer than
-   `peak_width_ppm / 2` before integration.
+   `peak_width_ppm` before integration.
 3. **Zero-preserving square-root + Ward.D2 clustering**: sets sub-threshold
    areas (`<= area_min`) to `0`, takes square roots of the peak areas, and
    clusters with Euclidean distance (`dist_method = "euclidean"`) and `ward.D2`
@@ -81,10 +81,11 @@ sensory taste intensities across contiguous fraction windows (`widths = 5:9`):
   Kendall's $\tau_b$ for every ion-taste pair. Setting
   `correlation_method = "auto"` selects Pearson's $r$ when both vectors pass a
   Shapiro-Wilk normality test ($p > 0.05$) and Kendall's $\tau_b$ otherwise.
-- **Greiner's relation (`greiner_kendall = TRUE`)**: maps Kendall's $\tau$ onto
-  the Pearson-equivalent scale via $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$ and
-  tags transformed rows as `"kendall_greiner"` so `plot_correlations()` does not
-  transform them twice.
+- **Greiner's relation (`greiner_kendall = FALSE` by default in
+  `correlate_ion_taste_intensities()`, `TRUE` in `plot_correlations()`)**: maps
+  Kendall's $\tau$ onto the Pearson-equivalent scale via
+  $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$ and tags transformed rows as
+  `"kendall_greiner"` so `plot_correlations()` does not transform them twice.
 - **Configurable FDR scope (`fdr_scope`)**: applies Benjamini-Hochberg
   adjustment per `"window"` (default), per `"taste"`, or `"global"`. Under the
   default `fdr_scope = "window"`, `p_adjusted` serves as a per-window screening

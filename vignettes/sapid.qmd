@@ -87,7 +87,7 @@ install.packages(
      sample fractions, original panelist terms, and harmonized descriptors.
 3. **1D proton NMR & LC-MS/CAD correlation**:
    - `cluster_nmr()` excludes solvent regions prior to total-area normalization,
-     merges detected peak positions within `peak_width_ppm / 2`, and clusters
+     merges detected peak positions within `peak_width_ppm`, and clusters
      fractions using Euclidean distance on square-root peak areas
      (`dist_method = "euclidean"`) with `ward.D2` linkage.
    - `correlate_ion_taste_intensities()` and `plot_correlations()` compute

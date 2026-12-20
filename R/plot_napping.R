@@ -96,12 +96,7 @@ plot_napping <- function(
       call. = FALSE
     )
   }
-  rownames(df_coord) <- gsub(
-    "fraction_",
-    "",
-    as.character(df_coord$fraction),
-    fixed = TRUE
-  )
+  rownames(df_coord) <- strip_fraction_prefix(df_coord$fraction)
   df_coord$fraction <- NULL
   df_coord$session <- NULL
 
@@ -126,11 +121,8 @@ plot_napping <- function(
       drop = FALSE
     ]
   )
-  file_text_cleaned$fraction <- gsub(
-    "fraction_",
-    "",
-    as.character(file_text_cleaned$fraction),
-    fixed = TRUE
+  file_text_cleaned$fraction <- strip_fraction_prefix(
+    file_text_cleaned$fraction
   )
 
   words_cleaned <- FactoMineR::textual(

@@ -27,7 +27,6 @@
 #' `PUNGENT` by 100) so they share an axis with the other tastes; the axis
 #' label states the factors.
 #'
-#' @include colors.R
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_3465 Correlation
@@ -182,20 +181,10 @@ plot_correlations <- function(
       call. = FALSE
     )
   }
-  if (
-    !is.character(target_class) ||
-      length(target_class) != 1L ||
-      is.na(target_class) ||
-      !nzchar(target_class)
-  ) {
+  if (!is_scalar_string(target_class)) {
     stop("'target_class' must be a single non-empty string.", call. = FALSE)
   }
-  if (
-    !is.character(target_taste) ||
-      length(target_taste) != 1L ||
-      is.na(target_taste) ||
-      !nzchar(target_taste)
-  ) {
+  if (!is_scalar_string(target_taste)) {
     stop("'target_taste' must be a single non-empty string.", call. = FALSE)
   }
   min_width <- min(widths)
@@ -425,57 +414,4 @@ plot_correlations <- function(
     "plot_correlations_2" = output_2,
     "plot_correlations_3" = output_3
   )
-}
-
-build_correlation_scatter_panel <- function(
-  df,
-  mapping,
-  facet_var,
-  facet_scales,
-  ncol,
-  ylab_txt,
-  color_scales,
-  theme_extra,
-  ylim_vals = NULL
-) {
-  p <- df |>
-    ggplot2::ggplot(mapping = mapping) +
-    ggplot2::facet_wrap(facet_var, scales = facet_scales, ncol = ncol) +
-    ggplot2::geom_point(size = 2) +
-    ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
-    ggrepel::geom_text_repel(
-      mapping = ggplot2::aes(label = as.character(fraction)),
-      size = 5,
-      seed = 1L
-    ) +
-    ggplot2::xlab("Ion intensity") +
-    ggplot2::ylab(ylab_txt) +
-    ggplot2::scale_x_continuous(labels = label_si_number) +
-    color_scales +
-    ggplot2::theme_minimal() +
-    theme_extra
-  if (!is.null(ylim_vals)) {
-    p <- p + ggplot2::ylim(ylim_vals)
-  }
-  p
-}
-
-build_correlation_profile_bar <- function(df, xlab_txt, ylab_txt) {
-  df |>
-    ggplot2::ggplot(
-      mapping = ggplot2::aes(
-        x = fraction,
-        y = median,
-        fill = taste,
-        color = taste
-      )
-    ) +
-    ggplot2::geom_col() +
-    ggplot2::scale_fill_manual(values = taste_palette) +
-    ggplot2::scale_color_manual(values = taste_palette) +
-    ggplot2::labs(fill = "Taste", color = "Taste") +
-    ggplot2::theme_bw() +
-    ggplot2::xlab(xlab_txt) +
-    ggplot2::ylab(ylab_txt) +
-    theme_sapid_bar()
 }

@@ -128,11 +128,7 @@ cluster_nmr_matrix <- function(peak_mat, k, dist_method) {
   }
   hc <- stats::hclust(dist_mat, method = "ward.D2")
 
-  paired_k <- if (k > length(paired)) {
-    grDevices::hcl.colors(k, "Dark 3")
-  } else {
-    paired[seq_len(k)]
-  }
+  paired_k <- resolve_discrete_palette(k, paired)
   dend <- hc |>
     stats::as.dendrogram() |>
     dendextend::set("branches_k_color", k = k, value = paired_k) |>

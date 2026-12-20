@@ -9,6 +9,28 @@ apply_greiner_idempotent <- function(correlations, greiner_kendall) {
   correlations
 }
 
+keep_max_by_inchikey <- function(df, value_col, group_extra = NULL) {
+  ik_chr <- as.character(df$inchikey_2D)
+  has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
+  key_base <- if (is.null(group_extra)) {
+    ik_chr
+  } else {
+    paste(ik_chr, group_extra, sep = "\r")
+  }
+  ik_key <- ifelse(
+    has_ik,
+    key_base,
+    paste0("__NO_IK__\r", seq_len(nrow(df)))
+  )
+  vals <- df[[value_col]]
+  max_vals <- stats::ave(
+    vals,
+    ik_key,
+    FUN = function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
+  )
+  df[!is.na(vals) & vals == max_vals, , drop = FALSE]
+}
+
 deduplicate_confident_candidates <- function(
   conf_cand,
   df_ion_intensities,
@@ -39,23 +61,7 @@ deduplicate_confident_candidates <- function(
   } else {
     rep(0, nrow(candidates))
   }
-  ik_chr <- as.character(candidates$inchikey_2D)
-  has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
-  ik_rt_key <- ifelse(
-    has_ik,
-    paste(ik_chr, rt_bin, sep = "\r"),
-    paste0("__NO_IK__\r", seq_len(nrow(candidates)))
-  )
-  max_by_ik <- stats::ave(
-    candidates$intensity_ion,
-    ik_rt_key,
-    FUN = function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
-  )
-  candidates[
-    !is.na(candidates$intensity_ion) & candidates$intensity_ion == max_by_ik,
-    ,
-    drop = FALSE
-  ]
+  keep_max_by_inchikey(candidates, "intensity_ion", group_extra = rt_bin)
 }
 
 build_window_overlap_filter <- function(
@@ -264,23 +270,7 @@ select_bitter_iridoid_correlations <- function(
     )
   }
 
-  ik_chr <- as.character(bitter_irid$inchikey_2D)
-  has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
-  ik_key <- ifelse(
-    has_ik,
-    ik_chr,
-    paste0("__NO_IK__\r", seq_len(nrow(bitter_irid)))
-  )
-  max_corr_ik <- stats::ave(
-    bitter_irid$correlation,
-    ik_key,
-    FUN = function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
-  )
-  bitter_irid <- bitter_irid[
-    !is.na(bitter_irid$correlation) & bitter_irid$correlation == max_corr_ik,
-    ,
-    drop = FALSE
-  ]
+  bitter_irid <- keep_max_by_inchikey(bitter_irid, "correlation")
 
   irid_distinct <- unique(
     bitter_irid[,
@@ -398,4 +388,57 @@ build_correlation_profile_data <- function(
     desc = TRUE
   )
   profile_full
+}
+
+build_correlation_scatter_panel <- function(
+  df,
+  mapping,
+  facet_var,
+  facet_scales,
+  ncol,
+  ylab_txt,
+  color_scales,
+  theme_extra,
+  ylim_vals = NULL
+) {
+  p <- df |>
+    ggplot2::ggplot(mapping = mapping) +
+    ggplot2::facet_wrap(facet_var, scales = facet_scales, ncol = ncol) +
+    ggplot2::geom_point(size = 2) +
+    ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
+    ggrepel::geom_text_repel(
+      mapping = ggplot2::aes(label = as.character(fraction)),
+      size = 5,
+      seed = 1L
+    ) +
+    ggplot2::xlab("Ion intensity") +
+    ggplot2::ylab(ylab_txt) +
+    ggplot2::scale_x_continuous(labels = label_si_number) +
+    color_scales +
+    ggplot2::theme_minimal() +
+    theme_extra
+  if (!is.null(ylim_vals)) {
+    p <- p + ggplot2::ylim(ylim_vals)
+  }
+  p
+}
+
+build_correlation_profile_bar <- function(df, xlab_txt, ylab_txt) {
+  df |>
+    ggplot2::ggplot(
+      mapping = ggplot2::aes(
+        x = fraction,
+        y = median,
+        fill = taste,
+        color = taste
+      )
+    ) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(values = taste_palette) +
+    ggplot2::scale_color_manual(values = taste_palette) +
+    ggplot2::labs(fill = "Taste", color = "Taste") +
+    ggplot2::theme_bw() +
+    ggplot2::xlab(xlab_txt) +
+    ggplot2::ylab(ylab_txt) +
+    theme_sapid_bar()
 }

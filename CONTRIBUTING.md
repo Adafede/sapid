@@ -12,7 +12,7 @@
   `prek.toml`
 
 Install package dependencies (CRAN, Bioconductor `AlpsNMR`, and R-universe
-packages `cascade` and `ggraph`) or use `pak`:
+package `cascade`) or use `pak`:
 
 ```r
 install.packages(
@@ -22,6 +22,7 @@ install.packages(
 
 options(repos = unique(c(
   adafede = "https://adafede.r-universe.dev",
+  tima = "https://taxonomicallyinformedannotation.r-universe.dev",
   BiocManager::repositories(),
   CRAN = "https://cloud.r-project.org"
 )))

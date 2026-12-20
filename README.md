@@ -26,11 +26,11 @@ chirayita* bitter extracts published in *Current Research in Food Science*
 
 Some defaults differ from the methods described in the article: `cluster_nmr()`
 uses Euclidean rather than Canberra distance,
-`correlate_ion_taste_intensities()` uses Kendall's tau_b for every pair rather
+`correlate_ion_taste_intensities()` uses Kendall’s tau_b for every pair rather
 than a Shapiro-Wilk pretest choosing Pearson or Kendall, and
 `plot_chasselas_modulation()` uses a BH-adjusted Pratt signed-rank test rather
 than an unadjusted sign test (see `NEWS.md`). The script
-`inst/scripts/reproduce_publication.R` reruns these analyses with the article's
+`inst/scripts/reproduce_publication.R` reruns these analyses with the article’s
 settings on the (not distributed) study data. Because of bug fixes made since
 publication, its outputs are not expected to match the published figures and
 counts exactly.
@@ -99,13 +99,13 @@ exported functions. End-to-end LC-MS/CAD/NMR ingestion functions require
 external raw files that are not bundled in the installed package due to file
 size.
 
-  | Workflow stage                           | Exported functions                                                                                                                                                                    | Required input                                                                            |
-  | ----                                     | ----                                                                                                                                                                                  | ----                                                                                      |
-  | Term harmonization and filtering         | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()`                                                                                                             | Bundled dictionaries and `profiles` (or user data frames)                                 |
-  | Sensory and psychophysical visualization | `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_concentration()`, `plot_descriptors_network()`, `plot_matrices()`, `geom_sigmoid()`, `sigmoid()` | Bundled datasets (`profiles`, `napping_*`, `chasselas`, `concentration_afc`, `fractions`) |
-  | Raw sensory spreadsheet import           | `load_session()`, `get_session_info()`, `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()`, `plot_informed_tasting()`                        | External tasting session `.xlsx`/TSV exports and fraction mass tables                     |
-  | LC-MS, CAD, and TIMA correlation         | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()`                                                                          | External MZmine `.csv`, `.mzML`, CAD peak lists, and TIMA annotations                     |
-  | 1D proton NMR clustering                 | `cluster_nmr()`, `plot_chromatograms()`                                                                                                                                               | External 1D NMR directories (`AlpsNMR`) and chromatographic index tables                  |
+  | Workflow stage                           | Exported functions                                                                                                                                                                                               | Required input                                                                            |
+  | ----                                     | ----                                                                                                                                                                                                             | ----                                                                                      |
+  | Term harmonization and filtering         | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()`                                                                                                                                        | Bundled dictionaries and `profiles` (or user data frames)                                 |
+  | Sensory and psychophysical visualization | `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_concentration()`, `plot_informed_tasting()`, `plot_descriptors_network()`, `plot_matrices()`, `geom_sigmoid()`, `sigmoid()` | Bundled datasets (`profiles`, `napping_*`, `chasselas`, `concentration_afc`, `fractions`) |
+  | Raw sensory spreadsheet import           | `load_session()`, `get_session_info()`, `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()`                                                                              | External tasting session `.xlsx`/TSV exports and fraction mass tables                     |
+  | LC-MS, CAD, and TIMA correlation         | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()`, `plot_chromatograms()`                                                                             | External MZmine `.csv`, `.mzML`, CAD peak lists, TIMA annotations, and index tables       |
+  | 1D proton NMR clustering                 | `cluster_nmr()`                                                                                                                                                                                                  | External 1D NMR directories (`AlpsNMR`)                                                   |
 
 ## Documentation and Contributing
 
@@ -162,28 +162,31 @@ publications and specific database versions used in your analysis:
 
 ## Additional Software Credits
 
-  | Package     | Version    | Citation                                                              |
-  | :---        | :---       | :---                                                                  |
-  | AlpsNMR     | 4.14.0     | Madrid-Gambin et al. (2020)                                           |
-  | base        | 4.6.2      | R Core Team (2026)                                                    |
-  | BiocManager | 1.30.27    | Morgan and Ramos (2025)                                               |
-  | BiocVersion | 3.23.1     | Morgan (2025)                                                         |
-  | cascade     | 0.0.0.9003 | Rutz and Wolfender (2023); Rutz (2026a)                               |
-  | data.table  | 1.18.6.1   | Barrett et al. (2026)                                                 |
-  | dendextend  | 1.19.1     | Galili (2015)                                                         |
-  | FactoMineR  | 2.18       | Lê et al. (2008)                                                      |
-  | ggpubr      | 1.0.0      | Kassambara (2026)                                                     |
-  | ggraph      | 2.2.2      | Pedersen (2025)                                                       |
-  | ggrepel     | 0.9.8      | Slowikowski (2026)                                                    |
-  | igraph      | 2.3.4      | Csárdi and Nepusz (2006); Antonov et al. (2023); Csárdi et al. (2026) |
-  | knitr       | 1.52       | Xie (2014); Xie (2015); Xie (2026)                                    |
-  | rmarkdown   | 2.32       | Xie et al. (2018); Xie et al. (2020); Allaire et al. (2026)           |
-  | sapid       | 0.0.0.9002 | Rutz et al. (2025); Rutz (2026b)                                      |
-  | SensoMineR  | 1.28       | Husson et al. (2025)                                                  |
-  | tidyverse   | 2.0.0      | Wickham et al. (2019)                                                 |
-  | tinytest    | 1.4.3      | <span class="nocase">van der Loo</span> (2020)                        |
-  | treemapify  | 2.6.1      | Wilkins (2026)                                                        |
-  | withr       | 3.0.3      | Hester et al. (2026)                                                  |
+  | Package         | Version    | Citation                                                              |
+  | :---            | :---       | :---                                                                  |
+  | AlpsNMR         | 4.14.0     | Madrid-Gambin et al. (2020)                                           |
+  | base            | 4.6.2      | R Core Team (2026)                                                    |
+  | BiocManager     | 1.30.27    | Morgan and Ramos (2025)                                               |
+  | BiocParallel    | 1.46.0     | Wang et al. (2026)                                                    |
+  | BiocVersion     | 3.23.1     | Morgan (2025)                                                         |
+  | cascade         | 0.0.0.9003 | Rutz and Wolfender (2023); Rutz (2026a)                               |
+  | data.table      | 1.18.6.1   | Barrett et al. (2026)                                                 |
+  | dendextend      | 1.19.1     | Galili (2015)                                                         |
+  | FactoMineR      | 2.18       | Lê et al. (2008)                                                      |
+  | ggpubr          | 1.0.0      | Kassambara (2026)                                                     |
+  | ggraph          | 2.2.2      | Pedersen (2025)                                                       |
+  | ggrepel         | 0.9.8      | Slowikowski (2026)                                                    |
+  | igraph          | 2.3.4      | Csárdi and Nepusz (2006); Antonov et al. (2023); Csárdi et al. (2026) |
+  | knitr           | 1.52       | Xie (2014); Xie (2015); Xie (2026)                                    |
+  | MassSpecWavelet | 1.78.2     | Du et al. (2006)                                                      |
+  | rmarkdown       | 2.32       | Xie et al. (2018); Xie et al. (2020); Allaire et al. (2026)           |
+  | sapid           | 0.0.0.9002 | Rutz et al. (2025); Rutz (2026b)                                      |
+  | SensoMineR      | 1.28       | Husson et al. (2025)                                                  |
+  | speaq           | 2.7.0      | Beirnaert et al. (2022)                                               |
+  | tidyverse       | 2.0.0      | Wickham et al. (2019)                                                 |
+  | tinytest        | 1.4.3      | <span class="nocase">van der Loo</span> (2020)                        |
+  | treemapify      | 2.6.1      | Wilkins (2026)                                                        |
+  | withr           | 3.0.3      | Hester et al. (2026)                                                  |
 
 <div id="refs" class="references csl-bib-body hanging-indent">
 
@@ -213,6 +216,16 @@ Barrett, Tyson, Matt Dowle, Arun Srinivasan, et al. 2026.
 
 </div>
 
+<div id="ref-speaq" class="csl-entry">
+
+Beirnaert, Charlie, Trung Nghia Vu, Pieter Meysman, Kris Laukens, and
+Dirk Valkenborg. 2022. *<span class="nocase">speaq</span>: Tools for
+Nuclear Magnetic Resonance (NMR) Spectra Alignment, Peak Based
+Processing, Quantitative Analysis and Visualizations*.
+<https://doi.org/10.32614/CRAN.package.speaq>.
+
+</div>
+
 <div id="ref-igraph2006" class="csl-entry">
 
 Csárdi, Gábor, and Tamás Nepusz. 2006. “The Igraph Software Package for
@@ -226,6 +239,15 @@ Complex Network Research.” *InterJournal* Complex Systems: 1695.
 Csárdi, Gábor, Tamás Nepusz, Vincent Traag, et al. 2026.
 *<span class="nocase">igraph</span>: Network Analysis and Visualization
 in r*. <https://doi.org/10.5281/zenodo.7682609>.
+
+</div>
+
+<div id="ref-MassSpecWavelet" class="csl-entry">
+
+Du, Pan, Warren A. Kibbe, and Simon M. Lin. 2006. “Improved Peak
+Detection in Mass Spectrum by Incorporating Continuous Wavelet
+Transform-Based Pattern Matching.” *Bioinformatics* 22 (17): 2059–65.
+<https://doi.org/10.1093/bioinformatics/btl355>.
 
 </div>
 
@@ -360,6 +382,15 @@ Automatically Position Non-Overlapping Text Labels with
 <span class="nocase">van der Loo, MPJ</span>. 2020. “A Method for
 Deriving Information from Running r Code.” *The R Journal* 13: 42–52.
 <https://journal.r-project.org/articles/RJ-2021-056/>.
+
+</div>
+
+<div id="ref-BiocParallel" class="csl-entry">
+
+Wang, Jiefei, Martin Morgan, Valerie Obenchain, Michel Lang, Ryan
+Thompson, and Nitesh Turaga. 2026. *BiocParallel: Bioconductor
+Facilities for Parallel Evaluation*.
+<https://doi.org/10.18129/B9.bioc.BiocParallel>.
 
 </div>
 

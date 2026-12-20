@@ -148,9 +148,9 @@
   empty/`NA` patterns so accented French terms (`ACIDITÉ`, `BOISÉ`, `FRUITÉ`,
   `SALÉ`) and leading hyphens match accurately; repaired UTF-8 mojibake in
   `dictionary_specific`.
-- **Package attach hook (`.onAttach()`)**: Passed `lib.loc = libname` with
-  `tryCatch()` around `utils::citation()` so loading `sapid` from a custom
-  library directory succeeds.
+- **Package attach hook (`.onAttach()`)**: Passed `lib.loc = libname` to
+  `utils::citation()` (guarded with `file.exists()`) so loading `sapid` from a
+  custom library directory succeeds cleanly.
 - **Spreadsheet & sensory loaders (`read_xlsx_base()`, `load_session()`,
   `prepare_chasselas()`, `prepare_profiles()`)**: Resolved worksheets via
   `workbook.xml` relationships, formatted Excel date serials from `styles.xml`,

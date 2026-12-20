@@ -51,9 +51,7 @@ plot_matrices <- function(
       )
     }
     unique(data.frame(
-      fraction = as.numeric(
-        gsub("fraction_", "", sub_df$fraction, fixed = TRUE)
-      ),
+      fraction = as.numeric(strip_fraction_prefix(sub_df$fraction)),
       jury = as.numeric(gsub("jury_", "", sub_df$jury, fixed = TRUE)),
       value = as.numeric(sub_df$value),
       stringsAsFactors = FALSE

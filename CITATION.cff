@@ -30,7 +30,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0003-0443-9902
   year: '2026'
   notes: R package, version 0.0.0.9002
-repository: https://github.com/adafede/sapid
+repository: https://bioconductor.org/
 repository-code: https://github.com/adafede/sapid
 url: https://adafede.github.io/sapid/
 contact:
@@ -150,6 +150,31 @@ references:
   doi: 10.18129/B9.bioc.AlpsNMR
   version: '>= 4.12.0'
 - type: software
+  title: 'BiocParallel: Bioconductor facilities for parallel evaluation'
+  notes: Imports
+  url: https://github.com/Bioconductor/BiocParallel
+  repository: https://bioconductor.org/
+  authors:
+  - family-names: Wang
+    given-names: Jiefei
+    email: jiefei0804@gmail.com
+  - family-names: Morgan
+    given-names: Martin
+    email: mtmorgan.bioc@gmail.com
+  - family-names: Obenchain
+    given-names: Valerie
+  - family-names: Lang
+    given-names: Michel
+    email: michellang@gmail.com
+  - family-names: Thompson
+    given-names: Ryan
+    email: rct@thompsonclan.org
+  - family-names: Turaga
+    given-names: Nitesh
+  year: '2026'
+  doi: 10.18129/B9.bioc.BiocParallel
+  version: '>= 1.44.0'
+- type: software
   title: 'cascade: Contextualizing Untargeted Annotation with Semi-Quantitative Charged
     Aerosol Detection for Pertinent Characterization of Natural Extracts'
   notes: Imports
@@ -160,7 +185,6 @@ references:
     given-names: Adriano
     email: adafede@gmail.com
     orcid: https://orcid.org/0000-0003-0443-9902
-  year: '2026'
   version: '>= 0.0.0.9002'
 - type: software
   title: 'data.table: Extension of `data.frame`'
@@ -198,7 +222,7 @@ references:
     orcid: https://orcid.org/0000-0002-0172-3812
   year: '2026'
   doi: 10.32614/CRAN.package.data.table
-  version: '>= 1.18.4'
+  version: '>= 1.18.6.1'
 - type: software
   title: 'dendextend: Extending ''dendrogram'' Functionality in R'
   notes: Imports
@@ -232,7 +256,7 @@ references:
     given-names: Jeremy
   year: '2026'
   doi: 10.32614/CRAN.package.FactoMineR
-  version: '>= 2.16'
+  version: '>= 2.18'
 - type: software
   title: 'ggplot2: Create Elegant Data Visualisations Using the Grammar of Graphics'
   notes: Imports
@@ -272,7 +296,7 @@ references:
     orcid: https://orcid.org/0000-0002-9335-7468
   year: '2026'
   doi: 10.32614/CRAN.package.ggplot2
-  version: '>= 4.0.3'
+  version: '>= 4.0.5'
 - type: software
   title: 'ggpubr: ''ggplot2'' Based Publication Ready Plots'
   notes: Imports
@@ -295,7 +319,7 @@ references:
     given-names: Thomas Lin
     email: thomasp85@gmail.com
     orcid: https://orcid.org/0000-0002-5147-4711
-  year: '2026'
+  year: '2025'
   doi: 10.32614/CRAN.package.ggraph
   version: '>= 2.2.2'
 - type: software
@@ -364,7 +388,26 @@ references:
     orcid: https://orcid.org/0000-0002-2815-0399
   year: '2026'
   doi: 10.32614/CRAN.package.igraph
-  version: '>= 2.3.3'
+  version: '>= 2.3.4'
+- type: software
+  title: 'MassSpecWavelet: Peak Detection for Mass Spectrometry data using wavelet-based
+    algorithms'
+  notes: Imports
+  url: https://github.com/zeehio/MassSpecWavelet
+  repository: https://bioconductor.org/
+  authors:
+  - family-names: Du
+    given-names: Pan
+  - family-names: Kibbe
+    given-names: Warren
+  - family-names: Lin
+    given-names: Simon
+  - family-names: Oller Moreno
+    given-names: Sergio
+    email: sergioller@gmail.com
+    orcid: https://orcid.org/0000-0002-8994-1549
+  year: '2026'
+  version: '>= 1.76.0'
 - type: software
   title: 'SensoMineR: Sensory Data Analysis'
   notes: Imports
@@ -407,7 +450,7 @@ references:
     orcid: https://orcid.org/0000-0002-4035-0289
   year: '2025'
   doi: 10.32614/CRAN.package.jsonlite
-  version: '>= 1.9.0'
+  version: '>= 2.0.0'
 - type: software
   title: 'knitr: A General-Purpose Package for Dynamic Report Generation in R'
   notes: Suggests
@@ -420,30 +463,7 @@ references:
     orcid: https://orcid.org/0000-0003-0645-5666
   year: '2026'
   doi: 10.32614/CRAN.package.knitr
-  version: '>= 1.51'
-- type: software
-  title: 'mzR: parser for netCDF, mzXML and mzML and mzIdentML files (mass spectrometry
-    data)'
-  notes: Suggests
-  url: https://github.com/sneumann/mzR/
-  repository: https://bioconductor.org/
-  authors:
-  - family-names: Neumann
-    given-names: Steffen
-    email: sneumann@ipb-halle.de
-  - family-names: Gatto
-    given-names: Laurent
-    email: laurent.gatto@uclouvain.be
-  - family-names: Kou
-    given-names: Qiakng
-    email: qkou@umail.iu.edu
-  - family-names: Rainer
-    given-names: Johannes
-    email: Johannes.Rainer@eurac.edu
-    orcid: https://orcid.org/0000-0002-6977-7147
-  year: '2026'
-  doi: 10.18129/B9.bioc.mzR
-  version: '>= 2.44.0'
+  version: '>= 1.52'
 - type: software
   title: 'NMRphasing: Phase Error Correction and Baseline Correction for One Dimensional
     (''1D'') ''NMR'' Data'
@@ -487,33 +507,24 @@ references:
   doi: 10.32614/CRAN.package.R.utils
   version: '>= 2.13.0'
 - type: software
-  title: 'svglite: An ''SVG'' Graphics Device'
+  title: 'speaq: Tools for Nuclear Magnetic Resonance (NMR) Spectra Alignment, Peak
+    Based Processing, Quantitative Analysis and Visualizations'
   notes: Suggests
-  url: https://svglite.r-lib.org
-  repository: https://CRAN.R-project.org/package=svglite
+  repository: https://CRAN.R-project.org/package=speaq
   authors:
-  - family-names: Wickham
-    given-names: Hadley
-    email: hadley@posit.co
-  - family-names: Henry
-    given-names: Lionel
-    email: lionel@posit.co
-  - family-names: Pedersen
-    given-names: Thomas Lin
-    email: thomas.pedersen@posit.co
-    orcid: https://orcid.org/0000-0002-5147-4711
-  - family-names: Luciani
-    given-names: T Jake
-    email: jake@apache.org
-  - family-names: Decorde
-    given-names: Matthieu
-    email: matthieu.decorde@ens-lyon.fr
-  - family-names: Lise
-    given-names: Vaudor
-    email: lise.vaudor@ens-lyon.fr
-  year: '2025'
-  doi: 10.32614/CRAN.package.svglite
-  version: '>= 2.2.2'
+  - family-names: Beirnaert
+    given-names: Charlie
+  - family-names: Vu
+    given-names: Trung Nghia
+  - family-names: Meysman
+    given-names: Pieter
+  - family-names: Laukens
+    given-names: Kris
+  - family-names: Valkenborg
+    given-names: Dirk
+  year: '2022'
+  doi: 10.32614/CRAN.package.speaq
+  version: '>= 2.7.0'
 - type: software
   title: 'tinytest: Lightweight and Feature Complete Unit Testing Framework'
   notes: Suggests
@@ -552,4 +563,4 @@ references:
     given-names: Winston
   year: '2026'
   doi: 10.32614/CRAN.package.withr
-  version: '>= 3.0.2'
+  version: '>= 3.0.3'

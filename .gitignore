@@ -64,8 +64,7 @@ data/processed
 .agent-work/
 
 altdoc/freeze.rds
-_quarto/*
-!_quarto/_freeze/
+_quarto/
 
 README_files/
 README.html

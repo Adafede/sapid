@@ -151,7 +151,7 @@ prepare_profiles_sensory_data <- function(input = NULL) {
   }
 
   profiles_consistent$fraction <- order_numeric_labels(
-    gsub("fraction_", "", profiles_consistent$fraction, fixed = TRUE)
+    strip_fraction_prefix(profiles_consistent$fraction)
   )
   profiles_consistent$color <- discrete_rainbow_14[pmin(
     as.integer(profiles_consistent$group),

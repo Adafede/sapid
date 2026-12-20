@@ -33,7 +33,6 @@
 #'     cluster color.
 #' }
 #'
-#' @include colors.R
 #' @concept EDAM:topic_0593 NMR
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:operation_3214 Spectral analysis

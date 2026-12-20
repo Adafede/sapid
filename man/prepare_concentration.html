@@ -216,8 +216,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
 <pre><code class="language-R">prepare_concentration(
-  input_xlsx = paste0("~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory/",
-    "20210329_raw-extract/03_files/20210329_raw-extract.xlsx"),
+  input_xlsx = NULL,
   output = "data/processed/concentration_afc.tsv"
 )
 </code></pre>
@@ -230,7 +229,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <code id="input_xlsx">input_xlsx</code>
 </td>
 <td>
-Path to the raw concentration <code>.xlsx</code> file.
+Path to the raw concentration <code>.xlsx</code> file (no default path is assumed).
 </td>
 </tr>
 <tr>

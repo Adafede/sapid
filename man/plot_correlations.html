@@ -266,7 +266,11 @@ window.Quarto = {
   widths = 5:9,
   rt_window = 0.5,
   greiner_kendall = TRUE,
-  complete_grid = TRUE
+  complete_grid = TRUE,
+  taste_scales = c(BITTER = 300, PUNGENT = 100),
+  ylim_vals = c(0, 100),
+  target_class = "iridoid",
+  target_taste = "BITTER"
 )
 </code></pre>
 </section>
@@ -433,6 +437,38 @@ Logical; if <code>TRUE</code> (default), map Kendall’s <span class="math inlin
 Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating). The <code style="white-space: pre;">fraction x taste</code> grid is completed on that basis.
 </td>
 </tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="taste_scales">taste_scales</code>
+</td>
+<td>
+Named numeric vector of positive divisors applied to ion intensities in the third figure so dominant tastes share the y-axis (default <code>c(BITTER = 300, PUNGENT = 100)</code>). Set to <code>NULL</code> or <code>numeric(0)</code> to disable scaling.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="ylim_vals">ylim_vals</code>
+</td>
+<td>
+Optional numeric length-2 y-axis limits for the second figure (default <code>c(0, 100)</code>).
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="target_class">target_class</code>
+</td>
+<td>
+Character pattern matched case-insensitively against TIMA class annotations (<code>best_candidate_3</code> and <code>consensus_3</code>) for the second figure (default <code>“iridoid”</code>).
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="target_taste">target_taste</code>
+</td>
+<td>
+Character taste descriptor selected for the second figure (default <code>“BITTER”</code>).
+</td>
+</tr>
 </tbody></table>
 </section>
 <section id="details" class="level3">
@@ -442,7 +478,7 @@ Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contr
 </p><p><code class="reqn">s = (r)() S, z = (|r|),</code></p>
 <p>where <span class="math inline">\(r\)</span> is the window correlation (after the optional Greiner transform), <span class="math inline">\(n\)</span> the window width, and <span class="math inline">\(S\)</span> the TIMA <code>score_final</code> (multiplied by <code>0.1</code> when below <code>min_confidence</code>). <span class="math inline">\(z\)</span> is the Fisher statistic for a Pearson coefficient; for Kendall rows it is used as a monotone ranking heuristic, not as a test statistic. Ties are broken by the smallest <code>p_adjusted</code>, then the widest window.</p>
 <p>The retained rows are screening candidates, not discoveries with a controlled false discovery rate: with the default <code>fdr_scope = “window”</code> of <code>correlate_ion_taste_intensities()</code>, <code>p_adjusted</code> is adjusted only across the ions of one taste in one window.</p>
-<p>In the third figure, ion areas of <code>BITTER</code> and <code>PUNGENT</code> features are divided by 300 and 100 respectively so they share an axis with the other tastes; the axis label states the factors.</p>
+<p>In the third figure, ion areas for tastes named in <code>taste_scales</code> are divided by the corresponding factor (by default <code>BITTER</code> by 300 and <code>PUNGENT</code> by 100) so they share an axis with the other tastes; the axis label states the factors.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>

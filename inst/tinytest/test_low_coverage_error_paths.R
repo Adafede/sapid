@@ -383,8 +383,8 @@ withr::with_tempdir({
   )
   ions[["datafile:210619_AR_12_M_32_01.mzML:area"]] <- c(5000, 5000)
   ions[["datafile:210619_AR_13_M_33_01.mzML:area"]] <- c(6000, 6000)
-  ions[["datafile:210619_AR_14_M_34_01.mzML:area"]] <- c(0, 6000)
-  ions[["datafile:210619_AR_15_M_35_01.mzML:area"]] <- c(0, 6000)
+  ions[["datafile:210619_AR_14_M_34_01.mzML:area"]] <- c(7000, 6000)
+  ions[["datafile:210619_AR_15_M_35_01.mzML:area"]] <- c(8000, 6000)
 
   ann_1 <- make_minimal_annotation_df(num_val = 0.95)
   ann_1$candidate_structure_inchikey_connectivity_layer <- "IKONEAAAAAAAAA"

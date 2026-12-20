@@ -75,7 +75,7 @@ Named list with elements \code{figure} and \code{groups}.
 \description{
 Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude
 solvent/artifact regions before total-area normalization, merge overlapping
-detected peak positions within \code{peak_width_ppm / 2}, integrate peaks,
+detected peak positions within \code{peak_width_ppm}, integrate peaks,
 cluster fractions using Euclidean distance on square-root-transformed areas
 or Canberra distance with Ward's minimum-variance hierarchical linkage
 (\code{ward.D2}), and export a dendrogram-aligned spectral figure and cluster
@@ -89,9 +89,9 @@ residual DMSO-d6 at 2.5--2.6 ppm) is excluded prior to
 \code{AlpsNMR::nmr_normalize()} so that solvent peak fluctuations do not
 distort total-area normalization across fractions.
 \item \strong{Non-overlapping peak integration windows}: Detected peak positions
-closer than \code{peak_width_ppm / 2} are merged via single-linkage grouping
-to their mean chemical shift before integration, preventing double
-counting of multiplet splittings.
+closer than or equal to \code{peak_width_ppm} are merged via single-linkage
+grouping to their mean chemical shift before integration, preventing
+double counting of multiplet splittings.
 \item \strong{Zero-preserving square-root/Ward.D2 clustering}: Sub-threshold
 peak areas (\verb{<= area_min}) are set to \code{0} (not \code{NA}) before the
 square-root transformation, so absent peaks contribute zero coordinates

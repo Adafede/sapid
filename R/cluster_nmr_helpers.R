@@ -52,7 +52,10 @@ merge_nmr_peaks <- function(raw_ppm, peak_width_ppm) {
   raw_ppm <- sort(unique(as.numeric(raw_ppm)))
   raw_ppm <- raw_ppm[is.finite(raw_ppm)]
   if (length(raw_ppm) > 1L && peak_width_ppm > 0) {
-    ppm_clusters <- cumsum(c(1L, diff(raw_ppm) > (peak_width_ppm / 2)))
+    eps <- 64 *
+      .Machine$double.eps *
+      pmax(abs(raw_ppm[-1L]), abs(raw_ppm[-length(raw_ppm)]), 1)
+    ppm_clusters <- cumsum(c(1L, diff(raw_ppm) > peak_width_ppm + eps))
     as.numeric(tapply(raw_ppm, ppm_clusters, mean))
   } else {
     raw_ppm

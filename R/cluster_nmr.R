@@ -2,7 +2,7 @@
 #'
 #' Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude
 #' solvent/artifact regions before total-area normalization, merge overlapping
-#' detected peak positions within `peak_width_ppm / 2`, integrate peaks,
+#' detected peak positions within `peak_width_ppm`, integrate peaks,
 #' cluster fractions using Euclidean distance on square-root-transformed areas
 #' or Canberra distance with Ward's minimum-variance hierarchical linkage
 #' (`ward.D2`), and export a dendrogram-aligned spectral figure and cluster
@@ -16,9 +16,9 @@
 #'     `AlpsNMR::nmr_normalize()` so that solvent peak fluctuations do not
 #'     distort total-area normalization across fractions.
 #'   \item **Non-overlapping peak integration windows**: Detected peak positions
-#'     closer than `peak_width_ppm / 2` are merged via single-linkage grouping
-#'     to their mean chemical shift before integration, preventing double
-#'     counting of multiplet splittings.
+#'     closer than or equal to `peak_width_ppm` are merged via single-linkage
+#'     grouping to their mean chemical shift before integration, preventing
+#'     double counting of multiplet splittings.
 #'   \item **Zero-preserving square-root/Ward.D2 clustering**: Sub-threshold
 #'     peak areas (`<= area_min`) are set to `0` (not `NA`) before the
 #'     square-root transformation, so absent peaks contribute zero coordinates

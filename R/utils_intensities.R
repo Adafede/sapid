@@ -53,23 +53,33 @@ prepare_ion_intensities_df <- function(
   val_mat <- as.matrix(sub_ions[, area_cols, drop = FALSE])
   storage.mode(val_mat) <- "double"
 
-  fin_mat <- is.finite(val_mat)
+  valid_mat <- is.finite(val_mat) & (val_mat > 0) & (val_mat >= min_area_ion)
   fwd <- matrix(0L, nrow = n_ions, ncol = n_fracs)
   bwd <- matrix(0L, nrow = n_ions, ncol = n_fracs)
   if (n_ions > 0L && n_fracs > 0L) {
-    fwd[, 1L] <- as.integer(fin_mat[, 1L])
-    bwd[, n_fracs] <- as.integer(fin_mat[, n_fracs])
+    fwd[, 1L] <- as.integer(valid_mat[, 1L])
+    bwd[, n_fracs] <- as.integer(valid_mat[, n_fracs])
     if (n_fracs > 1L) {
       for (j in 2L:n_fracs) {
-        fwd[, j] <- ifelse(fin_mat[, j], fwd[, j - 1L] + 1L, 0L)
+        adj <- frac_nums[j] == frac_nums[j - 1L] + 1L
+        fwd[, j] <- ifelse(
+          valid_mat[, j],
+          if (adj) fwd[, j - 1L] + 1L else 1L,
+          0L
+        )
       }
       for (j in seq.int(n_fracs - 1L, 1L, by = -1L)) {
-        bwd[, j] <- ifelse(fin_mat[, j], bwd[, j + 1L] + 1L, 0L)
+        adj <- frac_nums[j + 1L] == frac_nums[j] + 1L
+        bwd[, j] <- ifelse(
+          valid_mat[, j],
+          if (adj) bwd[, j + 1L] + 1L else 1L,
+          0L
+        )
       }
     }
   }
   run_counts <- fwd + bwd - 1L
-  keep_mask <- fin_mat & (run_counts >= min_width) & (val_mat >= min_area_ion)
+  keep_mask <- valid_mat & (run_counts >= min_width)
 
   which_idx <- which(keep_mask, arr.ind = TRUE)
   if (nrow(which_idx) == 0L) {

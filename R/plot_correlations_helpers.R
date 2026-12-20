@@ -207,14 +207,16 @@ select_bitter_iridoid_correlations <- function(
   candidates,
   ion_ids_int,
   filter_overlap,
-  min_consistency
+  min_consistency,
+  target_class = "iridoid",
+  target_taste = "BITTER"
 ) {
   iridoid_mask <- grepl(
-    "iridoid",
+    target_class,
     candidates$best_candidate_3,
     ignore.case = TRUE
   ) &
-    grepl("iridoid", candidates$consensus_3, ignore.case = TRUE) &
+    grepl(target_class, candidates$consensus_3, ignore.case = TRUE) &
     !is.na(candidates$consistency_3) &
     (candidates$consistency_3 >= min_consistency)
 
@@ -224,13 +226,15 @@ select_bitter_iridoid_correlations <- function(
 
   if (nrow(iridoids) == 0L) {
     stop(
-      "No confident iridoid annotations among fraction features.",
+      "No confident ",
+      target_class,
+      " annotations among fraction features.",
       call. = FALSE
     )
   }
 
   bitter_corr <- correlations[
-    correlations$id_taste == "BITTER" &
+    correlations$id_taste == target_taste &
       correlations$id_ion %in% iridoids$id_ion &
       correlations$id_ion %in% ion_ids_int,
     ,
@@ -238,13 +242,24 @@ select_bitter_iridoid_correlations <- function(
   ]
   bitter_irid <- merge(bitter_corr, iridoids, by = "id_ion")
   if (nrow(bitter_irid) == 0L) {
-    stop("No BITTER correlations found for iridoid features.", call. = FALSE)
+    stop(
+      "No ",
+      target_taste,
+      " correlations found for ",
+      target_class,
+      " features.",
+      call. = FALSE
+    )
   }
 
   bitter_irid <- filter_overlap(bitter_irid)
   if (nrow(bitter_irid) == 0L) {
     stop(
-      "No BITTER correlations found for iridoid features after window overlap filtering.",
+      "No ",
+      target_taste,
+      " correlations found for ",
+      target_class,
+      " features after window overlap filtering.",
       call. = FALSE
     )
   }

@@ -45,16 +45,8 @@ expect_identical(names(sigmoid_x), c("x", "y"))
 expect_identical(nrow(sigmoid_x), 100L)
 expect_equal(sigmoid_x$x[1L], 1, tolerance = 1e-12)
 expect_equal(sigmoid_x$x[100L], 3, tolerance = 1e-12)
-expect_equal(
-  sigmoid_x$y[1L],
-  stats::plogis(-6) * 4 + 1,
-  tolerance = 1e-12
-)
-expect_equal(
-  sigmoid_x$y[100L],
-  stats::plogis(6) * 4 + 1,
-  tolerance = 1e-12
-)
+expect_equal(sigmoid_x$y[1L], 1, tolerance = 1e-12)
+expect_equal(sigmoid_x$y[100L], 5, tolerance = 1e-12)
 
 sigmoid_y <- stat_sigmoid$compute_group(
   data.frame(x = 1, y = 1, xend = 3, yend = 5),

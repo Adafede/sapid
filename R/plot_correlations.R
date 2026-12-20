@@ -22,9 +22,10 @@
 #' `fdr_scope = "window"` of [correlate_ion_taste_intensities()], `p_adjusted`
 #' is adjusted only across the ions of one taste in one window.
 #'
-#' In the third figure, ion areas of `BITTER` and `PUNGENT` features are
-#' divided by 300 and 100 respectively so they share an axis with the other
-#' tastes; the axis label states the factors.
+#' In the third figure, ion areas for tastes named in `taste_scales` are
+#' divided by the corresponding factor (by default `BITTER` by 300 and
+#' `PUNGENT` by 100) so they share an axis with the other tastes; the axis
+#' label states the factors.
 #'
 #' @include colors.R
 #' @concept EDAM:topic_3172 Metabolomics
@@ -77,6 +78,17 @@
 #'   the juror did not name counts as a zero rating and is imputed like one
 #'   (`imputation_factor` times the smallest positive rating). The
 #'   `fraction x taste` grid is completed on that basis.
+#' @param taste_scales Named numeric vector of positive divisors applied to
+#'   ion intensities in the third figure so dominant tastes share the y-axis
+#'   (default `c(BITTER = 300, PUNGENT = 100)`). Set to `NULL` or `numeric(0)`
+#'   to disable scaling.
+#' @param ylim_vals Optional numeric length-2 y-axis limits for the second
+#'   figure (default `c(0, 100)`).
+#' @param target_class Character pattern matched case-insensitively against
+#'   TIMA class annotations (`best_candidate_3` and `consensus_3`) for the
+#'   second figure (default `"iridoid"`).
+#' @param target_taste Character taste descriptor selected for the second
+#'   figure (default `"BITTER"`).
 #'
 #' @return Named list with elements `plot_correlations_1`,
 #'   `plot_correlations_2`, and `plot_correlations_3`.
@@ -105,7 +117,11 @@ plot_correlations <- function(
   widths = 5:9,
   rt_window = 0.5,
   greiner_kendall = TRUE,
-  complete_grid = TRUE
+  complete_grid = TRUE,
+  taste_scales = c(BITTER = 300, PUNGENT = 100),
+  ylim_vals = c(0, 100),
+  target_class = "iridoid",
+  target_taste = "BITTER"
 ) {
   validate_correlate_args(widths, min_jury, imputation_factor, min_area_ion)
   mode <- match.arg(mode, c("pos", "neg"))
@@ -145,6 +161,42 @@ plot_correlations <- function(
       "'rt_window' must be a single non-negative finite number.",
       call. = FALSE
     )
+  }
+  if (!is.null(ylim_vals) && !is_finite_range2(ylim_vals)) {
+    stop(
+      "'ylim_vals' must be NULL or a finite length-2 vector with min <= max.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.null(taste_scales) &&
+      length(taste_scales) > 0L &&
+      (!is.numeric(taste_scales) ||
+        is.null(names(taste_scales)) ||
+        !all(nzchar(names(taste_scales))) ||
+        !all(is.finite(taste_scales)) ||
+        any(taste_scales <= 0))
+  ) {
+    stop(
+      "'taste_scales' must be NULL or a named numeric vector of positive finite values.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.character(target_class) ||
+      length(target_class) != 1L ||
+      is.na(target_class) ||
+      !nzchar(target_class)
+  ) {
+    stop("'target_class' must be a single non-empty string.", call. = FALSE)
+  }
+  if (
+    !is.character(target_taste) ||
+      length(target_taste) != 1L ||
+      is.na(target_taste) ||
+      !nzchar(target_taste)
+  ) {
+    stop("'target_taste' must be a single non-empty string.", call. = FALSE)
   }
   min_width <- min(widths)
 
@@ -256,7 +308,9 @@ plot_correlations <- function(
     candidates = candidates_confident_fractions,
     ion_ids_int = overlap$ion_ids_int,
     filter_overlap = overlap$filter,
-    min_consistency = min_consistency
+    min_consistency = min_consistency,
+    target_class = target_class,
+    target_taste = target_taste
   )
   df_merged_bitter_iridoids <- merge(
     df_merged,
@@ -269,6 +323,11 @@ plot_correlations <- function(
     desc = TRUE
   )
 
+  target_taste_label <- paste0(
+    toupper(substring(target_taste, 1L, 1L)),
+    tolower(substring(target_taste, 2L)),
+    " intensity"
+  )
   plot_correlations_2 <- build_correlation_scatter_panel(
     df = df_merged_bitter_iridoids,
     mapping = ggplot2::aes(
@@ -280,7 +339,7 @@ plot_correlations <- function(
     facet_var = "id_ion",
     facet_scales = "free_x",
     ncol = 2,
-    ylab_txt = "Bitter intensity",
+    ylab_txt = target_taste_label,
     color_scales = list(
       ggplot2::labs(color = "Correlation", fill = "Correlation"),
       scale_color_batlow(),
@@ -292,7 +351,7 @@ plot_correlations <- function(
       plot.margin = ggplot2::margin(l = 5, t = 5, b = 5, r = 125),
       legend.position = "bottom"
     ),
-    ylim_vals = c(0, 100)
+    ylim_vals = ylim_vals
   )
   ensure_dir(dirname(output_2))
   ggplot2::ggsave(
@@ -323,19 +382,27 @@ plot_correlations <- function(
     ,
     drop = FALSE
   ]
-  prof_sub_2$median <- ifelse(
-    prof_sub_2$taste == "BITTER",
-    prof_sub_2$median / 300,
-    ifelse(
-      prof_sub_2$taste == "PUNGENT",
-      prof_sub_2$median / 100,
-      prof_sub_2$median
+  if (length(taste_scales) > 0L) {
+    scale_idx <- match(prof_sub_2$taste, names(taste_scales))
+    scale_fac <- ifelse(is.na(scale_idx), 1, unname(taste_scales[scale_idx]))
+    prof_sub_2$median <- prof_sub_2$median / scale_fac
+    ylab_feat <- paste0(
+      "Feature intensity (",
+      paste(
+        names(taste_scales),
+        "/",
+        unname(taste_scales),
+        collapse = ", "
+      ),
+      ")"
     )
-  )
+  } else {
+    ylab_feat <- "Feature intensity"
+  }
   profiles_correlation_2 <- build_correlation_profile_bar(
     prof_sub_2,
     "Fraction",
-    "Feature intensity (BITTER / 300, PUNGENT / 100)"
+    ylab_feat
   )
 
   ensure_dir(dirname(output_3))

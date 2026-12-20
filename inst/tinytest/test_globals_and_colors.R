@@ -168,8 +168,8 @@ expect_equal(sig_x$x[1L], 2, tolerance = 1e-12)
 expect_equal(sig_x$x[51L], 7, tolerance = 1e-12)
 expect_equal(sig_x$x[101L], 12, tolerance = 1e-12)
 expect_equal(sig_x$y[51L], 1, tolerance = 1e-12)
-expect_equal(sig_x$y[1L], stats::plogis(-5) * 10 - 4, tolerance = 1e-12)
-expect_equal(sig_x$y[101L], stats::plogis(5) * 10 - 4, tolerance = 1e-12)
+expect_equal(sig_x$y[1L], -4, tolerance = 1e-12)
+expect_equal(sig_x$y[101L], 6, tolerance = 1e-12)
 expect_true(all(diff(sig_x$x) > 0))
 expect_true(all(diff(sig_x$y) > 0))
 
@@ -188,8 +188,8 @@ expect_equal(sig_y$y[1L], -4, tolerance = 1e-12)
 expect_equal(sig_y$y[51L], 1, tolerance = 1e-12)
 expect_equal(sig_y$y[101L], 6, tolerance = 1e-12)
 expect_equal(sig_y$x[51L], 7, tolerance = 1e-12)
-expect_equal(sig_y$x[1L], stats::plogis(-5) * 10 + 2, tolerance = 1e-12)
-expect_equal(sig_y$x[101L], stats::plogis(5) * 10 + 2, tolerance = 1e-12)
+expect_equal(sig_y$x[1L], 2, tolerance = 1e-12)
+expect_equal(sig_y$x[101L], 12, tolerance = 1e-12)
 
 expect_error(
   sigmoid(0, 1, 0, 1, direction = "z"),
@@ -324,7 +324,7 @@ ions_df <- data.frame(
 )
 # Columns are deliberately out of fraction order (3, 1, 2), as in MZmine
 # exports. Runs are counted over fractions 1, 2, 3:
-# Ion 10: 999, 1500, 1000 -> run 3; fraction 1 fails min_area_ion = 1000.
+# Ion 10: 999, 1500, 1000 -> fraction 1 fails min_area_ion = 1000, so run is 2.
 # Ion 20: 6000, NA, 5000 -> runs of 1; never passes min_width >= 2.
 # Ion 30: NA, 2500, 2000 -> run 2; passes min_width = 2 only.
 res_w3 <- prepare_ion_intensities_df(
@@ -332,9 +332,7 @@ res_w3 <- prepare_ion_intensities_df(
   min_width = 3L,
   min_area_ion = 1000
 )
-expect_identical(res_w3$fraction, c(2L, 3L))
-expect_identical(res_w3$id_ion, c(10L, 10L))
-expect_identical(res_w3$intensity_ion, c(1500, 1000))
+expect_identical(nrow(res_w3), 0L)
 
 res_w2 <- prepare_ion_intensities_df(
   ions_df,

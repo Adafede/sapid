@@ -5,13 +5,13 @@
 \title{Prepare 3-AFC concentration dataset}
 \usage{
 prepare_concentration(
-  input_xlsx = paste0("~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory/",
-    "20210329_raw-extract/03_files/20210329_raw-extract.xlsx"),
+  input_xlsx = NULL,
   output = "data/processed/concentration_afc.tsv"
 )
 }
 \arguments{
-\item{input_xlsx}{Path to the raw concentration \code{.xlsx} file.}
+\item{input_xlsx}{Path to the raw concentration \code{.xlsx} file (no default
+path is assumed).}
 
 \item{output}{Output TSV file path.}
 }

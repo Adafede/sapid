@@ -443,6 +443,26 @@ withr::with_tempdir({
   expect_true(file.exists(c2) && file.info(c2)$size > 0)
   expect_true(file.exists(c3) && file.info(c3)$size > 0)
 
+  # Unscaled plot_correlations (taste_scales = NULL, ylim_vals = NULL)
+  ret_unscaled <- plot_correlations(
+    input_correlations = corr_path,
+    input_ions = ions_path,
+    annotation_path_fractions = ann_path,
+    output_1 = file.path(getwd(), "u1.pdf"),
+    output_2 = file.path(getwd(), "u2.pdf"),
+    output_3 = file.path(getwd(), "u3.pdf"),
+    widths = 2:3,
+    min_corr = 0.0,
+    max_pval = 1.0,
+    min_intense_ions_ratio = 0.01,
+    min_jury = 1L,
+    min_area_ion = 1L,
+    min_consistency = 0.9,
+    taste_scales = NULL,
+    ylim_vals = NULL
+  )
+  expect_true(file.exists(ret_unscaled$plot_correlations_3))
+
   # Single Greiner transform only: kendall (0.75 -> sin(pi*0.75/2)=0.924 >= 0.80)
   # passes min_corr = 0.80, whereas already-transformed kendall_greiner (0.75 < 0.80) does not.
   corr_k_only <- corr

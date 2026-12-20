@@ -135,6 +135,17 @@ pivot_numeric_descriptors_long <- function(df) {
 }
 
 load_sessions_df <- function(sessions, input_dir, tab) {
+  if (
+    !is.character(input_dir) ||
+      length(input_dir) != 1L ||
+      is.na(input_dir) ||
+      !nzchar(input_dir)
+  ) {
+    stop(
+      "'input_dir' must be a single non-empty directory path.",
+      call. = FALSE
+    )
+  }
   session_infos <- lapply(sessions, get_session_info)
   session_dfs <- lapply(
     session_infos,

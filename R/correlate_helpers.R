@@ -59,13 +59,15 @@ build_ion_matrix <- function(df_ion_intensities, fractions, u_ions) {
 }
 
 build_fraction_windows <- function(fractions, widths) {
+  fractions <- sort(unique(as.integer(fractions)))
   unlist(
     lapply(widths, function(w) {
       n_win <- length(fractions) - w + 1L
       if (n_win < 1L) {
         list()
       } else {
-        lapply(seq_len(n_win), function(i) fractions[i:(i + w - 1L)])
+        wins <- lapply(seq_len(n_win), function(i) fractions[i:(i + w - 1L)])
+        Filter(function(x) x[w] - x[1L] == w - 1L, wins)
       }
     }),
     recursive = FALSE

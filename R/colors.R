@@ -142,3 +142,11 @@ label_si_number <- function(x) {
 label_short_scale <- function(x) {
   format_scaled_number(x, c("K", "M", "B"))
 }
+
+resolve_discrete_palette <- function(n, base_pal) {
+  if (n > length(base_pal)) {
+    grDevices::hcl.colors(n, "Dark 3")
+  } else {
+    base_pal[seq_len(n)]
+  }
+}

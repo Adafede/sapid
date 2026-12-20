@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-name: format-check.yaml
+name: format-check
 
 permissions: read-all
 
@@ -50,13 +50,16 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05
         with:
-          extra-packages: any::lintr ${{ steps.bioc.outputs.extra-packages }}
+          extra-packages: any::lintr, any::spelling ${{ steps.bioc.outputs.extra-packages }}
           needs: check
 
-      - name: Check lintr
+      - name: Check lintr and spelling
         shell: Rscript {0}
         run: |
           install.packages(".", repos = NULL, type = "source")
           lints <- lintr::lint_package(".")
           print(lints)
           if (length(lints) > 0L) stop("Lint errors found")
+          sp <- spelling::spell_check_package(".")
+          print(sp)
+          if (nrow(sp) > 0L) stop("Spelling errors found")

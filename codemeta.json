@@ -62,19 +62,6 @@
     },
     {
       "@type": "SoftwareApplication",
-      "identifier": "mzR",
-      "name": "mzR",
-      "version": ">= 2.44.0",
-      "provider": {
-        "@id": "https://www.bioconductor.org",
-        "@type": "Organization",
-        "name": "Bioconductor",
-        "url": "https://www.bioconductor.org"
-      },
-      "sameAs": "https://bioconductor.org/packages/release/bioc/html/mzR.html"
-    },
-    {
-      "@type": "SoftwareApplication",
       "identifier": "NMRphasing",
       "name": "NMRphasing",
       "version": ">= 1.0.7",
@@ -124,19 +111,6 @@
         "url": "https://cran.r-project.org"
       },
       "sameAs": "https://CRAN.R-project.org/package=speaq"
-    },
-    {
-      "@type": "SoftwareApplication",
-      "identifier": "svglite",
-      "name": "svglite",
-      "version": ">= 2.3.0",
-      "provider": {
-        "@id": "https://cran.r-project.org",
-        "@type": "Organization",
-        "name": "Comprehensive R Archive Network (CRAN)",
-        "url": "https://cran.r-project.org"
-      },
-      "sameAs": "https://CRAN.R-project.org/package=svglite"
     },
     {
       "@type": "SoftwareApplication",

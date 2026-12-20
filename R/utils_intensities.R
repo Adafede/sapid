@@ -136,7 +136,7 @@ prepare_taste_intensities_df <- function(
   frac_taste_key <- paste(prof$fraction, prof$taste, sep = "\r")
   sum_val <- stats::ave(prof$value, frac_taste_key, FUN = sum)
   out <- unique(data.frame(
-    fraction = as.integer(gsub("fraction_", "", prof$fraction, fixed = TRUE)),
+    fraction = as.integer(strip_fraction_prefix(prof$fraction)),
     id_taste = as.character(prof$taste),
     intensity_taste = as.numeric(sum_val),
     n_raters = as.numeric(stats::ave(
@@ -151,9 +151,7 @@ prepare_taste_intensities_df <- function(
     # A juror who tasted a fraction but did not name a descriptor rated it 0,
     # imputed to baseline_v like any other zero rating.
     jury_frac <- unique(raw_tastes[, c("fraction", "jury"), drop = FALSE])
-    n_tasters <- table(as.integer(
-      gsub("fraction_", "", jury_frac$fraction, fixed = TRUE)
-    ))
+    n_tasters <- table(as.integer(strip_fraction_prefix(jury_frac$fraction)))
     grid_df <- expand.grid(
       fraction = sort(unique(out$fraction)),
       id_taste = unique(out$id_taste),

@@ -135,12 +135,7 @@ pivot_numeric_descriptors_long <- function(df) {
 }
 
 load_sessions_df <- function(sessions, input_dir, tab) {
-  if (
-    !is.character(input_dir) ||
-      length(input_dir) != 1L ||
-      is.na(input_dir) ||
-      !nzchar(input_dir)
-  ) {
+  if (!is_scalar_string(input_dir)) {
     stop(
       "'input_dir' must be a single non-empty directory path.",
       call. = FALSE
@@ -186,6 +181,14 @@ check_required_cols <- function(df, required, context) {
     )
   }
   invisible(df)
+}
+
+is_scalar_string <- function(x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+}
+
+strip_fraction_prefix <- function(x) {
+  gsub("fraction_", "", as.character(x), fixed = TRUE)
 }
 
 is_scalar_finite <- function(x) {

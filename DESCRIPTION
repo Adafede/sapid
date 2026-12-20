@@ -39,54 +39,15 @@ Imports:
 Suggests:
     jsonlite (>= 2.0.0),
     knitr (>= 1.52),
-    mzR (>= 2.44.0),
     NMRphasing (>= 1.0.7),
     quarto (>= 1.5.1),
     R.utils (>= 2.13.0),
     speaq (>= 2.7.0),
-    svglite (>= 2.3.0),
     tinytest (>= 1.4.3),
     withr (>= 3.0.3)
 Remotes:
-    adafede/cascade,
-    thomasp85/ggraph
+    adafede/cascade
 ByteCompile: TRUE
-Collate:
-    'colors.R'
-    'cluster_nmr.R'
-    'cluster_nmr_helpers.R'
-    'correlate_helpers.R'
-    'correlate_ion_taste_intensities.R'
-    'data.R'
-    'geom_sigmoid.R'
-    'get_session_info.R'
-    'globals.R'
-    'harmonize_terms.R'
-    'harmonize_terms_df.R'
-    'load_consistent_profiles.R'
-    'load_session.R'
-    'plot_chasselas_modulation.R'
-    'plot_chasselas_variation.R'
-    'plot_chromatograms.R'
-    'plot_concentration.R'
-    'plot_correlations.R'
-    'plot_correlations_helpers.R'
-    'plot_descriptors_network.R'
-    'plot_informed_tasting.R'
-    'plot_matrices.R'
-    'plot_napping.R'
-    'plot_profiles.R'
-    'prepare_chasselas.R'
-    'prepare_chemical_profiles.R'
-    'prepare_concentration.R'
-    'prepare_napping.R'
-    'prepare_profiles.R'
-    'sapid-package.R'
-    'utils_cascade.R'
-    'utils_data.R'
-    'utils_intensities.R'
-    'utils_stats.R'
-    'utils_xlsx.R'
 Config/roxygen2/markdown: TRUE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8

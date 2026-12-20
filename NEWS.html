@@ -47,7 +47,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-4f30b5cb68d65993f15a2f9c080fdc2d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -257,7 +257,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="bug-fixes-hardening">Bug Fixes &amp; Hardening</h2>
 <ul>
 <li><strong>Sensory dictionary &amp; harmonization (<code>harmonize_terms()</code>, <code>dictionary_specific</code>)</strong>: Switched <code>mode = "word"</code> to PCRE Unicode-aware boundary lookarounds (<code>(*UCP)</code>), escaped regex metacharacters, and filtered empty/<code>NA</code> patterns so accented French terms (<code>ACIDITÉ</code>, <code>BOISÉ</code>, <code>FRUITÉ</code>, <code>SALÉ</code>) and leading hyphens match accurately; repaired UTF-8 mojibake in <code>dictionary_specific</code>.</li>
-<li><strong>Package attach hook (<code>.onAttach()</code>)</strong>: Passed <code>lib.loc = libname</code> with <code>tryCatch()</code> around <code>utils::citation()</code> so loading <code>sapid</code> from a custom library directory succeeds.</li>
+<li><strong>Package attach hook (<code>.onAttach()</code>)</strong>: Passed <code>lib.loc = libname</code> to <code>utils::citation()</code> (guarded with <code>file.exists()</code>) so loading <code>sapid</code> from a custom library directory succeeds cleanly.</li>
 <li><strong>Spreadsheet &amp; sensory loaders (<code>read_xlsx_base()</code>, <code>load_session()</code>, <code>prepare_chasselas()</code>, <code>prepare_profiles()</code>)</strong>: Resolved worksheets via <code>workbook.xml</code> relationships, formatted Excel date serials from <code>styles.xml</code>, stripped <code>&lt;rPh&gt;</code> phonetic runs, handled self-closing empty rows and missing <code>r=</code> coordinates cleanly, excluded metadata ID columns (<code>CJ</code>, <code>Date</code>, <code>Code</code>, <code>Session</code>) from numeric pivots, fixed unreachable FIZZ <code>&gt;10</code> scaling in <code>prepare_profiles()</code>, and separated <code>RAW:</code> vs <code>HARM:</code> deduplication keys so distinct unmapped descriptors (<code>newName = NA</code>) are preserved.</li>
 <li><strong>Greiner correlation &amp; plots (<code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code>)</strong>: Recorded <code>"kendall_greiner"</code> as the correlation method once Greiner’s <span class="math inline">\(\sin(\frac{\pi}{2}\tau)\)</span> transform is applied so downstream <code>plot_correlations()</code> calls never transform correlation coefficients twice; sorted fraction factors numerically across plots.</li>
 <li><strong>Napping device isolation (<code>plot_napping()</code>)</strong>: Captured <code>FactoMineR</code> and <code>SensoMineR</code> base-graphics output inside an isolated PDF device with <code>on.exit()</code> restoration, preventing stray <code>Rplots*.pdf</code> files and leaked graphics devices.</li>

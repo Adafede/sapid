@@ -101,7 +101,7 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-4f30b5cb68d65993f15a2f9c080fdc2d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -316,23 +316,23 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td>Sensory and psychophysical visualization</td>
-<td><code>plot_napping()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_concentration()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>geom_sigmoid()</code>, <code>sigmoid()</code></td>
+<td><code>plot_napping()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_concentration()</code>, <code>plot_informed_tasting()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>geom_sigmoid()</code>, <code>sigmoid()</code></td>
 <td>Bundled datasets (<code>profiles</code>, <code>napping_*</code>, <code>chasselas</code>, <code>concentration_afc</code>, <code>fractions</code>)</td>
 </tr>
 <tr class="odd">
 <td>Raw sensory spreadsheet import</td>
-<td><code>load_session()</code>, <code>get_session_info()</code>, <code>prepare_profiles()</code>, <code>prepare_napping()</code>, <code>prepare_chasselas()</code>, <code>prepare_concentration()</code>, <code>plot_informed_tasting()</code></td>
+<td><code>load_session()</code>, <code>get_session_info()</code>, <code>prepare_profiles()</code>, <code>prepare_napping()</code>, <code>prepare_chasselas()</code>, <code>prepare_concentration()</code></td>
 <td>External tasting session <code>.xlsx</code>/TSV exports and fraction mass tables</td>
 </tr>
 <tr class="even">
 <td>LC-MS, CAD, and TIMA correlation</td>
-<td><code>prepare_chemical_profiles()</code>, <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code></td>
-<td>External MZmine <code>.csv</code>, <code>.mzML</code>, CAD peak lists, and TIMA annotations</td>
+<td><code>prepare_chemical_profiles()</code>, <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code>, <code>plot_chromatograms()</code></td>
+<td>External MZmine <code>.csv</code>, <code>.mzML</code>, CAD peak lists, TIMA annotations, and index tables</td>
 </tr>
 <tr class="odd">
 <td>1D proton NMR clustering</td>
-<td><code>cluster_nmr()</code>, <code>plot_chromatograms()</code></td>
-<td>External 1D NMR directories (<code>AlpsNMR</code>) and chromatographic index tables</td>
+<td><code>cluster_nmr()</code></td>
+<td>External 1D NMR directories (<code>AlpsNMR</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -431,54 +431,64 @@ div.csl-indent {
 <td style="text-align: left;">Morgan and Ramos (2025)</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">BiocParallel</td>
+<td style="text-align: left;">1.46.0</td>
+<td style="text-align: left;">Wang et al.&nbsp;(2026)</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">BiocVersion</td>
 <td style="text-align: left;">3.23.1</td>
 <td style="text-align: left;">Morgan (2025)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">cascade</td>
 <td style="text-align: left;">0.0.0.9003</td>
 <td style="text-align: left;">Rutz and Wolfender (2023); Rutz (2026a)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">data.table</td>
 <td style="text-align: left;">1.18.6.1</td>
 <td style="text-align: left;">Barrett et al.&nbsp;(2026)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">dendextend</td>
 <td style="text-align: left;">1.19.1</td>
 <td style="text-align: left;">Galili (2015)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">FactoMineR</td>
 <td style="text-align: left;">2.18</td>
 <td style="text-align: left;">Lê et al.&nbsp;(2008)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">ggpubr</td>
 <td style="text-align: left;">1.0.0</td>
 <td style="text-align: left;">Kassambara (2026)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">ggraph</td>
 <td style="text-align: left;">2.2.2</td>
 <td style="text-align: left;">Pedersen (2025)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">ggrepel</td>
 <td style="text-align: left;">0.9.8</td>
 <td style="text-align: left;">Slowikowski (2026)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">igraph</td>
 <td style="text-align: left;">2.3.4</td>
 <td style="text-align: left;">Csárdi and Nepusz (2006); Antonov et al.&nbsp;(2023); Csárdi et al.&nbsp;(2026)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">knitr</td>
 <td style="text-align: left;">1.52</td>
 <td style="text-align: left;">Xie (2014); Xie (2015); Xie (2026)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MassSpecWavelet</td>
+<td style="text-align: left;">1.78.2</td>
+<td style="text-align: left;">Du et al.&nbsp;(2006)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">rmarkdown</td>
@@ -496,21 +506,26 @@ div.csl-indent {
 <td style="text-align: left;">Husson et al.&nbsp;(2025)</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">speaq</td>
+<td style="text-align: left;">2.7.0</td>
+<td style="text-align: left;">Beirnaert et al.&nbsp;(2022)</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">tidyverse</td>
 <td style="text-align: left;">2.0.0</td>
 <td style="text-align: left;">Wickham et al.&nbsp;(2019)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">tinytest</td>
 <td style="text-align: left;">1.4.3</td>
 <td style="text-align: left;"><span class="nocase">van der Loo</span> (2020)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">treemapify</td>
 <td style="text-align: left;">2.6.1</td>
 <td style="text-align: left;">Wilkins (2026)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">withr</td>
 <td style="text-align: left;">3.0.3</td>
 <td style="text-align: left;">Hester et al.&nbsp;(2026)</td>
@@ -527,11 +542,17 @@ Antonov, Michael, Gábor Csárdi, Szabolcs Horvát, et al.&nbsp;2023. “Igraph 
 <div id="ref-datatable" class="csl-entry" role="listitem">
 Barrett, Tyson, Matt Dowle, Arun Srinivasan, et al.&nbsp;2026. <em><span class="nocase">data.table</span>: Extension of “<span class="nocase">data.frame</span>”</em>. <a href="https://doi.org/10.32614/CRAN.package.data.table" class="uri">https://doi.org/10.32614/CRAN.package.data.table</a>.
 </div>
+<div id="ref-speaq" class="csl-entry" role="listitem">
+Beirnaert, Charlie, Trung Nghia Vu, Pieter Meysman, Kris Laukens, and Dirk Valkenborg. 2022. <em><span class="nocase">speaq</span>: Tools for Nuclear Magnetic Resonance (NMR) Spectra Alignment, Peak Based Processing, Quantitative Analysis and Visualizations</em>. <a href="https://doi.org/10.32614/CRAN.package.speaq" class="uri">https://doi.org/10.32614/CRAN.package.speaq</a>.
+</div>
 <div id="ref-igraph2006" class="csl-entry" role="listitem">
 Csárdi, Gábor, and Tamás Nepusz. 2006. “The Igraph Software Package for Complex Network Research.” <em>InterJournal</em> Complex Systems: 1695. <a href="https://igraph.org" class="uri">https://igraph.org</a>.
 </div>
 <div id="ref-igraph2026" class="csl-entry" role="listitem">
 Csárdi, Gábor, Tamás Nepusz, Vincent Traag, et al.&nbsp;2026. <em><span class="nocase">igraph</span>: Network Analysis and Visualization in r</em>. <a href="https://doi.org/10.5281/zenodo.7682609" class="uri">https://doi.org/10.5281/zenodo.7682609</a>.
+</div>
+<div id="ref-MassSpecWavelet" class="csl-entry" role="listitem">
+Du, Pan, Warren A. Kibbe, and Simon M. Lin. 2006. “Improved Peak Detection in Mass Spectrum by Incorporating Continuous Wavelet Transform-Based Pattern Matching.” <em>Bioinformatics</em> 22 (17): 2059–65. <a href="https://doi.org/10.1093/bioinformatics/btl355" class="uri">https://doi.org/10.1093/bioinformatics/btl355</a>.
 </div>
 <div id="ref-dendextend" class="csl-entry" role="listitem">
 Galili, Tal. 2015. “<span class="nocase">dendextend</span>: An r Package for Visualizing, Adjusting, and Comparing Trees of Hierarchical Clustering.” <em>Bioinformatics</em>, ahead of print. <a href="https://doi.org/10.1093/bioinformatics/btv428" class="uri">https://doi.org/10.1093/bioinformatics/btv428</a>.
@@ -580,6 +601,9 @@ Slowikowski, Kamil. 2026. <em><span class="nocase">ggrepel</span>: Automatically
 </div>
 <div id="ref-tinytest" class="csl-entry" role="listitem">
 <span class="nocase">van der Loo, MPJ</span>. 2020. “A Method for Deriving Information from Running r Code.” <em>The R Journal</em> 13: 42–52. <a href="https://journal.r-project.org/articles/RJ-2021-056/" class="uri">https://journal.r-project.org/articles/RJ-2021-056/</a>.
+</div>
+<div id="ref-BiocParallel" class="csl-entry" role="listitem">
+Wang, Jiefei, Martin Morgan, Valerie Obenchain, Michel Lang, Ryan Thompson, and Nitesh Turaga. 2026. <em>BiocParallel: Bioconductor Facilities for Parallel Evaluation</em>. <a href="https://doi.org/10.18129/B9.bioc.BiocParallel" class="uri">https://doi.org/10.18129/B9.bioc.BiocParallel</a>.
 </div>
 <div id="ref-tidyverse" class="csl-entry" role="listitem">
 Wickham, Hadley, Mara Averick, Jennifer Bryan, et al.&nbsp;2019. “Welcome to the <span class="nocase">tidyverse</span>.” <em>Journal of Open Source Software</em> 4 (43): 1686. <a href="https://doi.org/10.21105/joss.01686" class="uri">https://doi.org/10.21105/joss.01686</a>.

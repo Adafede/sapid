@@ -84,7 +84,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-4f30b5cb68d65993f15a2f9c080fdc2d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -287,7 +287,7 @@ window.Quarto = {
 <p><code>cluster_nmr()</code> processes Bruker 1D proton NMR spectra across fractions with four chemometric steps:</p>
 <ol type="1">
 <li><strong>Pre-normalization solvent exclusion</strong>: excludes <code>range_exclude_area</code> (e.g., residual DMSO-<span class="math inline">\(d_6\)</span> at 2.5–2.6 ppm) prior to <code>AlpsNMR::nmr_normalize()</code>.</li>
-<li><strong>Peak position merging</strong>: merges detected peak positions closer than <code>peak_width_ppm / 2</code> before integration.</li>
+<li><strong>Peak position merging</strong>: merges detected peak positions closer than <code>peak_width_ppm</code> before integration.</li>
 <li><strong>Zero-preserving square-root + Ward.D2 clustering</strong>: sets sub-threshold areas (<code>&lt;= area_min</code>) to <code>0</code>, takes square roots of the peak areas, and clusters with Euclidean distance (<code>dist_method = "euclidean"</code>) and <code>ward.D2</code> linkage.</li>
 <li><strong>Leaf-to-fraction alignment</strong>: matches sorted dendrogram leaf colors back to fraction labels via <code>labels(dend)</code>.</li>
 </ol>
@@ -304,7 +304,7 @@ window.Quarto = {
 <ul>
 <li><strong>Complete <code>fraction x taste</code> grid (<code>complete_grid = TRUE</code>)</strong>: every juror who tasted a fraction contributes to every descriptor sum; descriptors a juror did not name count as zero ratings and are imputed at <code>imputation_factor * min_v</code> (<code>0.5</code> times the smallest positive rating) before summing across jurors, completing the <code>fraction x taste</code> grid on that basis.</li>
 <li><strong>Kendall correlation by default (<code>correlation_method = "kendall"</code>)</strong>: uses Kendall’s <span class="math inline">\(\tau_b\)</span> for every ion-taste pair. Setting <code>correlation_method = "auto"</code> selects Pearson’s <span class="math inline">\(r\)</span> when both vectors pass a Shapiro-Wilk normality test (<span class="math inline">\(p &gt; 0.05\)</span>) and Kendall’s <span class="math inline">\(\tau_b\)</span> otherwise.</li>
-<li><strong>Greiner’s relation (<code>greiner_kendall = TRUE</code>)</strong>: maps Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> and tags transformed rows as <code>"kendall_greiner"</code> so <code>plot_correlations()</code> does not transform them twice.</li>
+<li><strong>Greiner’s relation (<code>greiner_kendall = FALSE</code> by default in <code>correlate_ion_taste_intensities()</code>, <code>TRUE</code> in <code>plot_correlations()</code>)</strong>: maps Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> and tags transformed rows as <code>"kendall_greiner"</code> so <code>plot_correlations()</code> does not transform them twice.</li>
 <li><strong>Configurable FDR scope (<code>fdr_scope</code>)</strong>: applies Benjamini-Hochberg adjustment per <code>"window"</code> (default), per <code>"taste"</code>, or <code>"global"</code>. Under the default <code>fdr_scope = "window"</code>, <code>p_adjusted</code> serves as a per-window screening score rather than controlling the false discovery rate across windows, widths, or tastes.</li>
 </ul>
 <div class="cell">
@@ -340,7 +340,7 @@ window.Quarto = {
 <span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">fdr_scope =</span> <span class="st">"window"</span></span>
 <span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmpzcsxb4/file20443d4592fc.tsv"</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpTpfDfK/file1c6045a84e90.tsv"</span></span>
 <span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
 <span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted</span></span>
 <span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>

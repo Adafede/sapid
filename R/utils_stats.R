@@ -104,8 +104,8 @@ fit_afc_psychometric <- function(
   }
 
   h_mat <- opt$hessian
-  h_sym <- if (all(is.finite(h_mat))) 0.5 * (h_mat + t(h_mat)) else NULL
-  chol_h <- if (!is.null(h_sym) && rcond(h_sym) > .Machine$double.eps) {
+  h_sym <- 0.5 * (h_mat + t(h_mat))
+  chol_h <- if (all(is.finite(h_sym)) && rcond(h_sym) > .Machine$double.eps) {
     tryCatch(chol(h_sym), error = function(e) NULL)
   } else {
     NULL

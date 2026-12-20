@@ -44,6 +44,7 @@ jobs:
           message(sprintf("Package coverage: %.2f%%", pct))
           covr::to_cobertura(cov)
           if (pct < 100) {
+            print(covr::zero_coverage(cov))
             stop(
               sprintf("Coverage %.2f%% is below the required 100%% floor.", pct),
               call. = FALSE

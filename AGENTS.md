@@ -19,7 +19,7 @@ LC-MS, CAD, TIMA, and 1D NMR datasets.
 
 ## Repository Map
 
-- `R/` (35 files, 24 exports in `NAMESPACE`): core package code, datasets
+- `R/` (29 files, 24 exports in `NAMESPACE`): core package code, datasets
   (`R/data.R`), package hooks (`R/sapid-package.R`), 34 NSE symbols
   (`R/globals.R`), palettes/scales/themes (`R/colors.R`), and internal helpers
   (`R/utils_*.R`, `R/*_helpers.R`).
@@ -27,10 +27,10 @@ LC-MS, CAD, TIMA, and 1D NMR datasets.
   `dictionary_generic`, `dictionary_napping`, `dictionary_specific`,
   `fractions`, `groups`, `napping_coordinates`, `napping_descriptors`,
   `profiles`) plus optional gitignored local research subdirs.
-- `inst/tinytest/` (12 `test_*.R` suites + `fixtures/`), invoked by
+- `inst/tinytest/` (16 `test_*.R` suites + `fixtures/`), invoked by
   `tests/tinytest.R`.
-- `inst/scripts/` (17 analysis scripts), `vignettes/` (1 vignette + 2 articles),
-  `man/` (34 `.Rd` files).
+- `inst/scripts/` (18 analysis scripts), `inst/batches/`, `vignettes/` (1
+  vignette + 2 articles), `man/` (36 `.Rd` files).
 - Tooling configs: `.air.toml` (`line-width = 80`), `.lintr`
   (`line_length_linter(120L)`), `prek.toml`, `inst/WORDLIST`.
 

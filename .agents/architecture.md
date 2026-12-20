@@ -2,14 +2,14 @@
 
 ## Module Layout
 
-  | Domain                       | Files in `R/`                                                                                                                                                                                                          | Notes                                                                                                                                                           |
-  | ---                          | ---                                                                                                                                                                                                                    | ---                                                                                                                                                             |
-  | Package & docs               | `sapid-package.R`, `data.R`, `colors.R`, `globals.R`                                                                                                                                                                   | Attach hook, roxygen dataset docs, palettes/scales/themes, 34 NSE globals                                                                                       |
-  | Internal utilities           | `utils_cascade.R`, `utils_data.R`, `utils_intensities.R`, `utils_stats.R`, `utils_xlsx.R`                                                                                                                              | `cascade` wrappers, coercion/pivoting, ion/taste prep, Pratt/AFC math, base `.xlsx` XML parser                                                                  |
-  | Dictionaries & session I/O   | `harmonize_terms.R`, `harmonize_terms_df.R`, `get_session_info.R`, `load_session.R`                                                                                                                                    | Word-boundary harmonization, FIZZ/napping metadata lookup, session loader                                                                                       |
-  | Sensory prep & filtering     | `prepare_profiles.R`, `prepare_napping.R`, `prepare_chasselas.R`, `prepare_concentration.R`, `load_consistent_profiles.R`                                                                                              | Raw `.xlsx` -> clean TSV tables; jury consistency filtering                                                                                                     |
-  | Sensory & psychometric plots | `plot_profiles.R`, `plot_napping.R`, `plot_chasselas_variation.R`, `plot_chasselas_modulation.R`, `plot_concentration.R`, `plot_descriptors_network.R`, `plot_informed_tasting.R`, `plot_matrices.R`, `geom_sigmoid.R` | Pure `prepare_*_plot_data()` helpers separated from `ggplot2`/`ggsave()` rendering, FactoMineR/SensoMineR napping plots, 3-AFC log-logistic psychometric curves |
-  | LC-MS / CAD / NMR            | `prepare_chemical_profiles.R`, `correlate_ion_taste_intensities.R`, `correlate_helpers.R`, `plot_correlations.R`, `plot_correlations_helpers.R`, `cluster_nmr.R`, `cluster_nmr_helpers.R`, `plot_chromatograms.R`      | MZmine/CAD/TIMA prep, ion-taste correlation windows, Bruker NMR clustering                                                                                      |
+  | Domain                       | Files in `R/`                                                                                                                                                                                                     | Notes                                                                                                                                                           |
+  | ---                          | ---                                                                                                                                                                                                               | ---                                                                                                                                                             |
+  | Package & docs               | `sapid-package.R`, `data.R`, `colors.R`, `globals.R`                                                                                                                                                              | Attach hook, roxygen dataset docs, palettes/scales/themes, 34 NSE globals                                                                                       |
+  | Internal utilities           | `utils_cascade.R`, `utils_data.R`, `utils_intensities.R`, `utils_stats.R`, `utils_xlsx.R`                                                                                                                         | `cascade` wrappers, coercion/pivoting, ion/taste prep, Pratt/AFC math, base `.xlsx` XML parser                                                                  |
+  | Dictionaries & session I/O   | `harmonize.R`, `sessions.R`                                                                                                                                                                                       | Word-boundary harmonization, FIZZ/napping metadata lookup, session loader                                                                                       |
+  | Sensory prep & filtering     | `prepare_sensory.R`, `load_consistent_profiles.R`                                                                                                                                                                 | Raw `.xlsx` -> clean TSV tables; jury consistency filtering                                                                                                     |
+  | Sensory & psychometric plots | `plot_profiles.R`, `plot_napping.R`, `plot_chasselas.R`, `plot_concentration.R`, `plot_descriptors_network.R`, `plot_informed_tasting.R`, `plot_matrices.R`, `geom_sigmoid.R`                                     | Pure `prepare_*_plot_data()` helpers separated from `ggplot2`/`ggsave()` rendering, FactoMineR/SensoMineR napping plots, 3-AFC log-logistic psychometric curves |
+  | LC-MS / CAD / NMR            | `prepare_chemical_profiles.R`, `correlate_ion_taste_intensities.R`, `correlate_helpers.R`, `plot_correlations.R`, `plot_correlations_helpers.R`, `cluster_nmr.R`, `cluster_nmr_helpers.R`, `plot_chromatograms.R` | MZmine/CAD/TIMA prep, ion-taste correlation windows, Bruker NMR clustering                                                                                      |
 
 ## Internal Helpers (`R/globals.R`, `R/utils_*.R`, `R/*_helpers.R`)
 
@@ -33,19 +33,21 @@
   `prepare_ion_intensities_df()`, `prepare_taste_intensities_df()`.
 - Pipeline helpers (`R/correlate_helpers.R`, `R/plot_correlations_helpers.R`,
   `R/cluster_nmr_helpers.R`): vectorized small-window Kendall + tie-stats math,
-  Greiner/TIMA/iridoid filtering, NMR peak merging and matrix clustering.
+  Greiner/TIMA/iridoid filtering, NMR peak merging and matrix clustering
+  (`detect_spec_peaks()`, `with_speaq_fallback()` serial fallback for `speaq`).
 
 ## Data & Behavior Invariants (Do Not Break)
 
-1. **Unicode word harmonization (`R/harmonize_terms.R`)**:
+1. **Unicode word harmonization (`R/harmonize.R`)**:
    - Dictionaries use UTF-8 (`dictionary_generic` / `dictionary_specific`:
      columns `original`, `translated`, `translated_simple`;
      `dictionary_napping`: `original`, `translated`).
    - `mode = "word"` must sort patterns by decreasing `nchar`, filter empty/`NA`
      originals, escape PCRE metacharacters, and match with `(*UCP)` delimiter
      lookarounds `(?<=^|[^\\p{L}\\p{N}_])...(?=$|[^\\p{L}\\p{N}_])` plus
-     `\x01...\x02` two-pass placeholders. Plain `\b` breaks accented French
-     terms (`ACIDITÉ`, `BOISÉ`, `FRUITÉ`, `SALÉ`) and leading hyphens.
+     `\x01...\x02` wrappers encoding placeholder indices with base-4 sentinel
+     tokens `\x03`–`\x06`. Plain `\b` breaks accented French terms (`ACIDITÉ`,
+     `BOISÉ`, `FRUITÉ`, `SALÉ`) and leading hyphens.
 2. **Custom library package attach (`R/sapid-package.R`)**:
    - `.onAttach()` must pass `lib.loc = libname` to
      `utils::citation(pkgname, lib.loc = libname)` guarded by explicit
@@ -84,5 +86,6 @@
      `order_numeric_labels()`, not lexicographically.
 8. **Backward-compatible unused parameters**:
    - `plot_profiles()` keeps unused `*_extract` parameters to avoid breaking
-     callers; do not remove them without a deprecation cycle, and document them
-     as ignored. Internal helpers carry no such parameters.
+     callers, emits a warning when supplied, and documents them as ignored; do
+     not remove them without a deprecation cycle. Internal helpers carry no such
+     parameters.

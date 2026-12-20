@@ -9,7 +9,8 @@
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:operation_2428 Validation
 #' @concept EDAM:data_2048 Report
-#' @param input_dir Path to the raw sensory sessions directory.
+#' @param input_dir Path to the raw sensory sessions directory (no default path
+#'   is assumed).
 #' @param sessions Integer vector of session numbers to process (default `1:7`).
 #' @param output Output TSV file path.
 #'
@@ -20,7 +21,7 @@
 #' prepare_chasselas()
 #' }
 prepare_chasselas <- function(
-  input_dir = "~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory",
+  input_dir = NULL,
   sessions = seq(1, 7),
   output = "data/processed/chasselas.tsv"
 ) {

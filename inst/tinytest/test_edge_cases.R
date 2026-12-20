@@ -11,6 +11,9 @@ source(
 ns <- asNamespace("sapid")
 prepare_taste_intensities_df <- get("prepare_taste_intensities_df", envir = ns)
 prepare_ion_intensities_df <- get("prepare_ion_intensities_df", envir = ns)
+build_fraction_windows <- get("build_fraction_windows", envir = ns)
+prepare_chasselas <- get("prepare_chasselas", envir = ns)
+prepare_concentration <- get("prepare_concentration", envir = ns)
 correlate_ion_taste_intensities <- get(
   "correlate_ion_taste_intensities",
   envir = ns
@@ -125,11 +128,12 @@ got_rand <- prepare_ion_intensities_df(
 )
 ref_mask <- matrix(FALSE, nrow = n_r, ncol = n_c)
 for (i in seq_len(n_r)) {
-  rv <- rle(is.finite(rand_mat[i, ]))
-  rc <- rep(rv$lengths * rv$values, rv$lengths)
-  ref_mask[i, ] <- (rc >= 3L) &
-    is.finite(rand_mat[i, ]) &
+  valid_i <- is.finite(rand_mat[i, ]) &
+    (rand_mat[i, ] > 0) &
     (rand_mat[i, ] >= 100)
+  rv <- rle(valid_i)
+  rc <- rep(rv$lengths * rv$values, rv$lengths)
+  ref_mask[i, ] <- (rc >= 3L) & valid_i
 }
 w_ref <- which(ref_mask, arr.ind = TRUE)
 ref_df <- data.frame(
@@ -142,6 +146,37 @@ ref_df <- ref_df[order(ref_df$fraction), , drop = FALSE]
 rownames(got_rand) <- NULL
 rownames(ref_df) <- NULL
 expect_identical(got_rand, ref_df)
+
+# Contiguous integer adjacency and strict positivity:
+# - Missing fraction 3 breaks a run across fractions 1, 2, 4, 5
+# - Zero intensity does not satisfy min_area_ion = 0
+ions_gap <- data.frame(
+  id = c(1L, 2L),
+  `datafile:s_M_01_01.mzML:area` = c(100, 0),
+  `datafile:s_M_02_01.mzML:area` = c(200, 0),
+  `datafile:s_M_04_01.mzML:area` = c(300, 100),
+  `datafile:s_M_05_01.mzML:area` = c(400, 200),
+  check.names = FALSE
+)
+res_gap_w3 <- prepare_ion_intensities_df(
+  ions_gap,
+  min_width = 3L,
+  min_area_ion = 0
+)
+expect_identical(nrow(res_gap_w3), 0L)
+res_gap_w2 <- prepare_ion_intensities_df(
+  ions_gap,
+  min_width = 2L,
+  min_area_ion = 0
+)
+expect_identical(res_gap_w2$fraction, c(1L, 2L, 4L, 4L, 5L, 5L))
+expect_identical(res_gap_w2$id_ion, c(1L, 1L, 1L, 2L, 1L, 2L))
+
+# build_fraction_windows() only emits contiguous integer windows
+expect_identical(
+  build_fraction_windows(c(5L, 1L, 2L, 2L, 4L), widths = 2:3),
+  list(c(1L, 2L), c(4L, 5L))
+)
 
 # 3. correlate_ion_taste_intensities: zero-variance taste, all-zero/non-finite ions, arg errors
 withr::with_tempdir({
@@ -233,6 +268,16 @@ expect_identical(merge_nmr_peaks(c(NA_real_, Inf, 3.5), 0.01), 3.5)
 expect_equal(
   merge_nmr_peaks(c(1.000, 1.004, 2.000), 0.01),
   c(1.002, 2.000),
+  tolerance = 1e-12
+)
+expect_equal(
+  merge_nmr_peaks(c(1.000, 1.006, 2.000), 0.01),
+  c(1.003, 2.000),
+  tolerance = 1e-12
+)
+expect_equal(
+  merge_nmr_peaks(c(1.000, 1.010, 1.021), 0.01),
+  c(1.005, 1.021),
   tolerance = 1e-12
 )
 expect_equal(
@@ -353,6 +398,31 @@ withr::with_tempdir({
     ),
     "No ion features passed"
   )
+  expect_error(
+    plot_correlations(input_correlations = corr_one, ylim_vals = c(10, 5)),
+    "ylim_vals"
+  )
+  expect_error(
+    plot_correlations(input_correlations = corr_one, taste_scales = c(300)),
+    "taste_scales"
+  )
+  expect_error(
+    plot_correlations(
+      input_correlations = corr_one,
+      taste_scales = c(BITTER = -1)
+    ),
+    "taste_scales"
+  )
+  expect_error(
+    plot_correlations(input_correlations = corr_one, target_class = ""),
+    "target_class"
+  )
+  expect_error(
+    plot_correlations(input_correlations = corr_one, target_taste = NA),
+    "target_taste"
+  )
+  expect_error(prepare_chasselas(input_dir = NULL), "input_dir")
+  expect_error(prepare_concentration(input_xlsx = NULL), "input_xlsx")
 })
 
 # Tie-breaking uses true window count (5 fractions) rather than string nchar
@@ -376,11 +446,7 @@ expect_identical(sort(res_tie$fraction), 1:5)
 # 6. geom_sigmoid() and sigmoid() edge geometry and validation
 vert <- sigmoid(3, 3, 0, 10, n = 2L, direction = "x")
 expect_identical(vert$x, c(3, 3))
-expect_equal(
-  vert$y,
-  c(stats::plogis(-5), stats::plogis(5)) * 10,
-  tolerance = 1e-12
-)
+expect_equal(vert$y, c(0, 10), tolerance = 1e-12)
 
 horiz <- sigmoid(10, 0, 4, 4, n = 5L, direction = "y")
 expect_identical(horiz$y, seq(4, 4, length.out = 5L))

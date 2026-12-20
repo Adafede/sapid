@@ -25,7 +25,11 @@ plot_correlations(
   widths = 5:9,
   rt_window = 0.5,
   greiner_kendall = TRUE,
-  complete_grid = TRUE
+  complete_grid = TRUE,
+  taste_scales = c(BITTER = 300, PUNGENT = 100),
+  ylim_vals = c(0, 100),
+  target_class = "iridoid",
+  target_taste = "BITTER"
 )
 }
 \arguments{
@@ -93,6 +97,21 @@ fraction contributes to every descriptor of that fraction: a descriptor
 the juror did not name counts as a zero rating and is imputed like one
 (\code{imputation_factor} times the smallest positive rating). The
 \verb{fraction x taste} grid is completed on that basis.}
+
+\item{taste_scales}{Named numeric vector of positive divisors applied to
+ion intensities in the third figure so dominant tastes share the y-axis
+(default \code{c(BITTER = 300, PUNGENT = 100)}). Set to \code{NULL} or \code{numeric(0)}
+to disable scaling.}
+
+\item{ylim_vals}{Optional numeric length-2 y-axis limits for the second
+figure (default \code{c(0, 100)}).}
+
+\item{target_class}{Character pattern matched case-insensitively against
+TIMA class annotations (\code{best_candidate_3} and \code{consensus_3}) for the
+second figure (default \code{"iridoid"}).}
+
+\item{target_taste}{Character taste descriptor selected for the second
+figure (default \code{"BITTER"}).}
 }
 \value{
 Named list with elements \code{plot_correlations_1},
@@ -121,9 +140,10 @@ controlled false discovery rate: with the default
 \code{fdr_scope = "window"} of \code{\link[=correlate_ion_taste_intensities]{correlate_ion_taste_intensities()}}, \code{p_adjusted}
 is adjusted only across the ions of one taste in one window.
 
-In the third figure, ion areas of \code{BITTER} and \code{PUNGENT} features are
-divided by 300 and 100 respectively so they share an axis with the other
-tastes; the axis label states the factors.
+In the third figure, ion areas for tastes named in \code{taste_scales} are
+divided by the corresponding factor (by default \code{BITTER} by 300 and
+\code{PUNGENT} by 100) so they share an axis with the other tastes; the axis
+label states the factors.
 }
 \examples{
 \dontrun{

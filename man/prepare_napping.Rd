@@ -5,7 +5,7 @@
 \title{Prepare napping coordinates and harmonized descriptors datasets}
 \usage{
 prepare_napping(
-  input_dir = "~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory",
+  input_dir = NULL,
   dictionary_generic_path = NULL,
   dictionary_napping_path = NULL,
   dictionary_specific_path = NULL,
@@ -15,7 +15,8 @@ prepare_napping(
 )
 }
 \arguments{
-\item{input_dir}{Path to the raw sensory sessions directory.}
+\item{input_dir}{Path to the raw sensory sessions directory (no default path
+is assumed).}
 
 \item{dictionary_generic_path}{Optional path or \code{data.frame} for generic
 dictionary (defaults to built-in \link{dictionary_generic}).}

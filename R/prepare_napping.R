@@ -9,7 +9,8 @@
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:operation_2428 Validation
 #' @concept EDAM:data_2048 Report
-#' @param input_dir Path to the raw sensory sessions directory.
+#' @param input_dir Path to the raw sensory sessions directory (no default path
+#'   is assumed).
 #' @param dictionary_generic_path Optional path or `data.frame` for generic
 #'   dictionary (defaults to built-in [dictionary_generic]).
 #' @param dictionary_napping_path Optional path or `data.frame` for napping
@@ -27,7 +28,7 @@
 #' prepare_napping()
 #' }
 prepare_napping <- function(
-  input_dir = "~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory",
+  input_dir = NULL,
   dictionary_generic_path = NULL,
   dictionary_napping_path = NULL,
   dictionary_specific_path = NULL,

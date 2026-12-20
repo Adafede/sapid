@@ -6,7 +6,8 @@
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:operation_2428 Validation
 #' @concept EDAM:data_2048 Report
-#' @param input_xlsx Path to the raw concentration `.xlsx` file.
+#' @param input_xlsx Path to the raw concentration `.xlsx` file (no default
+#'   path is assumed).
 #' @param output Output TSV file path.
 #'
 #' @return Output file path (`output`).
@@ -16,12 +17,20 @@
 #' prepare_concentration()
 #' }
 prepare_concentration <- function(
-  input_xlsx = paste0(
-    "~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory/",
-    "20210329_raw-extract/03_files/20210329_raw-extract.xlsx"
-  ),
+  input_xlsx = NULL,
   output = "data/processed/concentration_afc.tsv"
 ) {
+  if (
+    !is.character(input_xlsx) ||
+      length(input_xlsx) != 1L ||
+      is.na(input_xlsx) ||
+      !nzchar(input_xlsx)
+  ) {
+    stop(
+      "'input_xlsx' must be a single non-empty file path.",
+      call. = FALSE
+    )
+  }
   fmt_conc <- function(df) {
     if (!"concentration" %in% names(df)) {
       stop("Column 'concentration' not found in worksheet.", call. = FALSE)

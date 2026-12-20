@@ -5,13 +5,14 @@
 \title{Prepare Chasselas sensory panel dataset}
 \usage{
 prepare_chasselas(
-  input_dir = "~/switchdrive/SAPERE/02_raw-data/inhouse/02_sensory",
+  input_dir = NULL,
   sessions = seq(1, 7),
   output = "data/processed/chasselas.tsv"
 )
 }
 \arguments{
-\item{input_dir}{Path to the raw sensory sessions directory.}
+\item{input_dir}{Path to the raw sensory sessions directory (no default path
+is assumed).}
 
 \item{sessions}{Integer vector of session numbers to process (default \code{1:7}).}
 

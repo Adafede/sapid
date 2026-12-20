@@ -35,11 +35,17 @@ plot_chasselas_variation <- function(
   }
 
   deltas <- as.data.frame(
-    lapply(input_data, function(col_v) {
-      gsub("_", " ", as.character(col_v), fixed = TRUE)
+    lapply(names(input_data), function(nm) {
+      col_v <- input_data[[nm]]
+      if (nm == "value" || is.numeric(col_v)) {
+        col_v
+      } else {
+        gsub("_", " ", as.character(col_v), fixed = TRUE)
+      }
     }),
     stringsAsFactors = FALSE
   )
+  names(deltas) <- names(input_data)
   deltas$value <- as.numeric(deltas$value)
 
   deltas_before <- deltas[
@@ -76,7 +82,7 @@ plot_chasselas_variation <- function(
       color_scale +
       ggplot2::geom_violin() +
       ggplot2::geom_jitter(
-        position = ggplot2::position_jitter(width = 0.05),
+        position = ggplot2::position_jitter(width = 0.05, seed = 1L),
         alpha = 0.5
       ) +
       ggplot2::facet_wrap(facets = facet_formula, ncol = 3) +
@@ -87,29 +93,48 @@ plot_chasselas_variation <- function(
       theme_sapid_violin()
   }
 
+  make_pal_scale <- function(n_vals, base_pal) {
+    pal <- if (n_vals > length(base_pal)) {
+      grDevices::hcl.colors(n_vals, "Dark 3")
+    } else {
+      base_pal
+    }
+    ggplot2::scale_color_manual(values = pal)
+  }
+  n_jury <- length(unique(deltas_3$jury))
+  n_sess <- length(unique(deltas_3$session))
+  n_taste <- length(unique(deltas_3$taste))
+  taste_scale <- if (n_taste > 12L) {
+    ggplot2::scale_color_manual(
+      values = grDevices::hcl.colors(n_taste, "Dark 3")
+    )
+  } else {
+    ggplot2::scale_color_brewer(palette = "Paired")
+  }
+
   p_1 <- build_variation_panel(
     mapping = ggplot2::aes(x = jury, y = value, colour = jury),
     facet_formula = ~ as.character(taste),
     colour_label = "Jury",
-    color_scale = ggplot2::scale_color_manual(values = discrete_rainbow_14)
+    color_scale = make_pal_scale(n_jury, discrete_rainbow_14)
   )
   p_2 <- build_variation_panel(
     mapping = ggplot2::aes(x = taste, y = value, colour = taste),
     facet_formula = ~ as.character(jury),
     colour_label = "Taste",
-    color_scale = ggplot2::scale_color_brewer(palette = "Paired")
+    color_scale = taste_scale
   )
   p_3 <- build_variation_panel(
     mapping = ggplot2::aes(x = session, y = value, colour = session),
     facet_formula = ~ as.character(taste),
     colour_label = "Session",
-    color_scale = ggplot2::scale_color_manual(values = discrete_rainbow_7)
+    color_scale = make_pal_scale(n_sess, discrete_rainbow_7)
   )
   p_4 <- build_variation_panel(
     mapping = ggplot2::aes(x = taste, y = value, colour = taste),
     facet_formula = ~ as.character(session),
     colour_label = "Taste",
-    color_scale = ggplot2::scale_color_brewer(palette = "Paired")
+    color_scale = taste_scale
   )
 
   save_variation_pair <- function(p_a, p_b, out_path) {

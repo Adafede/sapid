@@ -88,6 +88,14 @@ plot_napping <- function(
 
   raw_coord <- load_dataset_or_file(input_coordinates, "napping_coordinates")
   df_coord <- raw_coord[raw_coord$session == session_tag, , drop = FALSE]
+  if (nrow(df_coord) == 0L) {
+    stop(
+      "No coordinate rows found for session '",
+      session_tag,
+      "'.",
+      call. = FALSE
+    )
+  }
   rownames(df_coord) <- gsub(
     "fraction_",
     "",
@@ -103,6 +111,14 @@ plot_napping <- function(
     ,
     drop = FALSE
   ]
+  if (nrow(table_words_prepared) == 0L) {
+    stop(
+      "No descriptor rows found for session '",
+      session_tag,
+      "'.",
+      call. = FALSE
+    )
+  }
 
   file_text_cleaned <- unique(
     table_words_prepared[,
@@ -127,15 +143,41 @@ plot_napping <- function(
   df_words_cleaned <- words_cleaned$cont.table |>
     data.frame()
 
-  df_coord <- df_coord[,
-    colSums(is.na(df_coord)) < nrow(df_coord),
-    drop = FALSE
-  ]
   if (ncol(df_coord) %% 2L != 0L) {
     stop(
       "Napping coordinates must come in X/Y column pairs; got ",
       ncol(df_coord),
-      " non-empty columns.",
+      " coordinate columns.",
+      call. = FALSE
+    )
+  }
+  pair_keep <- logical(ncol(df_coord))
+  n_pairs <- ncol(df_coord) %/% 2L
+  for (p in seq_len(n_pairs)) {
+    c1 <- 2L * p - 1L
+    c2 <- 2L * p
+    has_1 <- !all(is.na(df_coord[[c1]]))
+    has_2 <- !all(is.na(df_coord[[c2]]))
+    if (has_1 != has_2) {
+      stop(
+        "Napping coordinates must come in X/Y column pairs; incomplete pair: ",
+        names(df_coord)[c1],
+        ", ",
+        names(df_coord)[c2],
+        ".",
+        call. = FALSE
+      )
+    }
+    if (has_1 && has_2) {
+      pair_keep[c(c1, c2)] <- TRUE
+    }
+  }
+  df_coord <- df_coord[, pair_keep, drop = FALSE]
+  if (ncol(df_coord) == 0L) {
+    stop(
+      "No complete X/Y coordinate pairs remain for session '",
+      session_tag,
+      "'.",
       call. = FALSE
     )
   }

@@ -42,7 +42,7 @@ load_consistent_profiles <- function(
   }
 
   profiles_df <- if (is.character(input)) {
-    data.table::fread(input, data.table = FALSE)
+    unique(data.table::fread(input, data.table = FALSE))
   } else {
     unique(as.data.frame(input, stringsAsFactors = FALSE))
   }
@@ -78,13 +78,13 @@ load_consistent_profiles <- function(
 
   out$value <- as.numeric(out$value)
   if (normalize_panelists) {
-    pos_vals <- out$value[!is.na(out$value) & out$value > 0]
+    pos_vals <- out$value[is.finite(out$value) & out$value > 0]
     global_rms <- if (length(pos_vals) > 0L) sqrt(mean(pos_vals^2)) else 1
     jury_rms <- stats::ave(
       out$value,
       out$jury,
       FUN = function(v) {
-        vp <- v[!is.na(v) & v > 0]
+        vp <- v[is.finite(v) & v > 0]
         if (length(vp) == 0L) global_rms else sqrt(mean(vp^2))
       }
     )
@@ -103,8 +103,8 @@ load_consistent_profiles <- function(
     FUN = function(x) sum(x, na.rm = TRUE)
   )
 
-  out <- out[order(out$sum_taste, decreasing = TRUE), , drop = FALSE]
-  out$group <- match(out$sum_taste, unique(out$sum_taste))
+  out <- out[order(-out$sum_taste, out$taste), , drop = FALSE]
+  out$group <- match(out$taste, unique(out$taste))
   rownames(out) <- NULL
   out
 }

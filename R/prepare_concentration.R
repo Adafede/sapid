@@ -26,9 +26,11 @@ prepare_concentration <- function(
     if (!"concentration" %in% names(df)) {
       stop("Column 'concentration' not found in worksheet.", call. = FALSE)
     }
-    df$concentration <- format(
-      round(as.numeric(df$concentration), digits = 2),
-      nsmall = 2
+    conc_num <- as.numeric(df$concentration)
+    df$concentration <- ifelse(
+      is.na(conc_num),
+      NA_character_,
+      sprintf("%.2f", conc_num)
     )
     df
   }

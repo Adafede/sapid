@@ -64,6 +64,7 @@ plot_informed_tasting <- function(
       ) +
       ggplot2::scale_fill_manual(
         values = plot_data$colors,
+        na.value = "#777777",
         guide = if (show_guide) "legend" else "none"
       ) +
       ggplot2::labs(title = title, fill = "Taste") +
@@ -134,6 +135,12 @@ prepare_informed_tasting_plot_data <- function(
     mass = as.numeric(raw_fractions$mass),
     stringsAsFactors = FALSE
   )
+  if (any(!is.finite(fraction_masses$mass) | fraction_masses$mass < 0)) {
+    stop(
+      "plot_informed_tasting(): fraction masses must be finite and non-negative.",
+      call. = FALSE
+    )
+  }
 
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
   check_required_cols(
@@ -141,8 +148,9 @@ prepare_informed_tasting_plot_data <- function(
     c("concentration", "taste", "value"),
     "plot_informed_tasting()"
   )
+  conc_num <- as.numeric(raw_conc$concentration)
   conc_sub <- raw_conc[
-    abs(as.numeric(raw_conc$concentration) - raw_concentration) < 1e-9,
+    !is.na(conc_num) & abs(conc_num - raw_concentration) < 1e-9,
     ,
     drop = FALSE
   ]
@@ -154,6 +162,20 @@ prepare_informed_tasting_plot_data <- function(
       call. = FALSE
     )
   }
+  conc_sub$value <- as.numeric(conc_sub$value)
+  if (any(!is.finite(conc_sub$value) | conc_sub$value < 0)) {
+    stop(
+      "plot_informed_tasting(): raw tasting values must be finite and non-negative.",
+      call. = FALSE
+    )
+  }
+  raw_map <- c(
+    "amer" = "BITTER",
+    "astringence moyenne" = "ASTRINGENT",
+    "beaucoup de volume au depart" = "VOLUME"
+  )
+  mapped <- raw_map[conc_sub$taste]
+  conc_sub$taste <- ifelse(!is.na(mapped), unname(mapped), conc_sub$taste)
   taste_raw <- stats::aggregate(value ~ taste, data = conc_sub, FUN = sum)
   raw_total <- sum(taste_raw$value)
   if (!is.finite(raw_total) || raw_total <= 0) {
@@ -163,13 +185,6 @@ prepare_informed_tasting_plot_data <- function(
     )
   }
   taste_raw$value <- taste_raw$value / raw_total
-  raw_map <- c(
-    "amer" = "BITTER",
-    "astringence moyenne" = "ASTRINGENT",
-    "beaucoup de volume au depart" = "VOLUME"
-  )
-  mapped <- raw_map[taste_raw$taste]
-  taste_raw$taste <- ifelse(!is.na(mapped), unname(mapped), taste_raw$taste)
 
   prof_df <- load_dataset_or_file(file_taste_informed, "profiles")
   prof_filtered <- load_consistent_profiles(

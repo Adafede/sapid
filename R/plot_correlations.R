@@ -107,6 +107,45 @@ plot_correlations <- function(
   greiner_kendall = TRUE,
   complete_grid = TRUE
 ) {
+  validate_correlate_args(widths, min_jury, imputation_factor, min_area_ion)
+  mode <- match.arg(mode, c("pos", "neg"))
+  if (!is_scalar_finite(max_pval) || max_pval <= 0 || max_pval > 1) {
+    stop("'max_pval' must be a single numeric value in (0, 1].", call. = FALSE)
+  }
+  if (!is_scalar_finite(min_confidence)) {
+    stop(
+      "'min_confidence' must be a single finite numeric value.",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(min_consistency)) {
+    stop(
+      "'min_consistency' must be a single finite numeric value.",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(min_corr) || min_corr < -1 || min_corr > 1) {
+    stop(
+      "'min_corr' must be a single numeric value in [-1, 1].",
+      call. = FALSE
+    )
+  }
+  if (
+    !is_scalar_finite(min_intense_ions_ratio) ||
+      min_intense_ions_ratio < 0 ||
+      min_intense_ions_ratio > 1
+  ) {
+    stop(
+      "'min_intense_ions_ratio' must be a single numeric value in [0, 1].",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(rt_window) || rt_window < 0) {
+    stop(
+      "'rt_window' must be a single non-negative finite number.",
+      call. = FALSE
+    )
+  }
   min_width <- min(widths)
 
   correlations <- apply_greiner_idempotent(
@@ -339,7 +378,8 @@ build_correlation_scatter_panel <- function(
     ggplot2::geom_smooth(linewidth = 0.5, method = "lm", formula = y ~ x) +
     ggrepel::geom_text_repel(
       mapping = ggplot2::aes(label = as.character(fraction)),
-      size = 5
+      size = 5,
+      seed = 1L
     ) +
     ggplot2::xlab("Ion intensity") +
     ggplot2::ylab(ylab_txt) +

@@ -54,7 +54,7 @@ plot_concentration <- function(
     ggplot2::geom_violin() +
     ggplot2::scale_x_log10() +
     ggplot2::geom_jitter(
-      position = ggplot2::position_jitter(width = 0.05),
+      position = ggplot2::position_jitter(width = 0.05, seed = 1L),
       alpha = 0.5
     ) +
     scale_color_concentration() +
@@ -185,7 +185,11 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     stop("plot_concentration(): input data is empty.", call. = FALSE)
   }
 
-  prepared$correct_percent <- prepared$afc_correct / prepared$afc_total
+  prepared$correct_percent <- ifelse(
+    prepared$afc_total > 0,
+    prepared$afc_correct / prepared$afc_total,
+    NA_real_
+  )
   raw_panel_key <- paste(
     prepared$concentration,
     prepared$jury,
@@ -215,7 +219,11 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     ct_key,
     FUN = function(v) mean(v, na.rm = TRUE)
   )
-  prepared$m <- prepared$n * prepared$value
+  prepared$m <- stats::ave(
+    prepared$value,
+    ct_key,
+    FUN = function(v) sum(v, na.rm = TRUE)
+  )
 
   dedup_key <- paste(
     prepared$concentration,
@@ -233,16 +241,23 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   counted <- counted[order(counted$m, counted$n), , drop = FALSE]
   conc_num_vec <- as.numeric(counted$concentration)
   counted$conc_facet <- fct_reorder_base(
-    paste(format(round(conc_num_vec, digits = 2), nsmall = 2), "[mg/L]"),
+    paste(sprintf("%.2f", conc_num_vec), "[mg/L]"),
     conc_num_vec,
     fun = min
   )
 
-  afc_unique <- unique(prepared[,
-    c("concentration", "afc_correct", "afc_total", "correct_percent"),
+  prepared$conc_num <- as.numeric(prepared$concentration)
+  afc_unique <- prepared[
+    !duplicated(prepared$conc_num),
+    c(
+      "concentration",
+      "afc_correct",
+      "afc_total",
+      "correct_percent",
+      "conc_num"
+    ),
     drop = FALSE
-  ])
-  afc_unique$conc_num <- as.numeric(afc_unique$concentration)
+  ]
   afc_unique <- afc_unique[order(afc_unique$conc_num), , drop = FALSE]
   afc_fit <- fit_afc_psychometric(
     conc = afc_unique$conc_num,

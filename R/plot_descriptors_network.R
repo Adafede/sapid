@@ -36,6 +36,13 @@ plot_descriptors_network <- function(
     vertices = net_data$vertices
   )
 
+  n_colors <- nlevels(net_data$vertices$color)
+  node_pal <- if (n_colors > length(discrete_rainbow_14)) {
+    grDevices::hcl.colors(n_colors, "Dark 3")
+  } else {
+    discrete_rainbow_14
+  }
+
   plot <- ggraph::ggraph(mygraph) +
     ggraph::geom_edge_arc(
       ggplot2::aes(edge_alpha = weight),
@@ -51,10 +58,11 @@ plot_descriptors_network <- function(
     ggraph::geom_node_text(
       ggplot2::aes(label = name, size = size, color = color),
       repel = TRUE,
+      seed = 1L,
       show.legend = FALSE
     ) +
     ggplot2::scale_color_manual(
-      values = discrete_rainbow_14,
+      values = node_pal,
       na.value = "#767676"
     ) +
     ggplot2::theme_void()
@@ -176,7 +184,7 @@ prepare_descriptors_network_plot_data <- function(input = NULL) {
     all.x = TRUE,
     sort = FALSE
   )
-  is_frac <- grepl("fraction", table_vertices$name, fixed = TRUE)
+  is_frac <- table_vertices$name %in% from_only
   table_vertices$size[is_frac] <- 1
   table_vertices$sum <- stats::ave(
     table_vertices$size,

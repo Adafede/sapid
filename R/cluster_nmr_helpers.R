@@ -4,7 +4,9 @@ validate_cluster_nmr_args <- function(
   ppm_min,
   ppm_max,
   range_exclude_area,
-  range_without_peaks
+  range_without_peaks,
+  area_min = 0,
+  ylim = c(0, 5E10)
 ) {
   if (!is_scalar_int_ge(k, 1L)) {
     stop("'k' must be a positive integer.", call. = FALSE)
@@ -15,6 +17,12 @@ validate_cluster_nmr_args <- function(
       call. = FALSE
     )
   }
+  if (!is_scalar_finite(area_min) || area_min < 0) {
+    stop(
+      "'area_min' must be a single non-negative finite number.",
+      call. = FALSE
+    )
+  }
   if (
     !is_scalar_finite(ppm_min) ||
       !is_scalar_finite(ppm_max) ||
@@ -22,12 +30,13 @@ validate_cluster_nmr_args <- function(
   ) {
     stop("'ppm_min' must be strictly less than 'ppm_max'.", call. = FALSE)
   }
-  for (rng_nm in c("range_exclude_area", "range_without_peaks")) {
-    rng <- if (rng_nm == "range_exclude_area") {
-      range_exclude_area
-    } else {
-      range_without_peaks
-    }
+  for (rng_nm in c("range_exclude_area", "range_without_peaks", "ylim")) {
+    rng <- switch(
+      rng_nm,
+      range_exclude_area = range_exclude_area,
+      range_without_peaks = range_without_peaks,
+      ylim = ylim
+    )
     if (!is_finite_range2(rng)) {
       stop(
         "'",
@@ -81,6 +90,7 @@ build_nmr_peak_matrix <- function(meta_df, range_exclude_area, area_min) {
     )
   }
   num_mat[!is.finite(num_mat) | num_mat <= area_min] <- 0
+  num_mat[num_mat < 0] <- 0
   peak_mat <- sqrt(num_mat)
   rownames(peak_mat) <- frac_short
   peak_mat
@@ -115,7 +125,11 @@ cluster_nmr_matrix <- function(peak_mat, k, dist_method) {
   }
   hc <- stats::hclust(dist_mat, method = "ward.D2")
 
-  paired_k <- paired[seq_len(min(k, length(paired)))]
+  paired_k <- if (k > length(paired)) {
+    grDevices::hcl.colors(k, "Dark 3")
+  } else {
+    paired[seq_len(k)]
+  }
   dend <- hc |>
     stats::as.dendrogram() |>
     dendextend::set("branches_k_color", k = k, value = paired_k) |>
@@ -145,7 +159,8 @@ build_nmr_spectra_plot <- function(
   groups,
   ppm_min,
   ppm_max,
-  ylim
+  ylim,
+  leaf_order = NULL
 ) {
   axis_ppm <- round(as.numeric(dataset_fractions$axis), digits = 3L)
   data_mat <- as.matrix(dataset_fractions$data_1r)
@@ -170,7 +185,11 @@ build_nmr_spectra_plot <- function(
     ),
     stringsAsFactors = FALSE
   )
-  table_xy_ready$rowname <- fct_rev_base(table_xy_ready$rowname)
+  table_xy_ready$rowname <- if (!is.null(leaf_order)) {
+    factor(table_xy_ready$rowname, levels = rev(as.character(leaf_order)))
+  } else {
+    fct_rev_base(table_xy_ready$rowname)
+  }
 
   table_xy_ready |>
     ggplot2::ggplot(

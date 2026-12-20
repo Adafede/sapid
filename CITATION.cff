@@ -2,7 +2,7 @@
 # CITATION.cff file created with {cffr} R package
 # See also: https://docs.ropensci.org/cffr/
 # ------------------------------------------------
-
+ 
 cff-version: 1.2.0
 message: 'To cite package "sapid" in publications use:'
 type: software
@@ -30,7 +30,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0003-0443-9902
   year: '2026'
   notes: R package, version 0.0.0.9002
-repository: https://bioconductor.org/
+repository: https://github.com/adafede/sapid
 repository-code: https://github.com/adafede/sapid
 url: https://adafede.github.io/sapid/
 contact:
@@ -185,6 +185,7 @@ references:
     given-names: Adriano
     email: adafede@gmail.com
     orcid: https://orcid.org/0000-0003-0443-9902
+  year: '2026'
   version: '>= 0.0.0.9002'
 - type: software
   title: 'data.table: Extension of `data.frame`'
@@ -564,3 +565,4 @@ references:
   year: '2026'
   doi: 10.32614/CRAN.package.withr
   version: '>= 3.0.3'
+

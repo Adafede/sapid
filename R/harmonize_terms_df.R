@@ -108,9 +108,13 @@ harmonize_terms_df <- function(
     NA_character_
 
   expanded$taste <- ifelse(
-    !is.na(expanded$intensity),
-    paste(expanded$newValue, expanded$intensity, sep = "_"),
-    expanded$newValue
+    is.na(expanded$newValue),
+    NA_character_,
+    ifelse(
+      !is.na(expanded$intensity),
+      paste(expanded$newValue, expanded$intensity, sep = "_"),
+      expanded$newValue
+    )
   )
   expanded <- expanded[!is.na(expanded$taste), , drop = FALSE]
 

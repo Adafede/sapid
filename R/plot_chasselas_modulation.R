@@ -51,17 +51,18 @@ plot_chasselas_modulation <- function(
       color_scale +
       ggplot2::geom_violin() +
       ggplot2::geom_jitter(
-        position = ggplot2::position_jitter(width = 0.05),
+        position = ggplot2::position_jitter(width = 0.05, seed = 1L),
         alpha = 0.5
       ) +
       ggplot2::facet_wrap(facets = facet_formula, scales = "free") +
       ggplot2::theme_minimal() +
       ggplot2::ylab(label = "Intensity difference") +
       ggplot2::labs(colour = colour_label, caption = caption_label) +
-      ggplot2::ylim(-8, 8) +
+      ggplot2::coord_cartesian(ylim = c(-8, 8)) +
       theme_sapid_violin(plot.caption = ggplot2::element_text(face = "bold")) +
       ggplot2::geom_text(
-        text_mapping,
+        data = plot_data$tests,
+        mapping = text_mapping,
         color = "black",
         size = 8,
         vjust = 0
@@ -130,6 +131,13 @@ prepare_chasselas_modulation_plot_data <- function(
   if (nrow(deltas_3) == 0L) {
     stop(
       "plot_chasselas_modulation(): no rows match Chasselas taste descriptors.",
+      call. = FALSE
+    )
+  }
+  deltas_3 <- deltas_3[is.finite(deltas_3$delta), , drop = FALSE]
+  if (nrow(deltas_3) == 0L) {
+    stop(
+      "plot_chasselas_modulation(): no finite delta rows match Chasselas taste descriptors.",
       call. = FALSE
     )
   }

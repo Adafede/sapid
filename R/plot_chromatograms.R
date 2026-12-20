@@ -86,7 +86,7 @@ plot_chromatograms <- function(
     group = as.character(table_groups$group),
     stringsAsFactors = FALSE
   )
-  data_full <- merge(data_full, groups_lookup, by = "id", all = TRUE)
+  data_full <- merge(data_full, groups_lookup, by = "id", all.x = TRUE)
 
   id_group_pairs <- unique(data_full[, c("id", "group"), drop = FALSE])
   color_values <- stats::setNames(id_group_pairs$group, id_group_pairs$id)

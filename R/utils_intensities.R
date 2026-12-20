@@ -22,6 +22,9 @@ prepare_ion_intensities_df <- function(
   if (length(area_cols) == 0L || nrow(raw_ions) == 0L) {
     return(empty_ions())
   }
+  if (!"id" %in% names(raw_ions)) {
+    stop("Column 'id' not found in ion table.", call. = FALSE)
+  }
 
   keep_cols <- unique(c(
     intersect(c("id", "rt", "mz"), names(raw_ions)),
@@ -106,7 +109,7 @@ prepare_taste_intensities_df <- function(
   }
 
   val <- as.numeric(prof$value)
-  val[!is.finite(val) | val == 0] <- NA_real_
+  val[!is.finite(val) | val <= 0] <- NA_real_
   pos_vals <- val[!is.na(val) & val > 0]
   if (length(pos_vals) == 0L) {
     warning(

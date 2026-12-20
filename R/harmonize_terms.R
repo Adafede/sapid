@@ -52,6 +52,9 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   ord <- order(nchar(orig_chr), decreasing = TRUE)
   prepared_dict <- dict_df[ord, , drop = FALSE]
   patterns <- mark_utf8(prepared_dict$original)
+  if (mode %in% c("word", "fixed")) {
+    patterns <- toupper(patterns)
+  }
 
   replacement <- if ("translated_simple" %in% names(prepared_dict)) {
     mark_utf8(prepared_dict$translated_simple)
@@ -76,7 +79,7 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
       "(?=$|[^\\p{L}\\p{N}_])"
     )
   } else if (mode == "substring") {
-    paste0("\x01[^\x02]*\x02(*SKIP)(*FAIL)|(?:", patterns, ")")
+    paste0("\x01[^\x02]*\x02(*SKIP)(*FAIL)|(?i:", patterns, ")")
   } else {
     patterns
   }

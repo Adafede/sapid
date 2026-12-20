@@ -114,7 +114,13 @@ pivot_cols_long <- function(
     sub_df$value <- value_fn(df[[col_nm]])
     sub_df[!is.na(sub_df$value), , drop = FALSE]
   })
-  do.call(rbind, parts)
+  if (length(parts) == 0L) {
+    return(NULL)
+  }
+  as.data.frame(
+    data.table::rbindlist(parts, use.names = TRUE),
+    stringsAsFactors = FALSE
+  )
 }
 
 pivot_numeric_descriptors_long <- function(df) {

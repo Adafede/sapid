@@ -469,6 +469,18 @@ withr::with_tempdir({
       input_descriptors = napping_descriptors,
       sessions = 2L
     ),
+    "No coordinate rows found"
+  )
+  expect_error(
+    plot_napping(
+      input_coordinates = napping_coordinates[
+        napping_coordinates$session == "session_02",
+        ,
+        drop = FALSE
+      ][1:2, , drop = FALSE],
+      input_descriptors = napping_descriptors,
+      sessions = 2L
+    ),
     "differing number of rows"
   )
 

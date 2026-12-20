@@ -410,7 +410,7 @@ correlate_window_for_taste <- function(
   list(
     id_ion = info$comp_ions,
     id_taste = rep(taste, n_c),
-    fractions = rep(paste(fractions_list, collapse = " "), n_c),
+    fractions = rep(paste(fractions[f_rows], collapse = " "), n_c),
     correlation = cor_v,
     p_value = pval_v,
     p_adjusted = if (fdr_scope == "window") {

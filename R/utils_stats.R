@@ -21,20 +21,8 @@ pratt_wilcox_pvalue <- function(x, md = 0) {
   abs_nz <- abs(diffs[nz_idx])
   r_nz <- rank(abs_nz, ties.method = "average") + n0
   w_plus <- sum(r_nz[diffs[nz_idx] > 0])
-  mu_w <- (n * (n + 1) - n0 * (n0 + 1)) / 4
-  tab_ties <- table(abs_nz)
-  tie_counts <- as.numeric(tab_ties[tab_ties > 1L])
-  tie_corr <- if (length(tie_counts) > 0L) {
-    sum(tie_counts * (tie_counts - 1) * (tie_counts + 1)) / 2
-  } else {
-    0
-  }
-  var_w <- (n *
-    (n + 1) *
-    (2 * n + 1) -
-    n0 * (n0 + 1) * (2 * n0 + 1) -
-    tie_corr) /
-    24
+  mu_w <- sum(r_nz) / 2
+  var_w <- sum(r_nz^2) / 4
   z <- (abs(w_plus - mu_w) - 0.5) / sqrt(var_w)
   if (z <= 0) {
     return(1)
@@ -53,10 +41,16 @@ fit_afc_psychometric <- function(
   if (length(conc) != length(k) || length(conc) != length(n)) {
     stop("'conc', 'k', and 'n' must have the same length.", call. = FALSE)
   }
-  if (!is.numeric(m) || length(m) != 1L || is.na(m) || m < 2) {
+  if (!is_scalar_finite(m) || m < 2) {
     stop("'m' must be a single numeric value >= 2.", call. = FALSE)
   }
-  valid <- !is.na(conc) & !is.na(k) & !is.na(n) & (conc > 0) & (n > 0)
+  if (!is_scalar_finite(lambda) || lambda < 0) {
+    stop("'lambda' must be a single non-negative finite number.", call. = FALSE)
+  }
+  if (!is_scalar_int_ge(n_grid, 2L)) {
+    stop("'n_grid' must be a single integer >= 2.", call. = FALSE)
+  }
+  valid <- is.finite(conc) & is.finite(k) & is.finite(n) & (conc > 0) & (n > 0)
   conc <- as.numeric(conc[valid])
   k <- as.numeric(k[valid])
   n <- as.numeric(n[valid])
@@ -110,8 +104,14 @@ fit_afc_psychometric <- function(
   }
 
   h_mat <- opt$hessian
-  if (all(is.finite(h_mat)) && rcond(h_mat) > .Machine$double.eps) {
-    cov_mat <- solve(h_mat)
+  h_sym <- if (all(is.finite(h_mat))) 0.5 * (h_mat + t(h_mat)) else NULL
+  chol_h <- if (!is.null(h_sym) && rcond(h_sym) > .Machine$double.eps) {
+    tryCatch(chol(h_sym), error = function(e) NULL)
+  } else {
+    NULL
+  }
+  if (!is.null(chol_h)) {
+    cov_mat <- chol2inv(chol_h)
   } else {
     warning(
       "Hessian is singular or non-finite; confidence band is NA.",

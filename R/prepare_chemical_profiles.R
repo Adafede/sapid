@@ -65,18 +65,21 @@ prepare_chemical_profiles <- function(
     "end_fractions",
     scalar = TRUE
   )
+  if (start_extract > end_extract) {
+    stop("'start_extract' must be <= 'end_extract'.", call. = FALSE)
+  }
+  if (start_fractions > end_fractions) {
+    stop("'start_fractions' must be <= 'end_fractions'.", call. = FALSE)
+  }
 
   run_peak_range <- function(start_idx, end_idx, export_dir, features_path) {
-    if (start_idx <= end_idx) {
-      for (idx in seq.int(start_idx, end_idx)) {
-        cascade::process_compare_peaks(
-          export_dir = export_dir,
-          file = mzmls[idx],
-          features = features_path,
-          min_intensity = min_intensity
-        )
-        gc()
-      }
+    for (idx in seq.int(start_idx, end_idx)) {
+      cascade::process_compare_peaks(
+        export_dir = export_dir,
+        file = mzmls[idx],
+        features = features_path,
+        min_intensity = min_intensity
+      )
     }
   }
 

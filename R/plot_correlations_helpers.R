@@ -39,7 +39,13 @@ deduplicate_confident_candidates <- function(
   } else {
     rep(0, nrow(candidates))
   }
-  ik_rt_key <- paste(candidates$inchikey_2D, rt_bin, sep = "\r")
+  ik_chr <- as.character(candidates$inchikey_2D)
+  has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
+  ik_rt_key <- ifelse(
+    has_ik,
+    paste(ik_chr, rt_bin, sep = "\r"),
+    paste0("__NO_IK__\r", seq_len(nrow(candidates)))
+  )
   max_by_ik <- stats::ave(
     candidates$intensity_ion,
     ik_rt_key,
@@ -243,13 +249,20 @@ select_bitter_iridoid_correlations <- function(
     )
   }
 
+  ik_chr <- as.character(bitter_irid$inchikey_2D)
+  has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
+  ik_key <- ifelse(
+    has_ik,
+    ik_chr,
+    paste0("__NO_IK__\r", seq_len(nrow(bitter_irid)))
+  )
   max_corr_ik <- stats::ave(
     bitter_irid$correlation,
-    bitter_irid$inchikey_2D,
-    FUN = max
+    ik_key,
+    FUN = function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
   )
   bitter_irid <- bitter_irid[
-    bitter_irid$correlation == max_corr_ik,
+    !is.na(bitter_irid$correlation) & bitter_irid$correlation == max_corr_ik,
     ,
     drop = FALSE
   ]
@@ -319,9 +332,9 @@ build_correlation_profile_data <- function(
     sep = "\r"
   )
   corr_match_key <- paste(
-    profiles_correlation$fraction,
-    profiles_correlation$median,
-    profiles_correlation$taste,
+    prof_corr_taste$fraction,
+    prof_corr_taste$median,
+    prof_corr_taste$taste,
     sep = "\r"
   )
   profile_anti_taste <- all_taste_rows[

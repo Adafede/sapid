@@ -46,13 +46,14 @@ load_confident_candidates <- function(
   annotation_path,
   mode,
   min_confidence,
-  as_df = FALSE
+  as_df = FALSE,
+  species = "Swertia chirayita"
 ) {
   ann_dt <- data.table::fread(annotation_path)
   ann_dt[, mode := mode]
   best_cand <- .cascade_keep_best_candidates(ann_dt)
   best_cand[, `:=`(
-    species = "Swertia chirayita",
+    species = species,
     feature_id = as.numeric(feature_id)
   )]
   out <- .cascade_make_confident(best_cand, score = min_confidence)

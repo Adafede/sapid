@@ -145,7 +145,9 @@ cluster_nmr <- function(
     ppm_min = ppm_min,
     ppm_max = ppm_max,
     range_exclude_area = range_exclude_area,
-    range_without_peaks = range_without_peaks
+    range_without_peaks = range_without_peaks,
+    area_min = area_min,
+    ylim = ylim
   )
 
   dirnames <- nmr_dir |>
@@ -250,7 +252,8 @@ cluster_nmr <- function(
     clust_res$groups,
     ppm_min = ppm_min,
     ppm_max = ppm_max,
-    ylim = ylim
+    ylim = ylim,
+    leaf_order = as.character(labels(clust_res$dend))
   )
 
   ensure_dir(dirname(output_figure))

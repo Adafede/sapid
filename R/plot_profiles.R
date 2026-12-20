@@ -226,6 +226,26 @@ prepare_profiles_plot_data <- function(
       call. = FALSE
     )
   }
+  stems_inf <- sub(
+    "featuresInformed_cad\\.tsv$",
+    "",
+    basename(features_informed_fractions)
+  )
+  stems_not <- sub(
+    "featuresNotInformed_cad\\.tsv$",
+    "",
+    basename(features_not_informed_fractions)
+  )
+  if (!setequal(stems_inf, stems_not)) {
+    stop(
+      "plot_profiles(): mismatched CAD informed and non-informed peak table ",
+      "stems in 'peaks_dir_fractions'.",
+      call. = FALSE
+    )
+  }
+  features_not_informed_fractions <- features_not_informed_fractions[
+    match(stems_inf, stems_not)
+  ]
 
   sample_names <- gsub(
     ":area",

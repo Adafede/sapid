@@ -121,6 +121,23 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
   if (!is.null(p_nmr)) {
     expect_identical(levels(p_nmr$data$rowname), rev(leaf_ord))
   }
+  p_nmr_default <- tryCatch(
+    build_nmr_spectra_plot(
+      fake_nmr,
+      groups_3,
+      ppm_min = 0,
+      ppm_max = 3,
+      ylim = c(0, 10),
+      leaf_order = NULL
+    ),
+    error = function(e) NULL
+  )
+  if (!is.null(p_nmr_default)) {
+    expect_identical(
+      levels(p_nmr_default$data$rowname),
+      c("3", "2", "1")
+    )
+  }
 }
 
 # 2. utils_stats: validation and Cholesky PD check
@@ -540,6 +557,26 @@ expect_error(
   ),
   "incomplete pair"
 )
+desc_other <- napping_descriptors[napping_descriptors$session != "session_02", ]
+expect_error(
+  plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = desc_other,
+    sessions = 2L
+  ),
+  "No descriptor rows found for session 'session_02'"
+)
+coords_all_na <- as.data.frame(napping_coordinates)
+coord_cols <- setdiff(names(coords_all_na), c("fraction", "session"))
+coords_all_na[coords_all_na$session == "session_02", coord_cols] <- NA_real_
+expect_error(
+  plot_napping(
+    input_coordinates = coords_all_na,
+    input_descriptors = napping_descriptors,
+    sessions = 2L
+  ),
+  "No complete X/Y coordinate pairs remain for session 'session_02'"
+)
 
 net_in <- data.frame(
   fraction = c("sample_1", "sample_2"),
@@ -580,6 +617,22 @@ withr::with_tempdir({
   plot_chasselas_modulation(input = chas_na, output = out_mod)
   expect_valid_pdf(out_mod)
 })
+chas_all_na_delta <- data.frame(
+  date = c("2024-01-01", "2024-01-01"),
+  jury = c("J1", "J1"),
+  session = c("session_01", "session_01"),
+  taste = c("sourness", "sourness"),
+  product = c("product_1before", "product_2after"),
+  value = c(5, NA_real_),
+  stringsAsFactors = FALSE
+)
+expect_error(
+  plot_chasselas_modulation(
+    input = chas_all_na_delta,
+    output = file.path(tempdir(), "unused_mod.pdf")
+  ),
+  "no finite delta rows match Chasselas taste descriptors"
+)
 
 # Chasselas variation handles >14 jurors and >7 sessions safely
 chas_ext <- data.frame(

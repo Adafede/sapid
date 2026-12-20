@@ -103,14 +103,7 @@ plot_chasselas_variation <- function(
   }
   n_jury <- length(unique(deltas_3$jury))
   n_sess <- length(unique(deltas_3$session))
-  n_taste <- length(unique(deltas_3$taste))
-  taste_scale <- if (n_taste > 12L) {
-    ggplot2::scale_color_manual(
-      values = grDevices::hcl.colors(n_taste, "Dark 3")
-    )
-  } else {
-    ggplot2::scale_color_brewer(palette = "Paired")
-  }
+  taste_scale <- ggplot2::scale_color_brewer(palette = "Paired")
 
   p_1 <- build_variation_panel(
     mapping = ggplot2::aes(x = jury, y = value, colour = jury),

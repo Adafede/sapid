@@ -28,13 +28,20 @@
 - Statistical, data, & intensity helpers (`R/utils_stats.R`, `R/utils_data.R`,
   `R/utils_intensities.R`): `fit_afc_psychometric()`, `sign_test_pvalue()`,
   `pratt_wilcox_pvalue()`, `is_numeric_string()`, `order_numeric_labels()`,
-  `fct_rev_base()`, `fct_reorder_base()`, `load_dataset_or_file()`,
-  `ensure_dir()`, `check_required_cols()`, `check_file_indices()`,
-  `prepare_ion_intensities_df()`, `prepare_taste_intensities_df()`.
+  `extract_fraction_number()`, `fct_rev_base()`, `fct_reorder_base()`,
+  `load_dataset_or_file()`, `ensure_dir()`, `check_required_cols()`,
+  `check_file_indices()`, `prepare_ion_intensities_df()`,
+  `prepare_taste_intensities_df()`.
 - Pipeline helpers (`R/correlate_helpers.R`, `R/plot_correlations_helpers.R`,
-  `R/cluster_nmr_helpers.R`): vectorized small-window Kendall + tie-stats math,
-  Greiner/TIMA/iridoid filtering, NMR peak merging and matrix clustering
-  (`detect_spec_peaks()`, `with_speaq_fallback()` serial fallback for `speaq`).
+  `R/cluster_nmr_helpers.R`, `R/plot_napping.R`): exact-symmetry
+  `pkendall_lut()`, integer small-window Kendall `dx_mat`, window-outer
+  correlation caching with `(id_ion, id_taste, fractions)` deduplication before
+  BH adjustment, `validate_plot_correlations_args()`,
+  `prepare_correlations_plot_data()`, greedy RT-cluster `assign_rt_clusters()`
+  preserving `rt_bin` isomers, `prepare_napping_data()` validation before PDF
+  device creation, `plot_napping(seed = 1L)` RNG restoration, NMR peak merging
+  and matrix clustering (`detect_spec_peaks()`, `with_speaq_fallback()` serial
+  fallback for `speaq`).
 
 ## Data & Behavior Invariants (Do Not Break)
 

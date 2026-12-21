@@ -71,38 +71,8 @@ plot_napping <- function(
   df_words_cleaned <- nap_data$df_words_cleaned
   nap_tot <- nap_data$nap_tot
 
-  devs_before <- grDevices::dev.list()
-  tmp_pdf <- NULL
-  use_sink_pdf <- !is.null(output) || !interactive()
-  if (use_sink_pdf) {
-    old_dev_opt <- options(device = function(...) invisible(NULL))
-    on.exit(options(old_dev_opt), add = TRUE)
-  } else {
-    old_par <- graphics::par(no.readonly = TRUE)
-    on.exit(graphics::par(old_par), add = TRUE)
-  }
-  on.exit(
-    {
-      devs_now <- grDevices::dev.list()
-      extra_devs <- rev(setdiff(devs_now, devs_before))
-      for (d in extra_devs) {
-        if (d %in% grDevices::dev.list()) {
-          grDevices::dev.off(d)
-        }
-      }
-      if (!is.null(tmp_pdf) && file.exists(tmp_pdf)) {
-        unlink(tmp_pdf)
-      }
-    },
-    add = TRUE
-  )
-  if (!is.null(output)) {
-    ensure_dir(dirname(output))
-    grDevices::pdf(file = output, width = 10, height = 8)
-  } else if (!interactive()) {
-    tmp_pdf <- tempfile(fileext = ".pdf")
-    grDevices::pdf(file = tmp_pdf, width = 10, height = 8)
-  }
+  restore_dev <- configure_napping_device(output = output)
+  on.exit(restore_dev(), add = TRUE)
 
   if (!is.null(seed)) {
     has_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
@@ -181,6 +151,50 @@ plot_napping <- function(
     hcpc = res_hcpc,
     indscal = res_indscal
   ))
+}
+
+configure_napping_device <- function(
+  output = NULL,
+  is_interactive = interactive()
+) {
+  if (!is.null(output)) {
+    ensure_dir(dirname(output))
+  }
+  devs_before <- grDevices::dev.list()
+  tmp_pdf <- NULL
+  use_sink_pdf <- !is.null(output) || !isTRUE(is_interactive)
+  old_dev_opt <- NULL
+  old_par <- NULL
+  if (use_sink_pdf) {
+    old_dev_opt <- options(device = function(...) invisible(NULL))
+  } else {
+    old_par <- graphics::par(no.readonly = TRUE)
+  }
+  restore <- function() {
+    devs_now <- grDevices::dev.list()
+    extra_devs <- rev(setdiff(devs_now, devs_before))
+    for (d in extra_devs) {
+      if (d %in% grDevices::dev.list()) {
+        grDevices::dev.off(d)
+      }
+    }
+    if (!is.null(tmp_pdf) && file.exists(tmp_pdf)) {
+      unlink(tmp_pdf)
+    }
+    if (!is.null(old_par)) {
+      graphics::par(old_par)
+    }
+    if (!is.null(old_dev_opt)) {
+      options(old_dev_opt)
+    }
+  }
+  if (!is.null(output)) {
+    grDevices::pdf(file = output, width = 10, height = 8)
+  } else if (!isTRUE(is_interactive)) {
+    tmp_pdf <- tempfile(fileext = ".pdf")
+    grDevices::pdf(file = tmp_pdf, width = 10, height = 8)
+  }
+  restore
 }
 
 prepare_napping_data <- function(

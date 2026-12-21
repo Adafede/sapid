@@ -276,6 +276,7 @@ plot_correlations <- function(
     ,
     drop = FALSE
   ]
+  ylab_feat <- "Feature intensity"
   if (length(taste_scales) > 0L) {
     scale_idx <- match(prof_sub_2$taste, names(taste_scales))
     scale_fac <- ifelse(is.na(scale_idx), 1, unname(taste_scales[scale_idx]))
@@ -283,8 +284,8 @@ plot_correlations <- function(
     present_scales <- taste_scales[
       names(taste_scales) %in% unique(as.character(prof_sub_2$taste))
     ]
-    ylab_feat <- if (length(present_scales) > 0L) {
-      paste0(
+    if (length(present_scales) > 0L) {
+      ylab_feat <- paste0(
         "Feature intensity (",
         paste(
           names(present_scales),
@@ -294,11 +295,7 @@ plot_correlations <- function(
         ),
         ")"
       )
-    } else {
-      "Feature intensity"
     }
-  } else {
-    ylab_feat <- "Feature intensity"
   }
   profiles_correlation_2 <- build_correlation_profile_bar(
     prof_sub_2,

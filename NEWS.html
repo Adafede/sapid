@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -44,10 +44,10 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4f30b5cb68d65993f15a2f9c080fdc2d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-4a6bee8f9ad5c68fe546d1c20e31a29a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -204,6 +204,11 @@ window.Quarto = {
 <section id="sapid" class="level1">
 <h1>sapid</h1>
 <ul>
+<li>Fixed numerical underflow in <code>pkendall_lut()</code> via exact symmetry, inverted the <code>correlate_ion_taste_intensities()</code> loop order (windows outer, tastes inner) with integer <code>dx_mat</code> storage for <code>n &lt;= 25</code>, and deduplicated <code>(id_ion, id_taste, fractions)</code> rows before <code>"taste"</code>/<code>"global"</code> BH adjustment.</li>
+<li>Fixed <code>plot_concentration()</code> to compute weighted taste totals (<code>m</code>) from raw ratings before overwriting <code>value</code> with group means, and ordered <code>taste</code> factor levels explicitly.</li>
+<li>Removed the Cartesian <code>merge()</code> in <code>plot_correlations()</code>, extracted <code>validate_plot_correlations_args()</code> and <code>prepare_correlations_plot_data()</code>, exposed <code>normalize_panelists = FALSE</code>, preserved resolved chromatographic isomers via greedy <code>rt_bin</code> clustering in <code>select_bitter_iridoid_correlations()</code>, removed the <code>fractions.x</code> alias, added deterministic <code>id_ion</code> tie-breaking, guarded <code>NA</code> <code>p_adjusted</code> and <code>correlation</code>, and filtered <code>ylab_feat</code> scale labels to tastes present.</li>
+<li>Added <code>seed = 1L</code> (restoring <code>.Random.seed</code> on exit) and pre-device <code>prepare_napping_data()</code> validation to <code>plot_napping()</code>, and restored <code>par()</code> when running interactively with <code>output = NULL</code>.</li>
+<li>Hardened <code>sigmoid()</code>, <code>format_scaled_number()</code>, <code>harmonize_terms()</code>, <code>fit_afc_psychometric()</code>, <code>prepare_sensory.R</code>, <code>plot_profiles()</code>, <code>plot_informed_tasting()</code>, <code>plot_chromatograms()</code> (exposing <code>ylim</code>), <code>plot_descriptors_network()</code> (explicit <code>layout = "stress"</code>), <code>plot_chasselas.R</code>, <code>plot_matrices()</code>, <code>cluster_nmr()</code>, <code>utils_xlsx.R</code>, <code>sessions.R</code>, <code>prepare_chemical_profiles()</code>, and shared <code>extract_fraction_number()</code> / duplicate <code>_M_&lt;n&gt;</code> checks in <code>utils_data.R</code> and <code>utils_intensities.R</code>.</li>
 <li><code>plot_correlations()</code>: documented that, with the default <code>greiner_kendall = TRUE</code>, <code>min_corr = 0.95</code> applies to sin(pi / 2 * tau) for Kendall rows, i.e.&nbsp;to Kendall’s tau &gt; 0.798 (up to 1, 2 or 3 discordant pairs for untied windows of 5 or 6, 7 or 8, and 9 fractions); with <code>greiner_kendall = FALSE</code> only tau = 1 passes for those widths. Defaults are unchanged. Retained rows are now called “screened” rather than “significant” in the title, documentation and error messages, since the default per-window BH adjustment is a screen, not family-wide FDR control.</li>
 <li>New <code>inst/scripts/reproduce_publication.R</code> reruns the NMR clustering, ion-taste correlation and Chasselas modulation analyses with the settings described in the published article (Canberra distance, Shapiro-Wilk pretest, unadjusted sign test). The other analysis scripts state where their defaults differ from the article.</li>
 <li><code>cluster_nmr()</code>: peak detection no longer fails when speaq cannot be loaded (speaq 2.7.0 imports functions that rvest 1.1.0 removed). sapid then runs speaq’s <code>detectSpecPeaks()</code> algorithm itself, serially, and uses speaq again once it loads.</li>

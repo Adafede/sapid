@@ -2,170 +2,170 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://adafede.github.io/sapid/CITATION.html</loc>
-    <lastmod>2026-12-21T19:38:43.705Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.048Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/LICENSE.html</loc>
-    <lastmod>2026-12-21T19:38:43.656Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.010Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/vignettes/sapid.html</loc>
-    <lastmod>2026-12-21T19:38:58.192Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.738Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/vignettes/articles/II-correlations.html</loc>
-    <lastmod>2026-12-21T19:38:58.192Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.738Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_correlations.html</loc>
-    <lastmod>2026-12-21T19:38:51.143Z</lastmod>
+    <lastmod>2026-12-21T19:53:38.370Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_descriptors_network.html</loc>
-    <lastmod>2026-12-21T19:38:51.853Z</lastmod>
+    <lastmod>2026-12-21T19:53:39.376Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/harmonize_terms_df.html</loc>
-    <lastmod>2026-12-21T19:38:47.227Z</lastmod>
+    <lastmod>2026-12-21T19:53:32.336Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_chasselas_variation.html</loc>
-    <lastmod>2026-12-21T19:38:49.639Z</lastmod>
+    <lastmod>2026-12-21T19:53:36.059Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/cluster_nmr.html</loc>
-    <lastmod>2026-12-21T19:38:43.862Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.250Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/sigmoid.html</loc>
-    <lastmod>2026-12-21T19:38:58.030Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.348Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_informed_tasting.html</loc>
-    <lastmod>2026-12-21T19:38:52.453Z</lastmod>
+    <lastmod>2026-12-21T19:53:40.327Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_chasselas_modulation.html</loc>
-    <lastmod>2026-12-21T19:38:48.942Z</lastmod>
+    <lastmod>2026-12-21T19:53:35.141Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/chasselas.html</loc>
-    <lastmod>2026-12-21T19:38:43.795Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.197Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/get_session_info.html</loc>
-    <lastmod>2026-12-21T19:38:46.278Z</lastmod>
+    <lastmod>2026-12-21T19:53:31.353Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/concentration_afc.html</loc>
-    <lastmod>2026-12-21T19:38:44.736Z</lastmod>
+    <lastmod>2026-12-21T19:53:29.265Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/prepare_napping.html</loc>
-    <lastmod>2026-12-21T19:38:57.588Z</lastmod>
+    <lastmod>2026-12-21T19:53:46.470Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_matrices.html</loc>
-    <lastmod>2026-12-21T19:38:53.199Z</lastmod>
+    <lastmod>2026-12-21T19:53:41.246Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/profiles.html</loc>
-    <lastmod>2026-12-21T19:38:57.936Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.273Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/load_session.html</loc>
-    <lastmod>2026-12-21T19:38:48.691Z</lastmod>
+    <lastmod>2026-12-21T19:53:34.675Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/fractions.html</loc>
-    <lastmod>2026-12-21T19:38:45.627Z</lastmod>
+    <lastmod>2026-12-21T19:53:30.346Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/load_consistent_profiles.html</loc>
-    <lastmod>2026-12-21T19:38:48.111Z</lastmod>
+    <lastmod>2026-12-21T19:53:33.721Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/dictionary_napping.html</loc>
-    <lastmod>2026-12-21T19:38:45.548Z</lastmod>
+    <lastmod>2026-12-21T19:53:30.283Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/napping_descriptors.html</loc>
-    <lastmod>2026-12-21T19:38:48.903Z</lastmod>
+    <lastmod>2026-12-21T19:53:35.110Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/correlate_ion_taste_intensities.html</loc>
-    <lastmod>2026-12-21T19:38:44.784Z</lastmod>
+    <lastmod>2026-12-21T19:53:29.303Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/napping_coordinates.html</loc>
-    <lastmod>2026-12-21T19:38:48.865Z</lastmod>
+    <lastmod>2026-12-21T19:53:35.078Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/prepare_profiles.html</loc>
-    <lastmod>2026-12-21T19:38:57.760Z</lastmod>
+    <lastmod>2026-12-21T19:53:46.870Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/groups.html</loc>
-    <lastmod>2026-12-21T19:38:47.189Z</lastmod>
+    <lastmod>2026-12-21T19:53:32.305Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/sapid-data.html</loc>
-    <lastmod>2026-12-21T19:38:57.972Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.302Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/harmonize_terms.html</loc>
-    <lastmod>2026-12-21T19:38:47.945Z</lastmod>
+    <lastmod>2026-12-21T19:53:33.327Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/dictionary_generic.html</loc>
-    <lastmod>2026-12-21T19:38:45.503Z</lastmod>
+    <lastmod>2026-12-21T19:53:30.247Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/prepare_chasselas.html</loc>
-    <lastmod>2026-12-21T19:38:55.628Z</lastmod>
+    <lastmod>2026-12-21T19:53:44.129Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/prepare_concentration.html</loc>
-    <lastmod>2026-12-21T19:38:57.420Z</lastmod>
+    <lastmod>2026-12-21T19:53:46.067Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/geom_sigmoid.html</loc>
-    <lastmod>2026-12-21T19:38:45.669Z</lastmod>
+    <lastmod>2026-12-21T19:53:30.380Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_profiles.html</loc>
-    <lastmod>2026-12-21T19:38:54.657Z</lastmod>
+    <lastmod>2026-12-21T19:53:43.160Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/dictionary_specific.html</loc>
-    <lastmod>2026-12-21T19:38:45.587Z</lastmod>
+    <lastmod>2026-12-21T19:53:30.315Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_chromatograms.html</loc>
-    <lastmod>2026-12-21T19:38:49.814Z</lastmod>
+    <lastmod>2026-12-21T19:53:36.462Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/prepare_chemical_profiles.html</loc>
-    <lastmod>2026-12-21T19:38:56.724Z</lastmod>
+    <lastmod>2026-12-21T19:53:45.120Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_concentration.html</loc>
-    <lastmod>2026-12-21T19:38:50.409Z</lastmod>
+    <lastmod>2026-12-21T19:53:37.405Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/man/plot_napping.html</loc>
-    <lastmod>2026-12-21T19:38:53.935Z</lastmod>
+    <lastmod>2026-12-21T19:53:42.198Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/vignettes/articles/I-sensory.html</loc>
-    <lastmod>2026-12-21T19:38:58.192Z</lastmod>
+    <lastmod>2026-12-21T19:53:47.738Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/index.html</loc>
-    <lastmod>2026-12-21T19:38:43.671Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.021Z</lastmod>
   </url>
   <url>
     <loc>https://adafede.github.io/sapid/NEWS.html</loc>
-    <lastmod>2026-12-21T19:38:43.647Z</lastmod>
+    <lastmod>2026-12-21T19:53:28.003Z</lastmod>
   </url>
 </urlset>

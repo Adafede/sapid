@@ -835,3 +835,188 @@ dedup_res <- correlate_one_taste(
 )
 expect_identical(nrow(dedup_res), 1L)
 expect_equal(dedup_res$p_adjusted, dedup_res$p_value, tolerance = 1e-12)
+
+# 9. Coverage of remaining error guards and edge branches
+# 9a. correlate_one_taste returns NULL when no windows produce results
+expect_null(
+  correlate_one_taste(
+    taste = "BITTER",
+    df_taste_intensities = data.frame(
+      fraction = c(1L, 2L, 3L),
+      id_taste = "BITTER",
+      intensity_taste = c(1, 2, 3),
+      stringsAsFactors = FALSE
+    ),
+    fractions_lists = list(),
+    fractions = c(1L, 2L, 3L, 4L),
+    ion_mat = ion_mat_dup,
+    row_has_any_ion = rep(TRUE, 4L),
+    u_ions = 10L,
+    correlation_method = "kendall",
+    greiner_kendall = FALSE,
+    fdr_scope = "taste",
+    win_cache = new.env(parent = emptyenv()),
+    get_kendall_lut = make_kendall_lut_cache()
+  )
+)
+
+# 9b. assign_rt_clusters assigns 0L to non-finite RT alongside finite RT
+assign_rt_clusters <- get("assign_rt_clusters", envir = ns)
+expect_identical(
+  assign_rt_clusters(c("IK1", "IK1"), c(2.0, NA_real_), rt_window = 0.5),
+  c(1L, 0L)
+)
+
+# 9c. select_top_positive_correlations breaks exact ties deterministically
+select_top_positive_correlations <- get(
+  "select_top_positive_correlations",
+  envir = ns
+)
+top_tie <- select_top_positive_correlations(
+  corr_sig = data.frame(
+    id_ion = c(20L, 10L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions = c("1 2 3", "1 2 3"),
+    correlation = c(0.9, 0.9),
+    p_adjusted = c(0.01, 0.01),
+    stringsAsFactors = FALSE
+  ),
+  candidates = data.frame(
+    feature_id = c(20L, 10L),
+    score_final = c(0.8, 0.8),
+    stringsAsFactors = FALSE
+  ),
+  min_corr = 0.5,
+  min_confidence = 0.45
+)
+expect_identical(unique(top_tie$id_ion), 10L)
+
+# 9d. prepare_informed_tasting_plot_data parameter validation
+expect_error(
+  prep_informed(min_panelists = 0L),
+  "'min_panelists' must be a single integer >= 1"
+)
+expect_error(
+  prep_informed(raw_concentration = 0),
+  "'raw_concentration' must be a single positive finite number"
+)
+
+# 9e. prepare_chemical_profiles negative min_intensity guard
+expect_error(
+  prepare_chemical_profiles(min_intensity = -1),
+  "'min_intensity' must be a single non-negative finite number"
+)
+
+# 9f. ensure_dir fails loudly when parent path is a regular file
+ensure_dir <- get("ensure_dir", envir = ns)
+withr::with_tempdir({
+  blocker <- file.path(getwd(), "blocker")
+  file.create(blocker)
+  expect_error(
+    ensure_dir(file.path(blocker, "sub")),
+    "Failed to create directory"
+  )
+})
+
+# 9g. prepare_taste_intensities_df rejects non-numeric fraction labels
+expect_error(
+  prepare_taste_intensities_df(
+    data.frame(
+      fraction = "fraction_abc",
+      session = "session_01",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = 2,
+      stringsAsFactors = FALSE
+    ),
+    min_jury = 1L,
+    imputation_factor = 0.5,
+    complete_grid = FALSE
+  ),
+  "non-numeric fraction label"
+)
+expect_error(
+  prepare_taste_intensities_df(
+    data.frame(
+      fraction = c("fraction_1", "fraction_1", "fraction_abc"),
+      session = "session_01",
+      jury = c("jury_01", "jury_02", "jury_03"),
+      taste_original = c("AMER", "AMER", "SWEET"),
+      taste_harmonized = c("BITTER", "BITTER", "SWEET"),
+      value = c(2, 3, 1),
+      stringsAsFactors = FALSE
+    ),
+    min_jury = 2L,
+    imputation_factor = 0.5,
+    complete_grid = TRUE
+  ),
+  "non-numeric fraction label"
+)
+
+# 9h. fit_afc_psychometric rejects non-integer counts
+expect_error(
+  fit_afc_psychometric(c(1, 2), c(1.5, 2), c(5, 5)),
+  "'k' and 'n' must contain integer counts"
+)
+
+# 9i. plot_napping seed/sessions validation, absent .Random.seed, and interactive par restore
+expect_error(
+  plot_napping(seed = -1L),
+  "'seed' must be NULL or a single non-negative integer"
+)
+expect_error(
+  plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = napping_descriptors,
+    sessions = NA
+  ),
+  "'sessions' must be a single session number"
+)
+expect_error(
+  plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = napping_descriptors,
+    sessions = 2.5
+  ),
+  "'sessions' must be a single session number"
+)
+local({
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  saved_seed <- if (had_seed) {
+    get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  } else {
+    NULL
+  }
+  on.exit(
+    {
+      if (had_seed) {
+        assign(".Random.seed", saved_seed, envir = .GlobalEnv)
+      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    },
+    add = TRUE
+  )
+  if (had_seed) {
+    rm(".Random.seed", envir = .GlobalEnv)
+  }
+  plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = napping_descriptors,
+    sessions = 2L,
+    seed = 7L
+  )
+  expect_false(exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+})
+configure_napping_device <- get("configure_napping_device", envir = ns)
+withr::with_tempdir({
+  tf <- file.path(getwd(), "par_test.pdf")
+  grDevices::pdf(tf)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  graphics::par(mar = c(3, 3, 2, 1))
+  restore_dev <- configure_napping_device(output = NULL, is_interactive = TRUE)
+  graphics::par(mar = c(6, 6, 4, 4))
+  restore_dev()
+  expect_equal(graphics::par("mar"), c(3, 3, 2, 1))
+})

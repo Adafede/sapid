@@ -520,3 +520,104 @@ withr::with_tempdir({
     "mismatched row names"
   )
 })
+
+# 4. Empty descriptors / profiles schemas for prepare_napping and prepare_profiles
+withr::with_tempdir({
+  input_dir <- getwd()
+  xlsx_dir <- file.path(input_dir, "20210412_cluster6", "03_files")
+  dir.create(xlsx_dir, recursive = TRUE)
+
+  sheet_empty_chasselas <- "<worksheet><sheetData/></worksheet>"
+  sheet_coords <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>Produit</t></is></c>",
+    "<c r=\"B1\" t=\"inlineStr\"><is><t>J1X</t></is></c>",
+    "<c r=\"C1\" t=\"inlineStr\"><is><t>J1Y</t></is></c>",
+    "</row>",
+    "<row r=\"2\">",
+    "<c r=\"A2\"><v>17</v></c><c r=\"B2\"><v>10</v></c><c r=\"C2\"><v>20</v></c>",
+    "</row>",
+    "</sheetData></worksheet>"
+  )
+  sheet_empty_words <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>Produit</t></is></c>",
+    "<c r=\"B1\" t=\"inlineStr\"><is><t>J1A</t></is></c>",
+    "<c r=\"C1\" t=\"inlineStr\"><is><t>J2B</t></is></c>",
+    "</row>",
+    "</sheetData></worksheet>"
+  )
+  sheet_empty_profiles <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>ProductName</t></is></c>",
+    "<c r=\"B1\" t=\"inlineStr\"><is><t>CJ</t></is></c>",
+    "<c r=\"C1\" t=\"inlineStr\"><is><t>amer</t></is></c>",
+    "</row>",
+    "<row r=\"2\">",
+    "<c r=\"A2\" t=\"inlineStr\"><is><t>17</t></is></c>",
+    "<c r=\"B2\" t=\"inlineStr\"><is><t>J_A</t></is></c>",
+    "<c r=\"C2\"><v>1</v></c>",
+    "</row>",
+    "</sheetData></worksheet>"
+  )
+
+  build_test_xlsx(
+    list(
+      sheet_empty_chasselas,
+      sheet_coords,
+      sheet_empty_words,
+      sheet_empty_profiles
+    ),
+    out_zip = file.path(xlsx_dir, "session.xlsx")
+  )
+
+  out_c <- file.path(input_dir, "nap_c.tsv")
+  out_d <- file.path(input_dir, "nap_d.tsv")
+  prepare_napping(
+    input_dir = input_dir,
+    sessions = 1L,
+    output_coordinates = out_c,
+    output_descriptors = out_d
+  )
+  df_d_empty <- utils::read.delim(out_d, stringsAsFactors = FALSE)
+  expect_identical(nrow(df_d_empty), 0L)
+  expect_identical(
+    names(df_d_empty),
+    c(
+      "fraction",
+      "session",
+      "jury",
+      "taste_original",
+      "taste_intermediate",
+      "taste_harmonized"
+    )
+  )
+
+  out_p <- file.path(input_dir, "prof_empty.tsv")
+  prepare_profiles(
+    input_dir = input_dir,
+    sessions = 1L,
+    output = out_p,
+    dictionary_specific_path = data.frame(
+      original = "AMER",
+      translated = "",
+      stringsAsFactors = FALSE
+    )
+  )
+  df_p_empty <- utils::read.delim(out_p, stringsAsFactors = FALSE)
+  expect_identical(nrow(df_p_empty), 0L)
+  expect_identical(
+    names(df_p_empty),
+    c(
+      "fraction",
+      "session",
+      "jury",
+      "taste_original",
+      "taste_harmonized",
+      "value"
+    )
+  )
+})

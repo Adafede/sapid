@@ -52,3 +52,13 @@ expect_equal(
 )
 expect_identical(get("callDetectSpecPeaks", envir = alps), original_caller)
 expect_identical(class(BiocParallel::bpparam()), class(original_param))
+
+# Missing callDetectSpecPeaks in AlpsNMR namespace errors cleanly
+expect_error(
+  with_speaq_fallback(
+    1L,
+    speaq_available = FALSE,
+    ns = new.env(parent = emptyenv())
+  ),
+  "callDetectSpecPeaks"
+)

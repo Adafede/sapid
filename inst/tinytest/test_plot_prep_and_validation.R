@@ -267,6 +267,34 @@ expect_error(
   ),
   "no rows found for taste_original == 'AMER'"
 )
+expect_error(
+  plot_matrices(
+    input = data.frame(
+      fraction = "fraction_abc",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = 2,
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "non-numeric fraction or jury identifier"
+)
+expect_error(
+  plot_matrices(
+    input = data.frame(
+      fraction = "fraction_17",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = "abc",
+      stringsAsFactors = FALSE
+    ),
+    output = tempfile(fileext = ".pdf")
+  ),
+  "non-numeric rating value"
+)
 
 expect_error(
   plot_chasselas_modulation(

@@ -303,12 +303,12 @@ detect_spec_peaks <- function(
 # parallel workers would load the unpatched AlpsNMR namespace again.
 with_speaq_fallback <- function(
   expr,
-  speaq_available = requireNamespace("speaq", quietly = TRUE)
+  speaq_available = requireNamespace("speaq", quietly = TRUE),
+  ns = asNamespace("AlpsNMR")
 ) {
   if (isTRUE(speaq_available)) {
     return(expr)
   }
-  ns <- asNamespace("AlpsNMR")
   if (!exists("callDetectSpecPeaks", envir = ns, inherits = FALSE)) {
     stop(
       "Cannot apply speaq fallback: 'callDetectSpecPeaks' not found in AlpsNMR.",

@@ -199,6 +199,52 @@ withr::with_tempdir({
   )
   expect_identical(ret_chrom, out_chrom)
   expect_true(file.exists(out_chrom) && file.info(out_chrom)$size > 0)
+
+  # Invalid xlim / ylim and mzML with fewer than 3 chromatograms
+  expect_error(
+    plot_chromatograms(
+      input_dir = mzml_dir,
+      raw_index = 1L,
+      fractions_indices = 2L,
+      xlim = c(25, 2),
+      output = out_chrom
+    ),
+    "'xlim' must be a finite length-2 numeric vector"
+  )
+  expect_error(
+    plot_chromatograms(
+      input_dir = mzml_dir,
+      raw_index = 1L,
+      fractions_indices = 2L,
+      ylim = c(10, -10),
+      output = out_chrom
+    ),
+    "'ylim' must be a finite length-2 numeric vector"
+  )
+  mzml_short_dir <- file.path(getwd(), "chrom_mzmls_short")
+  dir.create(mzml_short_dir)
+  mzml_one <- sub(
+    "<chromatogramList count=\"3\"",
+    "<chromatogramList count=\"1\"",
+    mzml_txt,
+    fixed = TRUE
+  )
+  mzml_one <- sub(
+    "(?s)<chromatogram index=\"1\".*</chromatogram>",
+    "",
+    mzml_one,
+    perl = TRUE
+  )
+  writeLines(mzml_one, file.path(mzml_short_dir, "210619_AR_01_M_1_01.mzML"))
+  expect_error(
+    plot_chromatograms(
+      input_dir = mzml_short_dir,
+      raw_index = 1L,
+      fractions_indices = 1L,
+      output = out_chrom
+    ),
+    "expected at least 3 chromatogram objects"
+  )
 })
 
 # Full happy path for cluster_nmr with Bruker spectra and narrow ppm window
@@ -253,6 +299,7 @@ withr::with_tempdir({
   make_slice_bruker(src, file.path(nmr_dir, "proton_17"), idx, 0L)
   make_slice_bruker(src, file.path(nmr_dir, "proton_18"), idx, 100L)
   make_slice_bruker(src, file.path(nmr_dir, "proton_19"), idx, 200L)
+  make_slice_bruker(src, file.path(nmr_dir, "proton_20"), idx[1:100], 0L)
   make_slice_bruker(src, file.path(nmr_dir, "proton_98"), idx, 0L)
 
   out_fig <- file.path(getwd(), "nmr_fig.pdf")
@@ -360,6 +407,19 @@ withr::with_tempdir({
       range_without_peaks = c(2.2, 2.3)
     ),
     "No NMR peaks detected within the specified ppm range"
+  )
+  expect_error(
+    cluster_nmr(
+      nmr_dir = nmr_dir,
+      output_figure = file.path(getwd(), "x.pdf"),
+      output_groups = file.path(getwd(), "x.tsv"),
+      experiment_raw = "proton_00",
+      experiment_ref = "proton_98",
+      experiments_fractions = c("proton_17", "proton_20"),
+      experiments_to_fix = "proton_20",
+      k = 2
+    ),
+    "Axis length mismatch for experiment 'proton_20'"
   )
 })
 

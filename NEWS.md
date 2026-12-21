@@ -1,5 +1,31 @@
 # sapid
 
+- Fixed numerical underflow in `pkendall_lut()` via exact symmetry, inverted
+  the `correlate_ion_taste_intensities()` loop order (windows outer, tastes
+  inner) with integer `dx_mat` storage for `n <= 25`, and deduplicated
+  `(id_ion, id_taste, fractions)` rows before `"taste"`/`"global"` BH
+  adjustment.
+- Fixed `plot_concentration()` to compute weighted taste totals (`m`) from raw
+  ratings before overwriting `value` with group means, and ordered `taste`
+  factor levels explicitly.
+- Removed the Cartesian `merge()` in `plot_correlations()`, extracted
+  `validate_plot_correlations_args()` and `prepare_correlations_plot_data()`,
+  exposed `normalize_panelists = FALSE`, preserved resolved chromatographic
+  isomers via greedy `rt_bin` clustering in
+  `select_bitter_iridoid_correlations()`, removed the `fractions.x` alias,
+  added deterministic `id_ion` tie-breaking, guarded `NA` `p_adjusted` and
+  `correlation`, and filtered `ylab_feat` scale labels to tastes present.
+- Added `seed = 1L` (restoring `.Random.seed` on exit) and pre-device
+  `prepare_napping_data()` validation to `plot_napping()`, and restored `par()`
+  when running interactively with `output = NULL`.
+- Hardened `sigmoid()`, `format_scaled_number()`, `harmonize_terms()`,
+  `fit_afc_psychometric()`, `prepare_sensory.R`, `plot_profiles()`,
+  `plot_informed_tasting()`, `plot_chromatograms()` (exposing `ylim`),
+  `plot_descriptors_network()` (explicit `layout = "stress"`),
+  `plot_chasselas.R`, `plot_matrices()`, `cluster_nmr()`, `utils_xlsx.R`,
+  `sessions.R`, `prepare_chemical_profiles()`, and shared
+  `extract_fraction_number()` / duplicate `_M_<n>` checks in `utils_data.R` and
+  `utils_intensities.R`.
 - `plot_correlations()`: documented that, with the default
   `greiner_kendall = TRUE`, `min_corr = 0.95` applies to sin(pi / 2 \* tau) for
   Kendall rows, i.e. to Kendall's tau > 0.798 (up to 1, 2 or 3 discordant pairs

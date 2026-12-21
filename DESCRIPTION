@@ -10,9 +10,10 @@ Authors@R:
 Description: Provides the infrastructure to implement a Strategy to Analyze
     Plant Extracts Taste In Depth (SAPID) by combining sensory panel profiling,
     projective napping, and 3-alternative forced choice (3-AFC) threshold
-    testing over an ascending concentration series with untargeted LC-MS feature tables, Charged Aerosol Detection (CAD)
-    semi-quantification, taxonomically informed metabolite annotations (TIMA),
-    and 1D proton NMR spectral clustering.
+    testing over an ascending concentration series with untargeted LC-MS
+    feature tables, Charged Aerosol Detection (CAD) semi-quantification,
+    taxonomically informed metabolite annotations (TIMA), and 1D proton NMR
+    spectral clustering.
 License: GPL (>= 3)
 URL: https://github.com/adafede/sapid, https://adafede.github.io/sapid/
 BugReports: https://github.com/adafede/sapid/issues

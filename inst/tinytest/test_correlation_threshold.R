@@ -24,7 +24,6 @@ passing_taus <- function(taus, n_fractions, greiner_kendall, min_corr = 0.95) {
     stringsAsFactors = FALSE
   )
   corr <- apply_greiner_idempotent(corr, greiner_kendall = greiner_kendall)
-  corr$fractions.x <- corr$fractions
   res <- select_top_positive_correlations(
     corr,
     candidates = data.frame(

@@ -50,10 +50,24 @@ plot_matrices <- function(
         call. = FALSE
       )
     }
+    frac_str <- strip_fraction_prefix(sub_df$fraction)
+    jury_str <- gsub("jury_", "", sub_df$jury, fixed = TRUE)
+    if (
+      !all(is_numeric_string(frac_str)) || !all(is_numeric_string(jury_str))
+    ) {
+      stop(
+        "plot_matrices(): non-numeric fraction or jury identifier(s).",
+        call. = FALSE
+      )
+    }
+    vals <- as.numeric(sub_df$value)
+    if (any(is.na(vals) & !is.na(sub_df$value))) {
+      stop("plot_matrices(): non-numeric rating value(s).", call. = FALSE)
+    }
     unique(data.frame(
-      fraction = as.numeric(strip_fraction_prefix(sub_df$fraction)),
-      jury = as.numeric(gsub("jury_", "", sub_df$jury, fixed = TRUE)),
-      value = as.numeric(sub_df$value),
+      fraction = as.numeric(frac_str),
+      jury = as.numeric(jury_str),
+      value = vals,
       stringsAsFactors = FALSE
     ))
   }

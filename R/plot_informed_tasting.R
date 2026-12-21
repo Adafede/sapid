@@ -50,7 +50,7 @@ plot_informed_tasting <- function(
   build_treemap_panel <- function(df, title, grow = FALSE, show_guide = TRUE) {
     df$value <- df$value * 100
     df$taste <- fct_reorder_base(df$taste, df$value, desc = TRUE)
-    df$label <- sprintf("%0.1f%%", round(df$value, 2))
+    df$label <- sprintf("%0.1f%%", df$value)
 
     df |>
       ggplot2::ggplot(
@@ -113,6 +113,15 @@ prepare_informed_tasting_plot_data <- function(
   normalize_panelists = TRUE,
   raw_concentration = 3.10
 ) {
+  if (!is_scalar_int_ge(min_panelists, 1L)) {
+    stop("'min_panelists' must be a single integer >= 1.", call. = FALSE)
+  }
+  if (!is_scalar_finite(raw_concentration) || raw_concentration <= 0) {
+    stop(
+      "'raw_concentration' must be a single positive finite number.",
+      call. = FALSE
+    )
+  }
   raw_fractions <- load_dataset_or_file(file_fractions_mass, "fractions")
   check_required_cols(
     raw_fractions,
@@ -200,12 +209,18 @@ prepare_informed_tasting_plot_data <- function(
   }
 
   if (normalize_panelists) {
-    sess_n_jury <- as.numeric(stats::ave(
-      prof_filtered$jury,
+    sess_counts <- stats::aggregate(
+      jury ~ session,
+      data = unique(prof_df[, c("session", "jury"), drop = FALSE]),
+      FUN = length
+    )
+    names(sess_counts)[2L] <- "sess_n_jury"
+    sess_n_jury <- sess_counts$sess_n_jury[match(
       prof_filtered$session,
-      FUN = function(j) length(unique(j))
-    ))
-    prof_filtered$value <- prof_filtered$value / pmax(1, sess_n_jury)
+      sess_counts$session
+    )]
+    prof_filtered$value <- prof_filtered$value /
+      pmax(1, as.numeric(sess_n_jury))
   }
 
   prof_joined <- merge(

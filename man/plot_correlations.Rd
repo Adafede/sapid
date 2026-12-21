@@ -26,6 +26,7 @@ plot_correlations(
   rt_window = 0.5,
   greiner_kendall = TRUE,
   complete_grid = TRUE,
+  normalize_panelists = FALSE,
   taste_scales = c(BITTER = 300, PUNGENT = 100),
   ylim_vals = c(0, 100),
   target_class = "iridoid",
@@ -97,6 +98,9 @@ fraction contributes to every descriptor of that fraction: a descriptor
 the juror did not name counts as a zero rating and is imputed like one
 (\code{imputation_factor} times the smallest positive rating). The
 \verb{fraction x taste} grid is completed on that basis.}
+
+\item{normalize_panelists}{Logical; if \code{TRUE}, apply RMS scale normalization
+per juror before summing (default \code{FALSE}).}
 
 \item{taste_scales}{Named numeric vector of positive divisors applied to
 ion intensities in the third figure so dominant tastes share the y-axis

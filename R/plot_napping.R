@@ -32,6 +32,10 @@
 #'   `NULL` in non-interactive sessions, plots are rendered to a temporary PDF
 #'   device that is removed on exit so no stray `Rplots*.pdf` files are left
 #'   in the working directory.
+#' @param seed Optional non-negative integer seed applied around
+#'   [SensoMineR::indscal()] for reproducible scaling; the caller's
+#'   `.Random.seed` is restored on exit (default `1L`). Pass `NULL` to leave the
+#'   RNG state untouched.
 #'
 #' @return Named list with elements `pmfa`, `mfa`, `hcpc`, and `indscal`
 #'   (invisibly).
@@ -45,23 +49,37 @@ plot_napping <- function(
   input_coordinates = NULL,
   input_descriptors = NULL,
   sessions = 2,
-  output = NULL
+  output = NULL,
+  seed = 1L
 ) {
-  session_tag <- if (
-    is.character(sessions) && grepl("^session_", sessions[1L])
-  ) {
-    sessions[1L]
-  } else if (identical(sessions, "All")) {
-    "session_All"
-  } else {
-    sprintf("session_%02d", as.integer(sessions[1L]))
+  if (!is.null(seed)) {
+    if (!is_scalar_int_ge(seed, 0L)) {
+      stop(
+        "'seed' must be NULL or a single non-negative integer.",
+        call. = FALSE
+      )
+    }
+    seed <- as.integer(seed)
   }
+
+  nap_data <- prepare_napping_data(
+    input_coordinates = input_coordinates,
+    input_descriptors = input_descriptors,
+    sessions = sessions
+  )
+  df_coord <- nap_data$df_coord
+  df_words_cleaned <- nap_data$df_words_cleaned
+  nap_tot <- nap_data$nap_tot
+
   devs_before <- grDevices::dev.list()
   tmp_pdf <- NULL
   use_sink_pdf <- !is.null(output) || !interactive()
   if (use_sink_pdf) {
     old_dev_opt <- options(device = function(...) invisible(NULL))
     on.exit(options(old_dev_opt), add = TRUE)
+  } else {
+    old_par <- graphics::par(no.readonly = TRUE)
+    on.exit(graphics::par(old_par), add = TRUE)
   }
   on.exit(
     {
@@ -86,7 +104,113 @@ plot_napping <- function(
     grDevices::pdf(file = tmp_pdf, width = 10, height = 8)
   }
 
+  if (!is.null(seed)) {
+    has_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    old_seed <- if (has_seed) {
+      get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    } else {
+      NULL
+    }
+    on.exit(
+      {
+        if (has_seed) {
+          assign(".Random.seed", old_seed, envir = .GlobalEnv)
+        } else if (
+          exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+        ) {
+          rm(".Random.seed", envir = .GlobalEnv)
+        }
+      },
+      add = TRUE
+    )
+  }
+
+  res_pmfa <- SensoMineR::pmfa(
+    matrice = df_coord,
+    matrice.illu = df_words_cleaned,
+    graph.mfa = FALSE
+  )
+
+  n_coord_groups <- ncol(df_coord) / 2
+  res_nap <- FactoMineR::MFA(
+    base = nap_tot,
+    group = c(rep(2, n_coord_groups), ncol(df_words_cleaned)),
+    type = c(rep("c", n_coord_groups), "s"),
+    num.group.sup = n_coord_groups + 1L,
+    ncp = Inf,
+    axes = c(1, 2)
+  )
+
+  res_hcpc <- FactoMineR::HCPC(
+    res = res_nap,
+    nb.clust = -1,
+    consol = TRUE,
+    iter.max = 100,
+    metric = "euclidean",
+    method = "ward",
+    proba = 0.05
+  )
+
+  SensoMineR::nappeplot(
+    donnee = df_coord,
+    numr = 3,
+    numc = 4
+  )
+
+  if (!is.null(seed)) {
+    set.seed(seed)
+  }
+  res_indscal <- SensoMineR::indscal(
+    matrice = df_coord,
+    matrice.illu = df_words_cleaned,
+    maxit = 100
+  )
+
+  FactoMineR::prefpls(
+    donnee = cbind.data.frame(res_indscal$points, df_coord),
+    choix = "ind"
+  )
+
+  FactoMineR::prefpls(
+    donnee = cbind.data.frame(res_indscal$points, df_words_cleaned),
+    choix = "var"
+  )
+  invisible(list(
+    pmfa = res_pmfa,
+    mfa = res_nap,
+    hcpc = res_hcpc,
+    indscal = res_indscal
+  ))
+}
+
+prepare_napping_data <- function(
+  input_coordinates = NULL,
+  input_descriptors = NULL,
+  sessions = 2
+) {
+  if (length(sessions) != 1L || is.na(sessions[1L])) {
+    stop(
+      "'sessions' must be a single session number, 'All', or 'session_XX'.",
+      call. = FALSE
+    )
+  }
+  session_tag <- if (
+    is.character(sessions) && grepl("^session_", sessions[1L])
+  ) {
+    sessions[1L]
+  } else if (identical(sessions, "All")) {
+    "session_All"
+  } else if (is_scalar_finite(sessions) && sessions == floor(sessions)) {
+    sprintf("session_%02d", as.integer(sessions[1L]))
+  } else {
+    stop(
+      "'sessions' must be a single session number, 'All', or 'session_XX'.",
+      call. = FALSE
+    )
+  }
+
   raw_coord <- load_dataset_or_file(input_coordinates, "napping_coordinates")
+  check_required_cols(raw_coord, c("fraction", "session"), "plot_napping()")
   df_coord <- raw_coord[raw_coord$session == session_tag, , drop = FALSE]
   if (nrow(df_coord) == 0L) {
     stop(
@@ -101,6 +225,11 @@ plot_napping <- function(
   df_coord$session <- NULL
 
   raw_words <- load_dataset_or_file(input_descriptors, "napping_descriptors")
+  check_required_cols(
+    raw_words,
+    c("fraction", "session", "jury", "taste_intermediate"),
+    "plot_napping()"
+  )
   table_words_prepared <- raw_words[
     raw_words$session == session_tag,
     ,
@@ -132,8 +261,7 @@ plot_napping <- function(
     num.text = 4,
     contingence.by = 1
   )
-  df_words_cleaned <- words_cleaned$cont.table |>
-    data.frame()
+  df_words_cleaned <- data.frame(words_cleaned$cont.table)
 
   if (ncol(df_coord) %% 2L != 0L) {
     stop(
@@ -193,59 +321,9 @@ plot_napping <- function(
   }
   df_words_cleaned <- df_words_cleaned[rownames(df_coord), , drop = FALSE]
 
-  nap_tot <- cbind(df_coord, df_words_cleaned)
-
-  res_pmfa <- SensoMineR::pmfa(
-    matrice = df_coord,
-    matrice.illu = df_words_cleaned,
-    graph.mfa = FALSE
+  list(
+    df_coord = df_coord,
+    df_words_cleaned = df_words_cleaned,
+    nap_tot = cbind(df_coord, df_words_cleaned)
   )
-
-  n_coord_groups <- ncol(df_coord) / 2
-  res_nap <- FactoMineR::MFA(
-    base = nap_tot,
-    group = c(rep(2, n_coord_groups), ncol(df_words_cleaned)),
-    type = c(rep("c", n_coord_groups), "s"),
-    num.group.sup = n_coord_groups + 1L,
-    ncp = Inf,
-    axes = c(1, 2)
-  )
-
-  res_hcpc <- FactoMineR::HCPC(
-    res = res_nap,
-    nb.clust = -1,
-    consol = TRUE,
-    iter.max = 100,
-    metric = "euclidean",
-    method = "ward",
-    proba = 0.05
-  )
-
-  SensoMineR::nappeplot(
-    donnee = df_coord,
-    numr = 3,
-    numc = 4
-  )
-
-  res_indscal <- SensoMineR::indscal(
-    matrice = df_coord,
-    matrice.illu = df_words_cleaned,
-    maxit = 100
-  )
-
-  FactoMineR::prefpls(
-    donnee = cbind.data.frame(res_indscal$points, df_coord),
-    choix = "ind"
-  )
-
-  FactoMineR::prefpls(
-    donnee = cbind.data.frame(res_indscal$points, df_words_cleaned),
-    choix = "var"
-  )
-  invisible(list(
-    pmfa = res_pmfa,
-    mfa = res_nap,
-    hcpc = res_hcpc,
-    indscal = res_indscal
-  ))
 }

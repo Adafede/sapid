@@ -199,6 +199,7 @@ prepare_profiles_plot_data <- function(
     features_path_fractions,
     data.table = FALSE
   )
+  check_required_cols(raw_feat_frac, "id", "plot_profiles()")
   area_cols <- grepv(":area", names(raw_feat_frac), fixed = TRUE)
   if (length(area_cols) == 0L) {
     stop("At least one column must be supplied to cols (:area).", call. = FALSE)
@@ -292,7 +293,7 @@ prepare_profiles_plot_data <- function(
   joined_peaks <- merge(
     bound_peaks,
     features_fractions,
-    by = intersect(names(bound_peaks), names(features_fractions))
+    by = c("feature_id", "sample")
   )
   joined_peaks[, intensity := intensity_new]
 
@@ -317,9 +318,14 @@ prepare_profiles_plot_data <- function(
   chemicals_informed_fractions <- .cascade_prepare_plot(hier)
   chem_df <- as.data.frame(chemicals_informed_fractions)
   chem_df$fraction <- order_numeric_labels(
-    gsub("_.*", "", gsub(".*M_", "", as.character(chem_df$sample)))
+    extract_fraction_number(chem_df$sample)
   )
-  chem_colors <- levels(chemicals_informed_fractions$color)
+  chem_col_pairs <- unique(data.frame(
+    ids = as.character(chem_df$ids),
+    color = as.character(chem_df$color),
+    stringsAsFactors = FALSE
+  ))
+  chem_colors <- stats::setNames(chem_col_pairs$color, chem_col_pairs$ids)
 
   list(
     sens_distinct = sensory$sens_distinct,

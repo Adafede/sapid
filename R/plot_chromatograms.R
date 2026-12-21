@@ -15,6 +15,8 @@
 #'   `input_dir`.
 #' @param xlim Numeric length-2 retention time range in minutes
 #'   (default `c(2, 25)`).
+#' @param ylim Numeric length-2 y-axis limits for mirrored chromatogram traces
+#'   (default `c(-32, 32)`).
 #' @param output Output PDF file path.
 #'
 #' @return Output file path (`output`).
@@ -29,8 +31,21 @@ plot_chromatograms <- function(
   raw_index = 7,
   fractions_indices = 12:65,
   xlim = c(2, 25),
+  ylim = c(-32, 32),
   output = "./data/figures/figure_chromatograms.pdf"
 ) {
+  if (!is_finite_range2(xlim)) {
+    stop(
+      "'xlim' must be a finite length-2 numeric vector with min <= max.",
+      call. = FALSE
+    )
+  }
+  if (!is_finite_range2(ylim)) {
+    stop(
+      "'ylim' must be a finite length-2 numeric vector with min <= max.",
+      call. = FALSE
+    )
+  }
   table_groups <- load_dataset_or_file(input_groups, "groups")
   check_required_cols(
     table_groups,
@@ -55,6 +70,14 @@ plot_chromatograms <- function(
 
   extract_chromatogram_df <- function(file) {
     chrom_loaded <- .cascade_load_chromatograms(file)
+    if (length(chrom_loaded) < 3L) {
+      stop(
+        "plot_chromatograms(): expected at least 3 chromatogram objects in '",
+        basename(file),
+        "'.",
+        call. = FALSE
+      )
+    }
     preprocessed <- .cascade_preprocess_chromatograms(
       list = list(chrom_loaded[[3L]]),
       name = basename(file)
@@ -71,15 +94,21 @@ plot_chromatograms <- function(
     out
   }
 
-  data_raw <- do.call(rbind, lapply(files[raw_index], extract_chromatogram_df))
-  data_fractions <- do.call(
-    rbind,
-    lapply(files[fractions_indices], extract_chromatogram_df)
+  data_raw <- as.data.frame(
+    data.table::rbindlist(lapply(files[raw_index], extract_chromatogram_df)),
+    stringsAsFactors = FALSE
+  )
+  data_fractions <- as.data.frame(
+    data.table::rbindlist(lapply(
+      files[fractions_indices],
+      extract_chromatogram_df
+    )),
+    stringsAsFactors = FALSE
   )
   data_fractions$intensity <- -1 * data_fractions$intensity
 
   data_full <- rbind(data_raw, data_fractions)
-  data_full$id <- gsub("_.*", "", gsub(".*_M_", "", data_full$id))
+  data_full$id <- as.character(extract_fraction_number(data_full$id))
 
   groups_lookup <- data.frame(
     id = as.character(table_groups$rowname),
@@ -101,7 +130,7 @@ plot_chromatograms <- function(
       na.value = "#767676"
     ) +
     ggplot2::xlim(xlim) +
-    ggplot2::ylim(c(-32, 32)) +
+    ggplot2::ylim(ylim) +
     ggplot2::xlab("Time [min]") +
     ggplot2::ylab("Intensity") +
     ggplot2::theme_minimal() +

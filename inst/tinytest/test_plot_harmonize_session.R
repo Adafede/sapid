@@ -238,14 +238,19 @@ unlink(input_dir, recursive = TRUE)
 
 # plot_profiles(): deprecated *_extract arguments warn before any I/O
 plot_profiles <- get("plot_profiles", envir = asNamespace("sapid"))
-expect_warning(
-  try(
+missing_feat <- tempfile(fileext = ".csv")
+prof_res <- capture_warnings(
+  tryCatch(
     plot_profiles(
       annotation_path_extract = "unused.tsv",
-      features_path_fractions = tempfile(fileext = ".csv"),
+      features_path_fractions = missing_feat,
       output = tempfile(fileext = ".pdf")
     ),
-    silent = TRUE
-  ),
-  "Deprecated and ignored argument\\(s\\): annotation_path_extract"
+    error = identity
+  )
 )
+expect_true(any(grepl(
+  "Deprecated and ignored argument\\(s\\): annotation_path_extract",
+  prof_res$warnings
+)))
+expect_true(inherits(prof_res$value, "error"))

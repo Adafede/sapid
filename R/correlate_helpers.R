@@ -86,8 +86,7 @@ pkendall_lut <- function(n) {
   }
   cdf <- cumsum(dp) / sum(dp)
   q_vals <- 0L:max_q
-  half <- n * (n - 1L) / 4
-  p <- ifelse(q_vals > half, 1 - c(0, cdf)[q_vals + 1L], cdf[q_vals + 1L])
+  p <- cdf[pmin(q_vals, max_q - q_vals) + 1L]
   pmin(2 * p, 1)
 }
 
@@ -162,7 +161,8 @@ compute_window_info <- function(
         dx_mat <- sign(
           comp_mat[pairs$i, , drop = FALSE] - comp_mat[pairs$j, , drop = FALSE]
         )
-        t1_v <- colSums(dx_mat == 0)
+        storage.mode(dx_mat) <- "integer"
+        t1_v <- colSums(dx_mat == 0L)
         eq1 <- which(t1_v == 1)
         if (length(eq1) > 0L) {
           t_mat[, eq1] <- c(1, 2, 18, 0)
@@ -463,7 +463,10 @@ correlate_one_taste <- function(
   if (length(non_null) == 0L) {
     return(NULL)
   }
-  taste_dt <- data.table::rbindlist(non_null)
+  taste_dt <- unique(
+    data.table::rbindlist(non_null),
+    by = c("id_ion", "id_taste", "fractions")
+  )
   if (fdr_scope == "taste") {
     taste_dt$p_adjusted <- stats::p.adjust(taste_dt$p_value, method = "BH")
   }

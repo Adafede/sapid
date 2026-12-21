@@ -124,8 +124,9 @@ sigmoid <- function(
 
   t_seq <- seq(-smooth, smooth, length.out = n)
   p <- stats::plogis(t_seq)
-  s_val <- (p - p[1L]) / (p[length(p)] - p[1L])
   lin_val <- (t_seq + smooth) / (smooth * 2)
+  denom <- p[length(p)] - p[1L]
+  s_val <- if (denom == 0) lin_val else (p - p[1L]) / denom
 
   if (direction == "x") {
     data.frame(

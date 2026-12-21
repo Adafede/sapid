@@ -36,7 +36,16 @@ prepare_chemical_profiles <- function(
   start_fractions = 12L,
   end_fractions = 65L
 ) {
-  mzmls <- list.files(mzmls_dir, pattern = "\\.mzML$", full.names = TRUE)
+  if (!is_scalar_finite(min_intensity) || min_intensity < 0) {
+    stop(
+      "'min_intensity' must be a single non-negative finite number.",
+      call. = FALSE
+    )
+  }
+  mzmls <- sort(
+    list.files(mzmls_dir, pattern = "\\.mzML$", full.names = TRUE),
+    method = "radix"
+  )
   if (length(mzmls) == 0L) {
     stop("No .mzML files found in mzmls_dir: ", mzmls_dir, call. = FALSE)
   }

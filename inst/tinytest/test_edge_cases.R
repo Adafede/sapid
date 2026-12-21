@@ -430,7 +430,7 @@ cand_tie <- data.frame(feature_id = 1L, score_final = NA_real_)
 corr_tie <- data.frame(
   id_ion = c(1L, 1L),
   id_taste = c("BITTER", "BITTER"),
-  fractions.x = c("68 69 70 71", "1 2 3 4 5"),
+  fractions = c("68 69 70 71", "1 2 3 4 5"),
   correlation = c(0.99, 0.99),
   p_adjusted = c(0.01, 0.01),
   stringsAsFactors = FALSE
@@ -522,7 +522,7 @@ expect_identical(w_nort$value$feature_id, 2L)
 corr_mixed <- data.frame(
   id_ion = c(1L, 2L),
   id_taste = c("BITTER", "SOUR"),
-  fractions.x = c("1 2 3 4", "1 2 3 4"),
+  fractions = c("1 2 3 4", "1 2 3 4"),
   correlation = c(0.95, 0.90),
   p_adjusted = c(0.01, 0.01),
   stringsAsFactors = FALSE

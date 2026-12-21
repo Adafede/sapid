@@ -125,6 +125,7 @@ load_session <- function(input_dir, session_info, tab) {
     pattern = "\\.xlsx$",
     full.names = TRUE
   )
+  xlsx_files <- xlsx_files[!grepl("^~\\$", basename(xlsx_files))]
   if (length(xlsx_files) == 0L) {
     stop("No .xlsx file found in session directory.", call. = FALSE)
   }

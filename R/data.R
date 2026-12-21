@@ -122,7 +122,7 @@ NULL
 #'
 #' @concept EDAM:topic_2269 Statistics and probability
 #' @concept EDAM:data_2048 Report
-#' @format A data frame with 64 rows and multiple columns:
+#' @format A data frame with 64 rows and 30 columns:
 #' \describe{
 #'   \item{fraction}{Fraction number as character (e.g., `"17"`)}
 #'   \item{session}{Session identifier (e.g., `"session_01"`); see

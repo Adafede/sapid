@@ -91,33 +91,58 @@ correlate_ion_taste_intensities <- function(
   row_has_any_ion <- rowSums(is.finite(ion_mat)) > 0L
 
   fractions_lists <- unique(build_fraction_windows(fractions, widths))
-  win_cache <- new.env(parent = emptyenv())
   get_kendall_lut <- make_kendall_lut_cache()
+  taste_subs <- lapply(tastes, function(t_nm) {
+    df_taste_intensities[
+      df_taste_intensities$id_taste == t_nm,
+      c("fraction", "intensity_taste"),
+      drop = FALSE
+    ]
+  })
+  names(taste_subs) <- tastes
 
-  all_corrs <- Filter(
-    Negate(is.null),
-    lapply(
-      tastes,
-      correlate_one_taste,
-      df_taste_intensities = df_taste_intensities,
-      fractions_lists = fractions_lists,
-      fractions = fractions,
-      ion_mat = ion_mat,
-      row_has_any_ion = row_has_any_ion,
-      u_ions = u_ions,
-      correlation_method = correlation_method,
-      greiner_kendall = greiner_kendall,
-      fdr_scope = fdr_scope,
-      win_cache = win_cache,
-      get_kendall_lut = get_kendall_lut
-    )
+  # Iterate over windows outside tastes so only one window's matrices remain
+  # cached in memory at a time.
+  all_corrs <- unlist(
+    lapply(fractions_lists, function(fl) {
+      win_cache <- new.env(parent = emptyenv())
+      res_w <- lapply(tastes, function(t_nm) {
+        ts <- taste_subs[[t_nm]]
+        correlate_window_for_taste(
+          fractions_list = fl,
+          taste = t_nm,
+          taste_fracs = ts$fraction,
+          taste_vals = ts$intensity_taste,
+          fractions = fractions,
+          ion_mat = ion_mat,
+          row_has_any_ion = row_has_any_ion,
+          u_ions = u_ions,
+          correlation_method = correlation_method,
+          greiner_kendall = greiner_kendall,
+          fdr_scope = fdr_scope,
+          win_cache = win_cache,
+          get_kendall_lut = get_kendall_lut
+        )
+      })
+      Filter(Negate(is.null), res_w)
+    }),
+    recursive = FALSE
   )
 
   if (length(all_corrs) == 0L) {
     correlations <- empty_correlations_df()
   } else {
-    corr_dt <- data.table::rbindlist(all_corrs)
-    if (fdr_scope == "global") {
+    corr_dt <- unique(
+      data.table::rbindlist(all_corrs),
+      by = c("id_ion", "id_taste", "fractions")
+    )
+    if (fdr_scope == "taste") {
+      corr_dt$p_adjusted <- stats::ave(
+        corr_dt$p_value,
+        corr_dt$id_taste,
+        FUN = function(p) stats::p.adjust(p, method = "BH")
+      )
+    } else if (fdr_scope == "global") {
       corr_dt$p_adjusted <- stats::p.adjust(corr_dt$p_value, method = "BH")
     }
     correlations <- corr_dt[!is.na(corr_dt$p_adjusted)]

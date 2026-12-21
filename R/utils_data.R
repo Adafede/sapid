@@ -80,7 +80,7 @@ order_numeric_labels <- function(x) {
 }
 
 recode_jury_ids <- function(x) {
-  sprintf("jury_%02d", match(x, sort(unique(x))))
+  sprintf("jury_%02d", match(x, sort(unique(x), method = "radix")))
 }
 
 load_dataset_or_file <- function(input, dataset_name) {
@@ -161,7 +161,10 @@ ensure_dir <- function(path) {
       nzchar(path) &&
       !dir.exists(path)
   ) {
-    dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    ok <- dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    if (!ok && !dir.exists(path)) {
+      stop("Failed to create directory: ", path, call. = FALSE)
+    }
   }
   invisible(path)
 }
@@ -189,6 +192,16 @@ is_scalar_string <- function(x) {
 
 strip_fraction_prefix <- function(x) {
   gsub("fraction_", "", as.character(x), fixed = TRUE)
+}
+
+extract_fraction_number <- function(x) {
+  chr <- as.character(x)
+  has_m <- grepl("(?:^|_)M_[0-9]+", chr)
+  out <- rep(NA_integer_, length(chr))
+  if (any(has_m)) {
+    out[has_m] <- as.integer(sub("^.*(?:^|_)M_([0-9]+).*$", "\\1", chr[has_m]))
+  }
+  out
 }
 
 is_scalar_finite <- function(x) {

@@ -107,37 +107,27 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
     ),
     class = "nmr_dataset_1D"
   )
-  p_nmr <- tryCatch(
-    build_nmr_spectra_plot(
-      fake_nmr,
-      groups_3,
-      ppm_min = 0,
-      ppm_max = 3,
-      ylim = c(0, 10),
-      leaf_order = leaf_ord
-    ),
-    error = function(e) NULL
+  p_nmr <- build_nmr_spectra_plot(
+    fake_nmr,
+    groups_3,
+    ppm_min = 0,
+    ppm_max = 3,
+    ylim = c(0, 10),
+    leaf_order = leaf_ord
   )
-  if (!is.null(p_nmr)) {
-    expect_identical(levels(p_nmr$data$rowname), rev(leaf_ord))
-  }
-  p_nmr_default <- tryCatch(
-    build_nmr_spectra_plot(
-      fake_nmr,
-      groups_3,
-      ppm_min = 0,
-      ppm_max = 3,
-      ylim = c(0, 10),
-      leaf_order = NULL
-    ),
-    error = function(e) NULL
+  expect_identical(levels(p_nmr$data$rowname), rev(leaf_ord))
+  p_nmr_default <- build_nmr_spectra_plot(
+    fake_nmr,
+    groups_3,
+    ppm_min = 0,
+    ppm_max = 3,
+    ylim = c(0, 10),
+    leaf_order = NULL
   )
-  if (!is.null(p_nmr_default)) {
-    expect_identical(
-      levels(p_nmr_default$data$rowname),
-      c("3", "2", "1")
-    )
-  }
+  expect_identical(
+    levels(p_nmr_default$data$rowname),
+    c("3", "2", "1")
+  )
 }
 
 # 2. utils_stats: validation and Cholesky PD check
@@ -341,13 +331,15 @@ expect_identical(sum(is.infinite(res_rms_inf$value)), 1L)
 
 prof_neg <- unique(prof_dup_full)
 prof_neg$value[1L] <- -3
-res_neg_imp <- suppressWarnings(
+res_neg_cap <- capture_warnings(
   prepare_taste_intensities_df(
     prof_neg,
     min_jury = 2L,
     imputation_factor = 0.5
   )
 )
+expect_identical(length(res_neg_cap$warnings), 0L)
+res_neg_imp <- res_neg_cap$value
 # Positive values are all 5, so negative rating is imputed to 0.5 * 5 = 2.5
 expect_equal(
   res_neg_imp$intensity_taste[res_neg_imp$id_taste == "BITTER"],
@@ -445,10 +437,7 @@ irid_na_out <- select_bitter_iridoid_correlations(
   correlations = irid_na_corr,
   candidates = irid_na_cand,
   ion_ids_int = c(1L, 2L),
-  filter_overlap = function(df) {
-    df$fractions.x <- df$fractions
-    df
-  },
+  filter_overlap = function(df) df,
   min_consistency = 0.9
 )
 expect_identical(sort(unique(irid_na_out$id_ion)), c(1L, 2L))
@@ -712,3 +701,137 @@ piv_empty <- pivot_cols_long(
   "x"
 )
 expect_identical(nrow(piv_empty), 0L)
+
+# 8. Regression tests for Phase 2 fixes
+# 8a. prepare_concentration_plot_data computes m from raw value before mean overwrite
+conc_na_m <- data.frame(
+  concentration = c("1.0", "1.0", "1.0", "10.0"),
+  jury = c("j1", "j2", "j3", "j1"),
+  taste = c("amer", "amer", "amer", "amer"),
+  value = c(2, 6, NA_real_, 8),
+  afc_correct = c(2, 2, 2, 9),
+  afc_total = c(10, 10, 10, 10),
+  stringsAsFactors = FALSE
+)
+pd_na_m <- prep_conc(conc_na_m)
+row_1 <- pd_na_m$counted[as.numeric(pd_na_m$counted$concentration) == 1.0, ]
+expect_equal(row_1$n, 2)
+expect_equal(row_1$value, 4)
+expect_equal(row_1$m, 8)
+expect_true(is.factor(pd_na_m$counted$taste))
+
+# 8b. select_bitter_iridoid_correlations preserves resolved isomers via rt_bin
+irid_iso_corr <- data.frame(
+  id_ion = c(10L, 11L),
+  id_taste = c("BITTER", "BITTER"),
+  fractions = c("1 2", "1 2"),
+  correlation = c(0.85, 0.95),
+  p_adjusted = c(0.01, 0.01),
+  stringsAsFactors = FALSE
+)
+irid_iso_cand <- data.frame(
+  feature_id = c(10L, 11L),
+  inchikey_2D = c("SAMEIK", "SAMEIK"),
+  rt = c(2.0, 6.0),
+  best_candidate_3 = c("Iridoids", "Iridoids"),
+  consensus_3 = c("Iridoids", "Iridoids"),
+  consistency_3 = c(0.95, 0.95),
+  smiles_2D = c("C", "C"),
+  stringsAsFactors = FALSE
+)
+irid_iso_dedup <- deduplicate_confident_candidates(
+  irid_iso_cand,
+  data.frame(id_ion = c(10L, 11L), intensity_ion = c(100, 200)),
+  rt_window = 0.5
+)
+irid_iso_out <- select_bitter_iridoid_correlations(
+  correlations = irid_iso_corr,
+  candidates = irid_iso_dedup,
+  ion_ids_int = c(10L, 11L),
+  filter_overlap = function(df) df,
+  min_consistency = 0.9
+)
+expect_identical(sort(unique(irid_iso_out$id_ion)), c(10L, 11L))
+
+# 8c. plot_napping seed determinism, RNG restoration, and no 0-page PDF on bad input
+withr::with_tempdir({
+  bad_pdf <- file.path(getwd(), "should_not_exist.pdf")
+  expect_error(
+    plot_napping(
+      input_coordinates = napping_coordinates,
+      input_descriptors = napping_descriptors,
+      sessions = 99L,
+      output = bad_pdf
+    ),
+    "No coordinate rows"
+  )
+  expect_false(file.exists(bad_pdf))
+  set.seed(123L)
+  seed_before <- .Random.seed
+  nap_a <- plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = napping_descriptors,
+    sessions = 2L,
+    seed = 7L
+  )
+  expect_identical(.Random.seed, seed_before)
+  nap_b <- plot_napping(
+    input_coordinates = napping_coordinates,
+    input_descriptors = napping_descriptors,
+    sessions = 2L,
+    seed = 7L
+  )
+  expect_identical(.Random.seed, seed_before)
+  expect_equal(nap_a$indscal$points, nap_b$indscal$points, tolerance = 1e-12)
+})
+
+# 8d. sigmoid() falls back to linear interpolation when smooth underflows denom
+sigmoid_fn <- get("sigmoid", envir = ns)
+tiny_sig <- sigmoid_fn(0, 10, 0, 1, smooth = 1e-20, n = 5L)
+expect_true(all(is.finite(tiny_sig$y)))
+expect_equal(tiny_sig$y, seq(0, 1, length.out = 5L), tolerance = 1e-12)
+
+# 8e. prepare_ion_intensities_df rejects duplicate _M_<n> fraction tags
+expect_error(
+  prepare_ion_intensities_df(
+    data.frame(
+      id = 1L,
+      "datafile:a_M_5_rep1.mzML:area" = 10,
+      "datafile:b_M_5_rep2.mzML:area" = 20,
+      check.names = FALSE
+    ),
+    min_width = 1L,
+    min_area_ion = 0
+  ),
+  "Duplicate fraction number"
+)
+
+# 8f. correlate_one_taste deduplicates identical (id_ion, id_taste, fractions) before BH
+correlate_one_taste <- get("correlate_one_taste", envir = ns)
+ion_mat_dup <- matrix(
+  c(1, 2, 3, 4),
+  nrow = 4L,
+  ncol = 1L,
+  dimnames = list(c("1", "2", "3", "4"), "10")
+)
+dedup_res <- correlate_one_taste(
+  taste = "BITTER",
+  df_taste_intensities = data.frame(
+    fraction = c(1L, 2L, 3L),
+    id_taste = "BITTER",
+    intensity_taste = c(1, 2, 3),
+    stringsAsFactors = FALSE
+  ),
+  fractions_lists = list(c(1L, 2L, 3L), c(1L, 2L, 3L, 4L)),
+  fractions = c(1L, 2L, 3L, 4L),
+  ion_mat = ion_mat_dup,
+  row_has_any_ion = rep(TRUE, 4L),
+  u_ions = 10L,
+  correlation_method = "kendall",
+  greiner_kendall = FALSE,
+  fdr_scope = "taste",
+  win_cache = new.env(parent = emptyenv()),
+  get_kendall_lut = make_kendall_lut_cache()
+)
+expect_identical(nrow(dedup_res), 1L)
+expect_equal(dedup_res$p_adjusted, dedup_res$p_value, tolerance = 1e-12)

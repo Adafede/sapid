@@ -106,16 +106,22 @@ prof_it <- data.frame(
   value = c(3, 5),
   stringsAsFactors = FALSE
 )
-expect_error(
-  suppressWarnings(
+no_match_cap <- capture_warnings(
+  tryCatch(
     prepare_informed_tasting_plot_data(
       file_fractions_mass = data.frame(label = "M_99", mass = 1.0),
       file_taste_informed = prof_it,
       min_panelists = 2L
-    )
-  ),
-  "plot_informed_tasting\\(\\): no fractions matched mass table\\."
+    ),
+    error = identity
+  )
 )
+expect_true(any(grepl("No mass for fraction\\(s\\)", no_match_cap$warnings)))
+expect_true(inherits(no_match_cap$value, "error"))
+expect_true(grepl(
+  "plot_informed_tasting\\(\\): no fractions matched mass table\\.",
+  conditionMessage(no_match_cap$value)
+))
 expect_error(
   prepare_informed_tasting_plot_data(
     file_fractions_mass = data.frame(
@@ -289,7 +295,7 @@ expect_error(
     corr_sig = data.frame(
       id_ion = 101L,
       id_taste = NA_character_,
-      fractions.x = "32 33 34",
+      fractions = "32 33 34",
       correlation = 0.9,
       p_adjusted = 0.01,
       stringsAsFactors = FALSE
@@ -447,7 +453,7 @@ top_na_p <- select_top_positive_correlations(
   corr_sig = data.frame(
     id_ion = 101L,
     id_taste = "BITTER",
-    fractions.x = "32 33 34",
+    fractions = "32 33 34",
     correlation = 0.9,
     p_adjusted = NA_real_,
     stringsAsFactors = FALSE
@@ -489,10 +495,7 @@ irid_boundary <- select_bitter_iridoid_correlations(
     stringsAsFactors = FALSE
   ),
   ion_ids_int = 101L,
-  filter_overlap = function(df) {
-    df$fractions.x <- df$fractions
-    df
-  },
+  filter_overlap = function(df) df,
   min_consistency = 0.9
 )
 expect_identical(nrow(irid_boundary), 3L)
@@ -681,7 +684,7 @@ top_comp <- select_top_positive_correlations(
   corr_sig = data.frame(
     id_ion = c(101L, 102L),
     id_taste = c("BITTER", "BITTER"),
-    fractions.x = c("32 33 34 35", "32 33 34 35 36"),
+    fractions = c("32 33 34 35", "32 33 34 35 36"),
     correlation = c(0.85, 0.85),
     p_adjusted = c(0.01, 0.01),
     stringsAsFactors = FALSE
@@ -830,7 +833,7 @@ expect_error(
     corr_sig = data.frame(
       id_ion = 1L,
       id_taste = "BITTER",
-      fractions.x = "1 2 3 4",
+      fractions = "1 2 3 4",
       correlation = 0.5,
       p_adjusted = 0.01,
       stringsAsFactors = FALSE
@@ -846,7 +849,7 @@ top_fz <- select_top_positive_correlations(
   corr_sig = data.frame(
     id_ion = c(1L, 2L, 3L),
     id_taste = c("BITTER", "BITTER", "BITTER"),
-    fractions.x = c("1 2 3 4 5 6 7 8 9 10", "1 2 3 4", "1 2 3 4"),
+    fractions = c("1 2 3 4 5 6 7 8 9 10", "1 2 3 4", "1 2 3 4"),
     correlation = c(0.85, 0.90, 0.88),
     p_adjusted = c(0.05, 0.01, 0.02),
     stringsAsFactors = FALSE
@@ -866,7 +869,7 @@ top_mixed_guard <- select_top_positive_correlations(
   corr_sig = data.frame(
     id_ion = c(1L, 2L),
     id_taste = c("BITTER", "BITTER"),
-    fractions.x = c("1 2 3 4", "1 2 3 4"),
+    fractions = c("1 2 3 4", "1 2 3 4"),
     correlation = c(0.85, 0.85),
     p_adjusted = c(0.05, 0.01),
     stringsAsFactors = FALSE
@@ -885,7 +888,7 @@ top_pa <- select_top_positive_correlations(
   corr_sig = data.frame(
     id_ion = c(1L, 2L),
     id_taste = c("BITTER", "BITTER"),
-    fractions.x = c("1 2 3", "1 2 3 4"),
+    fractions = c("1 2 3", "1 2 3 4"),
     correlation = c(0.85, 0.85),
     p_adjusted = c(0.01, 0.05),
     stringsAsFactors = FALSE

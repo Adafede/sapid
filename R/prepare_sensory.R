@@ -33,22 +33,26 @@ prepare_chasselas <- function(
 
   long_df <- pivot_numeric_descriptors_long(df)
 
-  taste_pats <- c(
-    "acide.*",
-    "amer.*",
-    "sucr\u00e9.*",
-    "sal\u00e9.*",
-    "gras.*",
-    "\u00e9quilibre.*",
-    "fraicheur.*",
-    "longueur.*",
-    "salivant.*"
+  taste_pats <- paste0(
+    "^",
+    c(
+      "acide.*",
+      "amer.*",
+      "sucr\u00e9.*",
+      "sal\u00e9.*",
+      "gras.*",
+      "\u00e9quilibre.*",
+      "fraicheur.*",
+      "longueur.*",
+      "salivant.*"
+    )
   )
   for (i in seq_along(taste_pats)) {
     long_df$name <- gsub(
       pattern = taste_pats[[i]],
       replacement = chasselas_tastes[[i]],
-      x = long_df$name
+      x = long_df$name,
+      ignore.case = TRUE
     )
   }
 
@@ -112,11 +116,31 @@ prepare_concentration <- function(
   pipol <- fmt_conc(read_xlsx_base(input_xlsx, sheet = 4L))
   pipol_afc <- fmt_conc(read_xlsx_base(input_xlsx, sheet = 3L))
   cleaned <- fmt_conc(read_xlsx_base(input_xlsx, sheet = 5L))
+  check_required_cols(
+    pipol,
+    c("judge", "concentration", "intensity"),
+    "prepare_concentration()"
+  )
+  check_required_cols(
+    pipol_afc,
+    c("concentration", "correct.responses", "Total.responses"),
+    "prepare_concentration()"
+  )
+  check_required_cols(
+    cleaned,
+    c("judge", "concentration"),
+    "prepare_concentration()"
+  )
 
+  pipol_by <- if ("judge" %in% names(pipol_afc)) {
+    c("judge", "concentration")
+  } else {
+    "concentration"
+  }
   merged_pipol <- merge(
     pipol,
     pipol_afc,
-    by = intersect(names(pipol), names(pipol_afc)),
+    by = pipol_by,
     all.x = TRUE
   )
   joined <- unique(
@@ -145,7 +169,7 @@ prepare_concentration <- function(
   full_df <- merge(
     cleaned_long,
     joined,
-    by = intersect(names(cleaned_long), names(joined))
+    by = c("judge", "concentration")
   )
 
   out <- data.frame(
@@ -241,15 +265,27 @@ prepare_napping <- function(
     stringsAsFactors = FALSE
   )
 
-  desc_out <- data.frame(
-    fraction = paste0("fraction_", words_df$Produit),
-    session = words_df$session,
-    jury = words_df$name,
-    taste_original = words_df$value_2,
-    taste_intermediate = words_df$taste,
-    taste_harmonized = words_df$newValue,
-    stringsAsFactors = FALSE
-  )
+  desc_out <- if (nrow(words_df) == 0L) {
+    data.frame(
+      fraction = character(0),
+      session = character(0),
+      jury = character(0),
+      taste_original = character(0),
+      taste_intermediate = character(0),
+      taste_harmonized = character(0),
+      stringsAsFactors = FALSE
+    )
+  } else {
+    data.frame(
+      fraction = paste0("fraction_", words_df$Produit, recycle0 = TRUE),
+      session = words_df$session,
+      jury = words_df$name,
+      taste_original = words_df$value_2,
+      taste_intermediate = words_df$taste,
+      taste_harmonized = words_df$newValue,
+      stringsAsFactors = FALSE
+    )
+  }
   desc_out <- desc_out[
     order(desc_out$session, desc_out$fraction, desc_out$jury),
     ,
@@ -374,15 +410,27 @@ prepare_profiles <- function(
   )
   expanded <- expanded[!duplicated(dedup_key), , drop = FALSE]
 
-  out <- unique(data.frame(
-    fraction = paste0("fraction_", expanded$ProductName),
-    session = expanded$session,
-    jury = expanded$CJ,
-    taste_original = expanded$name,
-    taste_harmonized = expanded$newName,
-    value = expanded$value,
-    stringsAsFactors = FALSE
-  ))
+  out <- if (nrow(expanded) == 0L) {
+    data.frame(
+      fraction = character(0),
+      session = character(0),
+      jury = character(0),
+      taste_original = character(0),
+      taste_harmonized = character(0),
+      value = numeric(0),
+      stringsAsFactors = FALSE
+    )
+  } else {
+    unique(data.frame(
+      fraction = paste0("fraction_", expanded$ProductName, recycle0 = TRUE),
+      session = expanded$session,
+      jury = expanded$CJ,
+      taste_original = expanded$name,
+      taste_harmonized = expanded$newName,
+      value = expanded$value,
+      stringsAsFactors = FALSE
+    ))
+  }
   out <- out[order(out$session, out$fraction, out$jury), , drop = FALSE]
 
   ensure_dir(dirname(output))

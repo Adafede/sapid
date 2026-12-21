@@ -9,7 +9,8 @@ plot_napping(
   input_coordinates = NULL,
   input_descriptors = NULL,
   sessions = 2,
-  output = NULL
+  output = NULL,
+  seed = 1L
 )
 }
 \arguments{
@@ -25,6 +26,11 @@ plot_napping(
 \code{NULL} in non-interactive sessions, plots are rendered to a temporary PDF
 device that is removed on exit so no stray \code{Rplots*.pdf} files are left
 in the working directory.}
+
+\item{seed}{Optional non-negative integer seed applied around
+\code{\link[SensoMineR:indscal]{SensoMineR::indscal()}} for reproducible scaling; the caller's
+\code{.Random.seed} is restored on exit (default \code{1L}). Pass \code{NULL} to leave the
+RNG state untouched.}
 }
 \value{
 Named list with elements \code{pmfa}, \code{mfa}, \code{hcpc}, and \code{indscal}

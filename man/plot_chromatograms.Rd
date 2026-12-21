@@ -10,6 +10,7 @@ plot_chromatograms(
   raw_index = 7,
   fractions_indices = 12:65,
   xlim = c(2, 25),
+  ylim = c(-32, 32),
   output = "./data/figures/figure_chromatograms.pdf"
 )
 }
@@ -26,6 +27,9 @@ plot_chromatograms(
 
 \item{xlim}{Numeric length-2 retention time range in minutes
 (default \code{c(2, 25)}).}
+
+\item{ylim}{Numeric length-2 y-axis limits for mirrored chromatogram traces
+(default \code{c(-32, 32)}).}
 
 \item{output}{Output PDF file path.}
 }

@@ -32,16 +32,25 @@ prepare_ion_intensities_df <- function(
   ))
   sub_ions <- unique(raw_ions[, keep_cols, drop = FALSE])
 
-  has_m_tag <- grepl("_M_[0-9]+", area_cols)
-  if (!all(has_m_tag)) {
+  frac_nums <- extract_fraction_number(area_cols)
+  bad_m <- is.na(frac_nums)
+  if (any(bad_m)) {
     stop(
       "Cannot read a fraction number from area column(s): ",
-      paste(area_cols[!has_m_tag], collapse = ", "),
+      paste(area_cols[bad_m], collapse = ", "),
       ". Expected '_M_<n>' in the sample file name.",
       call. = FALSE
     )
   }
-  frac_nums <- as.integer(sub("^.*_M_([0-9]+).*$", "\\1", area_cols))
+  dup_fracs <- unique(frac_nums[duplicated(frac_nums)])
+  if (length(dup_fracs) > 0L) {
+    stop(
+      "Duplicate fraction number(s) found in area columns: ",
+      paste(sort(dup_fracs), collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
   # MZmine does not write area columns in fraction order; `min_width` runs
   # must be counted over adjacent fractions.
   frac_ord <- order(frac_nums)
@@ -133,10 +142,17 @@ prepare_taste_intensities_df <- function(
   val[is.na(val)] <- baseline_v
   prof$value <- val
 
+  frac_lbl <- strip_fraction_prefix(prof$fraction)
+  if (!all(is_numeric_string(frac_lbl))) {
+    stop(
+      "prepare_taste_intensities_df(): non-numeric fraction label(s) found.",
+      call. = FALSE
+    )
+  }
   frac_taste_key <- paste(prof$fraction, prof$taste, sep = "\r")
   sum_val <- stats::ave(prof$value, frac_taste_key, FUN = sum)
   out <- unique(data.frame(
-    fraction = as.integer(strip_fraction_prefix(prof$fraction)),
+    fraction = as.integer(frac_lbl),
     id_taste = as.character(prof$taste),
     intensity_taste = as.numeric(sum_val),
     n_raters = as.numeric(stats::ave(
@@ -151,7 +167,14 @@ prepare_taste_intensities_df <- function(
     # A juror who tasted a fraction but did not name a descriptor rated it 0,
     # imputed to baseline_v like any other zero rating.
     jury_frac <- unique(raw_tastes[, c("fraction", "jury"), drop = FALSE])
-    n_tasters <- table(as.integer(strip_fraction_prefix(jury_frac$fraction)))
+    jf_lbl <- strip_fraction_prefix(jury_frac$fraction)
+    if (!all(is_numeric_string(jf_lbl))) {
+      stop(
+        "prepare_taste_intensities_df(): non-numeric fraction label(s) found.",
+        call. = FALSE
+      )
+    }
+    n_tasters <- table(as.integer(jf_lbl))
     grid_df <- expand.grid(
       fraction = sort(unique(out$fraction)),
       id_taste = unique(out$id_taste),

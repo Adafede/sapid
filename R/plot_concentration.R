@@ -214,15 +214,15 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     ct_key,
     FUN = function(v) sum(!is.na(v))
   )
-  prepared$value <- stats::ave(
-    prepared$value,
-    ct_key,
-    FUN = function(v) mean(v, na.rm = TRUE)
-  )
   prepared$m <- stats::ave(
     prepared$value,
     ct_key,
     FUN = function(v) sum(v, na.rm = TRUE)
+  )
+  prepared$value <- stats::ave(
+    prepared$value,
+    ct_key,
+    FUN = function(v) mean(v, na.rm = TRUE)
   )
 
   dedup_key <- paste(
@@ -238,7 +238,8 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     ,
     drop = FALSE
   ]
-  counted <- counted[order(counted$m, counted$n), , drop = FALSE]
+  counted <- counted[order(counted$m, counted$n, counted$taste), , drop = FALSE]
+  counted$taste <- factor(counted$taste, levels = unique(counted$taste))
   conc_num_vec <- as.numeric(counted$concentration)
   counted$conc_facet <- fct_reorder_base(
     paste(sprintf("%.2f", conc_num_vec), "[mg/L]"),

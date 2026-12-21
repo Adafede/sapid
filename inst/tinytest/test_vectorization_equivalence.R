@@ -215,3 +215,16 @@ expect_identical(
   ),
   c("FIVE_OK ONE", "A_OK")
 )
+
+# 5. pkendall_lut() exact symmetry avoids tail underflow at n = 20 and n = 25
+pkendall_lut <- get("pkendall_lut", envir = ns)
+for (n_lut in c(20L, 25L)) {
+  lut_v <- pkendall_lut(n_lut)
+  expected_extreme <- 2 / factorial(n_lut)
+  expect_true(all(lut_v > 0))
+  expect_true(abs(lut_v[1L] - expected_extreme) / expected_extreme < 1e-12)
+  expect_true(
+    abs(lut_v[length(lut_v)] - expected_extreme) / expected_extreme < 1e-12
+  )
+  expect_identical(lut_v, rev(lut_v))
+}

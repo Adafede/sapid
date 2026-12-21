@@ -361,6 +361,10 @@ read_xlsx_base <- function(path, sheet = 1L) {
   )
 
   hdr <- mat[1L, ]
+  bad_hdr <- is.na(hdr) | !nzchar(hdr)
+  if (any(bad_hdr)) {
+    hdr[bad_hdr] <- paste0("V", which(bad_hdr))
+  }
   body <- if (nrow(mat) > 1L) {
     mat[-1L, , drop = FALSE]
   } else {

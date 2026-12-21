@@ -156,6 +156,7 @@ cluster_nmr <- function(
       recursive = TRUE,
       include.dirs = TRUE
     )
+  dirnames <- dirnames[dir.exists(dirnames)]
   if (length(dirnames) == 0L) {
     stop("No samples to load in 'nmr_dir': ", nmr_dir, call. = FALSE)
   }
@@ -193,10 +194,24 @@ cluster_nmr <- function(
         call. = FALSE
       )
     }
+    ref_axis <- dataset_corrected$axis[[experiment_ref]][[1]]
     for (experiment_to_fix in experiments_to_fix) {
-      dataset_corrected$axis[[experiment_to_fix]][[
-        1
-      ]] <- dataset_corrected$axis[[experiment_ref]][[1]]
+      fix_axis <- dataset_corrected$axis[[experiment_to_fix]][[1]]
+      if (length(fix_axis) != length(ref_axis)) {
+        stop(
+          "Axis length mismatch for experiment '",
+          experiment_to_fix,
+          "' (",
+          length(fix_axis),
+          ") vs reference '",
+          experiment_ref,
+          "' (",
+          length(ref_axis),
+          ").",
+          call. = FALSE
+        )
+      }
+      dataset_corrected$axis[[experiment_to_fix]][[1]] <- ref_axis
     }
   }
 

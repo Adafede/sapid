@@ -203,7 +203,7 @@ build_nmr_spectra_plot <- function(
     ggplot2::facet_grid(rowname ~ .) +
     ggplot2::ylim(ylim) +
     ggplot2::scale_x_reverse(
-      limits = c(round(ppm_max), round(ppm_min)),
+      limits = c(ppm_max, ppm_min),
       n.breaks = max(2L, round(ppm_max - ppm_min))
     ) +
     ggplot2::scale_color_identity() +
@@ -253,7 +253,7 @@ detect_spec_peaks <- function(
   }
   lapply(seq_len(nrow(X)), function(i) {
     spec <- X[i, ]
-    peaks <- NULL
+    peaks_list <- list()
     for (div_r in nDivRange) {
       for (j in seq_len(max(trunc(n_fea / div_r) - 3, 0))) {
         start_r <- min((j - 1) * div_r + 1, n_fea)
@@ -261,9 +261,11 @@ detect_spec_peaks <- function(
         x_range <- spec[start_r:end_r]
         x_mean <- mean(x_range)
         x_median <- stats::median(x_range)
+        denom <- (x_mean + x_median) * 2
         if (
           x_mean == x_median ||
-            abs(x_mean - x_median) / ((x_mean + x_median) * 2) < noise_esp
+            denom <= 0 ||
+            abs(x_mean - x_median) / denom < noise_esp
         ) {
           next
         }
@@ -276,9 +278,16 @@ detect_spec_peaks <- function(
           error = function(e) NULL
         )
         if (length(major$peakIndex) > 0L) {
-          peaks <- c(peaks, major$peakIndex + start_r - 1)
+          peaks_list[[length(peaks_list) + 1L]] <- major$peakIndex +
+            start_r -
+            1
         }
       }
+    }
+    peaks <- if (length(peaks_list) > 0L) {
+      unlist(peaks_list, use.names = FALSE)
+    } else {
+      NULL
     }
     if (!is.null(peaks)) {
       peaks <- sort(unique(peaks))
@@ -300,6 +309,12 @@ with_speaq_fallback <- function(
     return(expr)
   }
   ns <- asNamespace("AlpsNMR")
+  if (!exists("callDetectSpecPeaks", envir = ns, inherits = FALSE)) {
+    stop(
+      "Cannot apply speaq fallback: 'callDetectSpecPeaks' not found in AlpsNMR.",
+      call. = FALSE
+    )
+  }
   original <- get("callDetectSpecPeaks", envir = ns)
   previous <- BiocParallel::bpparam()
   on.exit(

@@ -77,6 +77,8 @@
 #'   the juror did not name counts as a zero rating and is imputed like one
 #'   (`imputation_factor` times the smallest positive rating). The
 #'   `fraction x taste` grid is completed on that basis.
+#' @param normalize_panelists Logical; if `TRUE`, apply RMS scale normalization
+#'   per juror before summing (default `FALSE`).
 #' @param taste_scales Named numeric vector of positive divisors applied to
 #'   ion intensities in the third figure so dominant tastes share the y-axis
 #'   (default `c(BITTER = 300, PUNGENT = 100)`). Set to `NULL` or `numeric(0)`
@@ -117,153 +119,51 @@ plot_correlations <- function(
   rt_window = 0.5,
   greiner_kendall = TRUE,
   complete_grid = TRUE,
+  normalize_panelists = FALSE,
   taste_scales = c(BITTER = 300, PUNGENT = 100),
   ylim_vals = c(0, 100),
   target_class = "iridoid",
   target_taste = "BITTER"
 ) {
-  validate_correlate_args(widths, min_jury, imputation_factor, min_area_ion)
-  mode <- match.arg(mode, c("pos", "neg"))
-  if (!is_scalar_finite(max_pval) || max_pval <= 0 || max_pval > 1) {
-    stop("'max_pval' must be a single numeric value in (0, 1].", call. = FALSE)
-  }
-  if (!is_scalar_finite(min_confidence)) {
-    stop(
-      "'min_confidence' must be a single finite numeric value.",
-      call. = FALSE
-    )
-  }
-  if (!is_scalar_finite(min_consistency)) {
-    stop(
-      "'min_consistency' must be a single finite numeric value.",
-      call. = FALSE
-    )
-  }
-  if (!is_scalar_finite(min_corr) || min_corr < -1 || min_corr > 1) {
-    stop(
-      "'min_corr' must be a single numeric value in [-1, 1].",
-      call. = FALSE
-    )
-  }
-  if (
-    !is_scalar_finite(min_intense_ions_ratio) ||
-      min_intense_ions_ratio < 0 ||
-      min_intense_ions_ratio > 1
-  ) {
-    stop(
-      "'min_intense_ions_ratio' must be a single numeric value in [0, 1].",
-      call. = FALSE
-    )
-  }
-  if (!is_scalar_finite(rt_window) || rt_window < 0) {
-    stop(
-      "'rt_window' must be a single non-negative finite number.",
-      call. = FALSE
-    )
-  }
-  if (!is.null(ylim_vals) && !is_finite_range2(ylim_vals)) {
-    stop(
-      "'ylim_vals' must be NULL or a finite length-2 vector with min <= max.",
-      call. = FALSE
-    )
-  }
-  if (
-    !is.null(taste_scales) &&
-      length(taste_scales) > 0L &&
-      (!is.numeric(taste_scales) ||
-        is.null(names(taste_scales)) ||
-        !all(nzchar(names(taste_scales))) ||
-        !all(is.finite(taste_scales)) ||
-        any(taste_scales <= 0))
-  ) {
-    stop(
-      "'taste_scales' must be NULL or a named numeric vector of positive finite values.",
-      call. = FALSE
-    )
-  }
-  if (!is_scalar_string(target_class)) {
-    stop("'target_class' must be a single non-empty string.", call. = FALSE)
-  }
-  if (!is_scalar_string(target_taste)) {
-    stop("'target_taste' must be a single non-empty string.", call. = FALSE)
-  }
-  min_width <- min(widths)
-
-  correlations <- apply_greiner_idempotent(
-    data.table::fread(input_correlations, data.table = FALSE),
-    greiner_kendall = greiner_kendall
-  )
-  if (nrow(correlations) == 0L) {
-    stop("Input correlation table is empty.", call. = FALSE)
-  }
-
-  df_ion_intensities <- prepare_ion_intensities_df(
-    input_ions = input_ions,
-    min_width = min_width,
-    min_area_ion = min_area_ion
-  )
-  if (nrow(df_ion_intensities) == 0L) {
-    stop(
-      "No ion features passed the min_width and min_area_ion filters.",
-      call. = FALSE
-    )
-  }
-
-  conf_cand <- load_confident_candidates(
-    annotation_path_fractions,
-    mode = mode,
-    min_confidence = min_confidence,
-    as_df = TRUE
-  )
-  candidates_confident_fractions <- deduplicate_confident_candidates(
-    conf_cand,
-    df_ion_intensities,
-    rt_window = rt_window
-  )
-
-  df_taste_intensities <- prepare_taste_intensities_df(
-    input_tastes = input_tastes,
+  mode <- validate_plot_correlations_args(
+    widths = widths,
     min_jury = min_jury,
     imputation_factor = imputation_factor,
-    complete_grid = complete_grid
-  )
-  if (nrow(df_taste_intensities) == 0L) {
-    stop(
-      "No consistent sensory taste profiles remain after filtering.",
-      call. = FALSE
-    )
-  }
-
-  overlap <- build_window_overlap_filter(
-    df_ion_intensities,
-    u_wins = unique(as.character(correlations$fractions)),
-    min_width = min_width,
-    min_intense_ions_ratio = min_intense_ions_ratio
-  )
-
-  corr_sig <- correlations[
-    correlations$p_adjusted < max_pval &
-      correlations$id_ion %in% overlap$ion_ids_int,
-    ,
-    drop = FALSE
-  ]
-  correlations_significant <- overlap$filter(corr_sig)
-  indices_significant_pos <- select_top_positive_correlations(
-    correlations_significant,
-    candidates_confident_fractions,
+    min_area_ion = min_area_ion,
+    mode = mode,
+    max_pval = max_pval,
+    min_confidence = min_confidence,
+    min_consistency = min_consistency,
     min_corr = min_corr,
-    min_confidence = min_confidence
+    min_intense_ions_ratio = min_intense_ions_ratio,
+    rt_window = rt_window,
+    ylim_vals = ylim_vals,
+    taste_scales = taste_scales,
+    target_class = target_class,
+    target_taste = target_taste
   )
-
-  df_merged <- merge(df_taste_intensities, df_ion_intensities, by = "fraction")
-  df_merged_pos <- merge(
-    df_merged,
-    indices_significant_pos,
-    by = c("fraction", "id_ion", "id_taste")
+  prep <- prepare_correlations_plot_data(
+    input_correlations = input_correlations,
+    input_ions = input_ions,
+    input_tastes = input_tastes,
+    annotation_path_fractions = annotation_path_fractions,
+    imputation_factor = imputation_factor,
+    max_pval = max_pval,
+    min_area_ion = min_area_ion,
+    min_confidence = min_confidence,
+    min_corr = min_corr,
+    min_intense_ions_ratio = min_intense_ions_ratio,
+    min_jury = min_jury,
+    mode = mode,
+    widths = widths,
+    rt_window = rt_window,
+    greiner_kendall = greiner_kendall,
+    complete_grid = complete_grid,
+    normalize_panelists = normalize_panelists
   )
 
   plot_correlations_1 <- build_correlation_scatter_panel(
-    df = df_merged_pos,
+    df = prep$df_merged_pos,
     mapping = ggplot2::aes(
       x = intensity_ion,
       y = intensity_taste,
@@ -293,18 +193,23 @@ plot_correlations <- function(
   )
 
   indices_iridoids <- select_bitter_iridoid_correlations(
-    correlations = correlations,
-    candidates = candidates_confident_fractions,
-    ion_ids_int = overlap$ion_ids_int,
-    filter_overlap = overlap$filter,
+    correlations = prep$correlations,
+    candidates = prep$candidates_confident_fractions,
+    ion_ids_int = prep$overlap$ion_ids_int,
+    filter_overlap = prep$overlap$filter,
     min_consistency = min_consistency,
     target_class = target_class,
     target_taste = target_taste
   )
   df_merged_bitter_iridoids <- merge(
-    df_merged,
     indices_iridoids,
-    by = c("fraction", "id_ion", "id_taste")
+    prep$df_taste_intensities,
+    by = c("fraction", "id_taste")
+  )
+  df_merged_bitter_iridoids <- merge(
+    df_merged_bitter_iridoids,
+    prep$df_ion_intensities,
+    by = c("fraction", "id_ion")
   )
   df_merged_bitter_iridoids$id_ion <- fct_reorder_base(
     paste("Ion ID:", df_merged_bitter_iridoids$id_ion),
@@ -351,9 +256,9 @@ plot_correlations <- function(
   )
 
   profile_full <- build_correlation_profile_data(
-    df_merged_pos,
-    df_taste_intensities,
-    df_ion_intensities
+    prep$df_merged_pos,
+    prep$df_taste_intensities,
+    prep$df_ion_intensities
   )
   prof_sub_1 <- profile_full[
     profile_full$name == "intensity_taste",
@@ -375,16 +280,23 @@ plot_correlations <- function(
     scale_idx <- match(prof_sub_2$taste, names(taste_scales))
     scale_fac <- ifelse(is.na(scale_idx), 1, unname(taste_scales[scale_idx]))
     prof_sub_2$median <- prof_sub_2$median / scale_fac
-    ylab_feat <- paste0(
-      "Feature intensity (",
-      paste(
-        names(taste_scales),
-        "/",
-        unname(taste_scales),
-        collapse = ", "
-      ),
-      ")"
-    )
+    present_scales <- taste_scales[
+      names(taste_scales) %in% unique(as.character(prof_sub_2$taste))
+    ]
+    ylab_feat <- if (length(present_scales) > 0L) {
+      paste0(
+        "Feature intensity (",
+        paste(
+          names(present_scales),
+          "/",
+          unname(present_scales),
+          collapse = ", "
+        ),
+        ")"
+      )
+    } else {
+      "Feature intensity"
+    }
   } else {
     ylab_feat <- "Feature intensity"
   }

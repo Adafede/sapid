@@ -1,3 +1,198 @@
+validate_plot_correlations_args <- function(
+  widths,
+  min_jury,
+  imputation_factor,
+  min_area_ion,
+  mode,
+  max_pval,
+  min_confidence,
+  min_consistency,
+  min_corr,
+  min_intense_ions_ratio,
+  rt_window,
+  ylim_vals,
+  taste_scales,
+  target_class,
+  target_taste
+) {
+  validate_correlate_args(widths, min_jury, imputation_factor, min_area_ion)
+  mode <- match.arg(mode, c("pos", "neg"))
+  if (!is_scalar_finite(max_pval) || max_pval <= 0 || max_pval > 1) {
+    stop("'max_pval' must be a single numeric value in (0, 1].", call. = FALSE)
+  }
+  if (!is_scalar_finite(min_confidence)) {
+    stop(
+      "'min_confidence' must be a single finite numeric value.",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(min_consistency)) {
+    stop(
+      "'min_consistency' must be a single finite numeric value.",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(min_corr) || min_corr < -1 || min_corr > 1) {
+    stop(
+      "'min_corr' must be a single numeric value in [-1, 1].",
+      call. = FALSE
+    )
+  }
+  if (
+    !is_scalar_finite(min_intense_ions_ratio) ||
+      min_intense_ions_ratio < 0 ||
+      min_intense_ions_ratio > 1
+  ) {
+    stop(
+      "'min_intense_ions_ratio' must be a single numeric value in [0, 1].",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_finite(rt_window) || rt_window < 0) {
+    stop(
+      "'rt_window' must be a single non-negative finite number.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(ylim_vals) && !is_finite_range2(ylim_vals)) {
+    stop(
+      "'ylim_vals' must be NULL or a finite length-2 vector with min <= max.",
+      call. = FALSE
+    )
+  }
+  if (
+    !is.null(taste_scales) &&
+      length(taste_scales) > 0L &&
+      (!is.numeric(taste_scales) ||
+        is.null(names(taste_scales)) ||
+        !all(nzchar(names(taste_scales))) ||
+        !all(is.finite(taste_scales)) ||
+        any(taste_scales <= 0))
+  ) {
+    stop(
+      "'taste_scales' must be NULL or a named numeric vector of positive finite values.",
+      call. = FALSE
+    )
+  }
+  if (!is_scalar_string(target_class)) {
+    stop("'target_class' must be a single non-empty string.", call. = FALSE)
+  }
+  if (!is_scalar_string(target_taste)) {
+    stop("'target_taste' must be a single non-empty string.", call. = FALSE)
+  }
+  mode
+}
+
+prepare_correlations_plot_data <- function(
+  input_correlations,
+  input_ions,
+  input_tastes,
+  annotation_path_fractions,
+  imputation_factor,
+  max_pval,
+  min_area_ion,
+  min_confidence,
+  min_corr,
+  min_intense_ions_ratio,
+  min_jury,
+  mode,
+  widths,
+  rt_window,
+  greiner_kendall,
+  complete_grid,
+  normalize_panelists = FALSE
+) {
+  min_width <- min(widths)
+  correlations <- apply_greiner_idempotent(
+    data.table::fread(input_correlations, data.table = FALSE),
+    greiner_kendall = greiner_kendall
+  )
+  if (nrow(correlations) == 0L) {
+    stop("Input correlation table is empty.", call. = FALSE)
+  }
+
+  df_ion_intensities <- prepare_ion_intensities_df(
+    input_ions = input_ions,
+    min_width = min_width,
+    min_area_ion = min_area_ion
+  )
+  if (nrow(df_ion_intensities) == 0L) {
+    stop(
+      "No ion features passed the min_width and min_area_ion filters.",
+      call. = FALSE
+    )
+  }
+
+  conf_cand <- load_confident_candidates(
+    annotation_path_fractions,
+    mode = mode,
+    min_confidence = min_confidence,
+    as_df = TRUE
+  )
+  candidates_confident_fractions <- deduplicate_confident_candidates(
+    conf_cand,
+    df_ion_intensities,
+    rt_window = rt_window
+  )
+
+  df_taste_intensities <- prepare_taste_intensities_df(
+    input_tastes = input_tastes,
+    min_jury = min_jury,
+    imputation_factor = imputation_factor,
+    complete_grid = complete_grid,
+    normalize_panelists = normalize_panelists
+  )
+  if (nrow(df_taste_intensities) == 0L) {
+    stop(
+      "No consistent sensory taste profiles remain after filtering.",
+      call. = FALSE
+    )
+  }
+
+  overlap <- build_window_overlap_filter(
+    df_ion_intensities,
+    u_wins = unique(as.character(correlations$fractions)),
+    min_width = min_width,
+    min_intense_ions_ratio = min_intense_ions_ratio
+  )
+
+  corr_sig <- correlations[
+    !is.na(correlations$p_adjusted) &
+      !is.na(correlations$correlation) &
+      correlations$p_adjusted < max_pval &
+      correlations$id_ion %in% overlap$ion_ids_int,
+    ,
+    drop = FALSE
+  ]
+  correlations_significant <- overlap$filter(corr_sig)
+  indices_significant_pos <- select_top_positive_correlations(
+    correlations_significant,
+    candidates_confident_fractions,
+    min_corr = min_corr,
+    min_confidence = min_confidence
+  )
+
+  df_merged_pos <- merge(
+    indices_significant_pos,
+    df_taste_intensities,
+    by = c("fraction", "id_taste")
+  )
+  df_merged_pos <- merge(
+    df_merged_pos,
+    df_ion_intensities,
+    by = c("fraction", "id_ion")
+  )
+
+  list(
+    correlations = correlations,
+    df_ion_intensities = df_ion_intensities,
+    df_taste_intensities = df_taste_intensities,
+    candidates_confident_fractions = candidates_confident_fractions,
+    overlap = overlap,
+    df_merged_pos = df_merged_pos
+  )
+}
+
 apply_greiner_idempotent <- function(correlations, greiner_kendall) {
   if (greiner_kendall && "method" %in% names(correlations)) {
     is_k <- !is.na(correlations$method) & correlations$method == "kendall"
@@ -31,6 +226,44 @@ keep_max_by_inchikey <- function(df, value_col, group_extra = NULL) {
   df[!is.na(vals) & vals == max_vals, , drop = FALSE]
 }
 
+assign_rt_clusters <- function(ik, rt, rt_window) {
+  n <- length(ik)
+  if (n == 0L || !is.finite(rt_window) || rt_window <= 0) {
+    return(rep(0L, n))
+  }
+  clusters <- integer(n)
+  has_ik <- !is.na(ik) & nzchar(ik)
+  if (!any(has_ik)) {
+    return(clusters)
+  }
+  idx_by_ik <- split(which(has_ik), ik[has_ik])
+  for (idxs in idx_by_ik) {
+    rts <- rt[idxs]
+    na_rt <- !is.finite(rts)
+    fin_idxs <- idxs[!na_rt]
+    if (length(fin_idxs) > 0L) {
+      ord <- fin_idxs[order(rt[fin_idxs])]
+      cur <- 1L
+      start_rt <- rt[ord[[1L]]]
+      clusters[ord[[1L]]] <- cur
+      if (length(ord) > 1L) {
+        for (k in 2L:length(ord)) {
+          r_k <- rt[ord[[k]]]
+          if (r_k - start_rt > rt_window) {
+            cur <- cur + 1L
+            start_rt <- r_k
+          }
+          clusters[ord[[k]]] <- cur
+        }
+      }
+    }
+    if (any(na_rt)) {
+      clusters[idxs[na_rt]] <- 0L
+    }
+  }
+  clusters
+}
+
 deduplicate_confident_candidates <- function(
   conf_cand,
   df_ion_intensities,
@@ -56,12 +289,16 @@ deduplicate_confident_candidates <- function(
     )
     rep(0, nrow(candidates))
   }
-  rt_bin <- if (is.finite(rt_window) && rt_window > 0) {
-    round(rt_col / rt_window) * rt_window
-  } else {
-    rep(0, nrow(candidates))
-  }
-  keep_max_by_inchikey(candidates, "intensity_ion", group_extra = rt_bin)
+  candidates$rt_bin <- assign_rt_clusters(
+    as.character(candidates$inchikey_2D),
+    rt_col,
+    rt_window
+  )
+  keep_max_by_inchikey(
+    candidates,
+    "intensity_ion",
+    group_extra = candidates$rt_bin
+  )
 }
 
 build_window_overlap_filter <- function(
@@ -109,9 +346,9 @@ build_window_overlap_filter <- function(
   overlap_mat <- (m_ion %*% m_win) >= min_min_width
 
   filter_fn <- function(df) {
-    df$fractions.x <- as.character(df$fractions)
+    frac_str <- as.character(df$fractions)
     ion_idx <- match(df$id_ion, ion_ids_int)
-    win_idx <- match(df$fractions.x, u_wins)
+    win_idx <- match(frac_str, u_wins)
     keep <- !is.na(ion_idx) &
       !is.na(win_idx) &
       overlap_mat[cbind(ion_idx, win_idx)]
@@ -126,7 +363,11 @@ select_top_positive_correlations <- function(
   min_corr,
   min_confidence
 ) {
-  pos_sub <- corr_sig[corr_sig$correlation > min_corr, , drop = FALSE]
+  pos_sub <- corr_sig[
+    !is.na(corr_sig$correlation) & corr_sig$correlation > min_corr,
+    ,
+    drop = FALSE
+  ]
   if (nrow(pos_sub) == 0L) {
     stop(
       "No screened positive correlations passed the filtering thresholds.",
@@ -141,7 +382,7 @@ select_top_positive_correlations <- function(
     all.x = TRUE
   )
   n_win <- lengths(strsplit(
-    as.character(pos_sub$fractions.x),
+    as.character(pos_sub$fractions),
     " ",
     fixed = TRUE
   ))
@@ -181,8 +422,16 @@ select_top_positive_correlations <- function(
         drop = FALSE
       ]
     }
-    n_win_s <- lengths(strsplit(as.character(s$fractions.x), " ", fixed = TRUE))
-    s[n_win_s == max(n_win_s, na.rm = TRUE), , drop = FALSE]
+    n_win_s <- lengths(strsplit(as.character(s$fractions), " ", fixed = TRUE))
+    s <- s[n_win_s == max(n_win_s, na.rm = TRUE), , drop = FALSE]
+    if (nrow(s) > 1L) {
+      s <- s[
+        order(s$id_ion, as.character(s$fractions))[1L],
+        ,
+        drop = FALSE
+      ]
+    }
+    s
   })
   top_pos <- do.call(rbind, pos_filtered_list)
   if (is.null(top_pos) || nrow(top_pos) == 0L) {
@@ -193,10 +442,10 @@ select_top_positive_correlations <- function(
   }
 
   pos_pairs <- unique(
-    top_pos[, c("id_ion", "id_taste", "fractions.x"), drop = FALSE]
+    top_pos[, c("id_ion", "id_taste", "fractions"), drop = FALSE]
   )
   pos_frac_tokens <- strsplit(
-    as.character(pos_pairs$fractions.x),
+    as.character(pos_pairs$fractions),
     " ",
     fixed = TRUE
   )
@@ -240,7 +489,8 @@ select_bitter_iridoid_correlations <- function(
   }
 
   bitter_corr <- correlations[
-    correlations$id_taste == target_taste &
+    !is.na(correlations$correlation) &
+      correlations$id_taste == target_taste &
       correlations$id_ion %in% iridoids$id_ion &
       correlations$id_ion %in% ion_ids_int,
     ,
@@ -270,14 +520,19 @@ select_bitter_iridoid_correlations <- function(
     )
   }
 
-  bitter_irid <- keep_max_by_inchikey(bitter_irid, "correlation")
+  rt_group <- if ("rt_bin" %in% names(bitter_irid)) bitter_irid$rt_bin else NULL
+  bitter_irid <- keep_max_by_inchikey(
+    bitter_irid,
+    "correlation",
+    group_extra = rt_group
+  )
 
   irid_distinct <- unique(
     bitter_irid[,
       c(
         "id_ion",
         "id_taste",
-        "fractions.x",
+        "fractions",
         "correlation",
         "p_adjusted",
         "smiles_2D"
@@ -286,7 +541,7 @@ select_bitter_iridoid_correlations <- function(
     ]
   )
   irid_tokens <- strsplit(
-    as.character(irid_distinct$fractions.x),
+    as.character(irid_distinct$fractions),
     " ",
     fixed = TRUE
   )
@@ -297,7 +552,7 @@ select_bitter_iridoid_correlations <- function(
     irid_tokens,
     use.names = FALSE
   ))
-  indices_iridoids$fractions.x <- NULL
+  indices_iridoids$fractions <- NULL
   indices_iridoids
 }
 

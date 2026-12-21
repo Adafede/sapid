@@ -8,7 +8,7 @@
 #' Duplicate parallel edges (when multiple panelists assign the same descriptor
 #' to the same fraction, or when multiple original terms map to the same
 #' harmonized taste) are collapsed into a single weighted directed graph
-#' (`weight` attribute) prior to layout computation (`ggraph` default stress majorization), while
+#' (`weight` attribute) prior to layout computation (`layout = "stress"`), while
 #' preserving total vertex in-strength (`size`) for node scaling.
 #'
 #' @concept EDAM:topic_0092 Data visualisation
@@ -39,7 +39,7 @@ plot_descriptors_network <- function(
   n_colors <- nlevels(net_data$vertices$color)
   node_pal <- resolve_discrete_palette(n_colors, discrete_rainbow_14)
 
-  plot <- ggraph::ggraph(mygraph) +
+  plot <- ggraph::ggraph(mygraph, layout = "stress") +
     ggraph::geom_edge_arc(
       ggplot2::aes(edge_alpha = weight),
       strength = 0.2,
@@ -85,7 +85,11 @@ prepare_descriptors_network_plot_data <- function(input = NULL) {
   }
 
   table_descriptors <- unique(input_data[
-    !is.na(input_data$taste_harmonized) & input_data$taste_harmonized != "",
+    !is.na(input_data$taste_harmonized) &
+      input_data$taste_harmonized != "" &
+      !is.na(input_data$fraction) &
+      !is.na(input_data$taste_original) &
+      nzchar(input_data$taste_original),
     c("fraction", "jury", "taste_original", "taste_harmonized"),
     drop = FALSE
   ])

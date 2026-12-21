@@ -36,6 +36,12 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   } else {
     as.data.frame(dictionary, stringsAsFactors = FALSE)
   }
+  target_col <- if ("translated_simple" %in% names(dict_df)) {
+    "translated_simple"
+  } else {
+    "translated"
+  }
+  check_required_cols(dict_df, c("original", target_col), "harmonize_terms()")
 
   valid_rows <- !is.na(dict_df$original) &
     nzchar(as.character(dict_df$original))

@@ -117,8 +117,8 @@ format_scaled_number <- function(x, suffixes) {
   vapply(
     x,
     function(v) {
-      if (is.na(v)) {
-        return(NA_character_)
+      if (!is.finite(v)) {
+        return(as.character(v))
       }
       av <- abs(v)
       if (av >= 1e9) {

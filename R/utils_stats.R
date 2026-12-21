@@ -63,6 +63,9 @@ fit_afc_psychometric <- function(
   if (any(k < 0 | k > n)) {
     stop("'k' must satisfy 0 <= k <= n.", call. = FALSE)
   }
+  if (any(k != floor(k) | n != floor(n))) {
+    stop("'k' and 'n' must contain integer counts.", call. = FALSE)
+  }
   if (length(unique(conc)) < 2L) {
     stop(
       "At least two distinct concentrations are required to estimate a ",

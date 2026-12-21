@@ -5,7 +5,7 @@
 \alias{napping_coordinates}
 \title{Napping Session Coordinates}
 \format{
-A data frame with 64 rows and multiple columns:
+A data frame with 64 rows and 30 columns:
 \describe{
 \item{fraction}{Fraction number as character (e.g., \code{"17"})}
 \item{session}{Session identifier (e.g., \code{"session_01"}); see

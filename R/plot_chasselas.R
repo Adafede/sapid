@@ -88,7 +88,7 @@ plot_chasselas_variation <- function(
       ggplot2::facet_wrap(facets = facet_formula, ncol = 3) +
       ggplot2::theme_minimal() +
       ggplot2::ylab(label = "Intensity") +
-      ggplot2::ylim(c(0, 10)) +
+      ggplot2::coord_cartesian(ylim = c(0, 10)) +
       ggplot2::labs(colour = colour_label) +
       theme_sapid_violin()
   }
@@ -259,8 +259,9 @@ prepare_chasselas_modulation_plot_data <- function(
     )
   }
 
+  req_cols <- c("date", "jury", "session", "taste", "product", "value")
   wide <- stats::reshape(
-    input_data,
+    input_data[, req_cols, drop = FALSE],
     idvar = c("date", "jury", "session", "taste"),
     timevar = "product",
     direction = "wide"

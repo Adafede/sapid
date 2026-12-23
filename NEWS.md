@@ -1,5 +1,16 @@
 # sapid
 
+- `cluster_nmr()`: detected peak positions were merged by chaining neighbors
+  closer than `peak_width_ppm`, so a crowded spectral region of any width
+  collapsed into one integration window at its mean shift and the rest of its
+  signal was dropped. Groups now span at most `peak_width_ppm` and are
+  integrated around their midpoint. Cluster assignments can change.
+- `harmonize_terms()` and `prepare_profiles()`: lowercase accented descriptors
+  (e.g. `"boisé"`) were not harmonized in a C locale, where `toupper()`
+  only folds ASCII letters.
+- Documentation: the Zenodo record holds the processed tables, not the raw
+  data; `concentration_afc` has no rows for jurors who gave no descriptor at a
+  concentration.
 - Fixed numerical underflow in `pkendall_lut()` via exact symmetry, inverted
   the `correlate_ion_taste_intensities()` loop order (windows outer, tastes
   inner) with integer `dx_mat` storage for `n <= 25`, and deduplicated

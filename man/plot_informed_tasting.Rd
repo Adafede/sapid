@@ -43,6 +43,13 @@ Compare relative taste descriptor proportions between classical raw extract
 tasting and mass-weighted chemically informed fraction tasting using
 side-by-side treemaps.
 }
+\details{
+In the classical tasting a juror gives one intensity rating and any number
+of free descriptors; the rating is shared equally between that juror's
+descriptors. In the informed tasting the intensity of a descriptor in a
+fraction is the mean rating per juror who tasted the fraction, weighted by
+the fraction mass.
+}
 \examples{
 \donttest{
 out <- tempfile(fileext = ".pdf")

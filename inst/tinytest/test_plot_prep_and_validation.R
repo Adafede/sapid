@@ -213,6 +213,7 @@ expect_error(
     file_fractions_mass = data.frame(label = "M_17", mass = 1),
     file_taste_raw = data.frame(
       concentration = 3.10,
+      jury = "jury_01",
       taste = "amer",
       value = 0,
       stringsAsFactors = FALSE
@@ -474,6 +475,7 @@ masses_toy <- data.frame(
 )
 raw_toy <- data.frame(
   concentration = c(3.10, 3.10, 1.00),
+  jury = c("jury_01", "jury_02", "jury_01"),
   taste = c("amer", "astringence moyenne", "amer"),
   value = c(3, 1, 5),
   stringsAsFactors = FALSE
@@ -539,6 +541,37 @@ expect_equal(
 expect_equal(
   inf_res$taste_informed$value[inf_res$taste_informed$taste == "BITTER"],
   0.4,
+  tolerance = 1e-12
+)
+# A larger panel on one fraction does not change the reconstitution
+prof_toy_18 <- prof_toy[prof_toy$fraction == "fraction_18", ]
+prof_toy_18$jury <- c("jury_03", "jury_04")
+inf_large <- suppressWarnings(prep_informed(
+  file_fractions_mass = masses_toy,
+  file_taste_raw = raw_toy,
+  file_taste_informed = rbind(prof_toy, prof_toy_18),
+  min_panelists = 2L,
+  normalize_panelists = FALSE,
+  raw_concentration = 3.10
+))
+expect_equal(inf_large$taste_informed$value, inf_res$taste_informed$value)
+# A juror's single rating is shared between the descriptors that juror gave
+inf_split <- suppressWarnings(prep_informed(
+  file_fractions_mass = masses_toy,
+  file_taste_raw = data.frame(
+    concentration = 3.10,
+    jury = c("jury_01", "jury_01", "jury_02"),
+    taste = c("amer", "astringence moyenne", "amer"),
+    value = c(4, 4, 4),
+    stringsAsFactors = FALSE
+  ),
+  file_taste_informed = prof_toy,
+  min_panelists = 2L,
+  raw_concentration = 3.10
+))
+expect_equal(
+  inf_split$taste_raw$value[inf_split$taste_raw$taste == "BITTER"],
+  0.75,
   tolerance = 1e-12
 )
 

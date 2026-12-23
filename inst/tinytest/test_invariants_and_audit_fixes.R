@@ -514,6 +514,7 @@ expect_error(
 )
 raw_merge_conc <- data.frame(
   concentration = c(NA_real_, 3.10, 3.10),
+  jury = c("jury_01", "jury_01", "jury_02"),
   taste = c("amer", "amer", "BITTER"),
   value = c(5, 2, 3),
   stringsAsFactors = FALSE
@@ -533,6 +534,7 @@ expect_error(
     file_fractions_mass = data.frame(label = "M_1", mass = 1),
     file_taste_raw = data.frame(
       concentration = 3.10,
+      jury = "jury_01",
       taste = "amer",
       value = -2,
       stringsAsFactors = FALSE

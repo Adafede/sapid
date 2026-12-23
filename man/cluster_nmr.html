@@ -387,7 +387,7 @@ Distance metric on square-root-transformed peak areas: <code>“euclidean”</co
 <p><strong>Pre-normalization solvent exclusion</strong>: <code>range_exclude_area</code> (e.g., residual DMSO-d6 at 2.5–2.6 ppm) is excluded prior to <code>AlpsNMR::nmr_normalize()</code> so that solvent peak fluctuations do not distort total-area normalization across fractions.</p>
 </li>
 <li>
-<p><strong>Non-overlapping peak integration windows</strong>: Detected peak positions closer than or equal to <code>peak_width_ppm</code> are merged via single-linkage grouping to their mean chemical shift before integration, preventing double counting of multiplet splittings.</p>
+<p><strong>Merged peak integration windows</strong>: Detected peak positions are grouped in order of chemical shift, a group spanning at most <code>peak_width_ppm</code>, and each group is integrated once over a window centered on its midpoint, so that closely spaced positions are not integrated repeatedly. Windows of neighboring groups can overlap by up to half of <code>peak_width_ppm</code>.</p>
 </li>
 <li>
 <p><strong>Zero-preserving square-root/Ward.D2 clustering</strong>: Sub-threshold peak areas (<code style="white-space: pre;">&lt;= area_min</code>) are set to <code>0</code> (not <code>NA</code>) before the square-root transformation, so absent peaks contribute zero coordinates compatible with Euclidean distance and Ward.D2. Spectra are area-normalized before integration, but the integrated peak areas are not re-closed to row sums of 1, so the distance approximates, and is not equal to, the Hellinger distance (Legendre and Gallagher, 2001, <a href="https://doi.org/10.1007/s004420100716">doi:10.1007/s004420100716</a>).</p>

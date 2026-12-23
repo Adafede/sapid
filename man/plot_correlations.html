@@ -339,7 +339,7 @@ Path to the TIMA fraction annotations TSV.
 <code id="imputation_factor">imputation_factor</code>
 </td>
 <td>
-Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before summing over jurors (default <code>0.5</code>). Ion areas are not imputed.
+Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before averaging over jurors (default <code>0.5</code>). Ion areas are not imputed.
 </td>
 </tr>
 <tr>
@@ -435,7 +435,7 @@ Logical; if <code>TRUE</code> (default), map Kendall’s <span class="math inlin
 <code id="complete_grid">complete_grid</code>
 </td>
 <td>
-Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating). The <code style="white-space: pre;">fraction x taste</code> grid is completed on that basis.
+Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating), and the taste intensity of a fraction is the mean over all jurors who tasted it. If <code>FALSE</code>, it is the mean over the jurors who named the descriptor.
 </td>
 </tr>
 <tr>
@@ -443,7 +443,7 @@ Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contr
 <code id="normalize_panelists">normalize_panelists</code>
 </td>
 <td>
-Logical; if <code>TRUE</code>, apply RMS scale normalization per juror before summing (default <code>FALSE</code>).
+Logical; if <code>TRUE</code>, apply RMS scale normalization per juror before averaging (default <code>FALSE</code>).
 </td>
 </tr>
 <tr>
@@ -487,6 +487,7 @@ Character taste descriptor selected for the second figure (default <code>“BITT
 </p><p><code class="reqn">s = (r)() S, z = (|r|),</code></p>
 <p>where <span class="math inline">\(r\)</span> is the window correlation (after the optional Greiner transform), <span class="math inline">\(n\)</span> the window width, and <span class="math inline">\(S\)</span> the TIMA <code>score_final</code> (multiplied by <code>0.1</code> when below <code>min_confidence</code>). <span class="math inline">\(z\)</span> is the Fisher statistic for a Pearson coefficient; for Kendall rows it is used as a monotone ranking heuristic, not as a test statistic. Ties are broken by the smallest <code>p_adjusted</code>, then the widest window.</p>
 <p>The retained rows are screening candidates, not discoveries with a controlled false discovery rate: with the default <code>fdr_scope = “window”</code> of <code>correlate_ion_taste_intensities()</code>, <code>p_adjusted</code> is adjusted only across the ions of one taste in one window.</p>
+<p>The second figure shows, for each ion of <code>target_class</code>, a single window chosen without reference to the taste: among the windows passing the <code>min_intense_ions_ratio</code> overlap filter, the one holding the largest summed area of that ion. Its correlation is shown whatever its sign, size or p-value.</p>
 <p>In the third figure, ion areas for tastes named in <code>taste_scales</code> are divided by the corresponding factor (by default <code>BITTER</code> by 300 and <code>PUNGENT</code> by 100) so they share an axis with the other tastes; the axis label states the factors.</p>
 </section>
 <section id="value" class="level3">

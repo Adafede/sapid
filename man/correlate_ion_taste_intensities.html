@@ -240,7 +240,7 @@ window.Quarto = {
 <h2 class="unnumbered anchored" data-anchor-id="correlate-lc-ms-ion-intensities-with-sensory-taste-intensities">Correlate LC-MS ion intensities with sensory taste intensities</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Compute rolling-window correlations between LC-MS feature peak areas and panel-consistent sensory taste ratings across contiguous chromatographic fractions, with Benjamini-Hochberg FDR adjustment.</p>
+<p>Compute rolling-window correlations between LC-MS feature peak areas and panel-consistent sensory taste ratings across contiguous chromatographic fractions, with Benjamini-Hochberg FDR adjustment. The taste intensity of a fraction is the mean rating per juror, so that it does not depend on the size of the panel that tasted the fraction.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -308,7 +308,7 @@ Minimum feature peak area threshold (default <code>1L</code>).
 <code id="imputation_factor">imputation_factor</code>
 </td>
 <td>
-Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before summing over jurors (default <code>0.5</code>). Ion areas are not imputed.
+Zero or missing taste ratings are replaced by <code>imputation_factor</code> times the smallest positive rating before averaging over jurors (default <code>0.5</code>). Ion areas are not imputed.
 </td>
 </tr>
 <tr>
@@ -324,7 +324,7 @@ Integer vector of rolling fraction window widths (default <code>5:9</code>).
 <code id="complete_grid">complete_grid</code>
 </td>
 <td>
-Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating). The <code style="white-space: pre;">fraction x taste</code> grid is completed on that basis.
+Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contributes to every descriptor of that fraction: a descriptor the juror did not name counts as a zero rating and is imputed like one (<code>imputation_factor</code> times the smallest positive rating), and the taste intensity of a fraction is the mean over all jurors who tasted it. If <code>FALSE</code>, it is the mean over the jurors who named the descriptor.
 </td>
 </tr>
 <tr>
@@ -332,7 +332,7 @@ Logical; if <code>TRUE</code> (default), every juror who tasted a fraction contr
 <code id="normalize_panelists">normalize_panelists</code>
 </td>
 <td>
-Logical; if <code>TRUE</code>, apply RMS scale normalization per juror before summing (default <code>FALSE</code>).
+Logical; if <code>TRUE</code>, apply RMS scale normalization per juror before averaging (default <code>FALSE</code>).
 </td>
 </tr>
 <tr>

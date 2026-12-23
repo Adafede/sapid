@@ -241,9 +241,9 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#d-proton-nmr-clustering" id="toc-d-proton-nmr-clustering" class="nav-link active" data-scroll-target="#d-proton-nmr-clustering">1D proton NMR clustering</a></li>
-  <li><a href="#rolling-window-ion-taste-correlations" id="toc-rolling-window-ion-taste-correlations" class="nav-link" data-scroll-target="#rolling-window-ion-taste-correlations">Rolling-window ion-taste correlations</a></li>
-  <li><a href="#candidate-ranking-isomer-preservation-plot_correlations" id="toc-candidate-ranking-isomer-preservation-plot_correlations" class="nav-link" data-scroll-target="#candidate-ranking-isomer-preservation-plot_correlations">Candidate ranking &amp; isomer preservation (<code>plot_correlations()</code>)</a></li>
+  <li><a href="#clustering-fractions-by-1d-proton-nmr" id="toc-clustering-fractions-by-1d-proton-nmr" class="nav-link active" data-scroll-target="#clustering-fractions-by-1d-proton-nmr">Clustering fractions by 1D proton NMR</a></li>
+  <li><a href="#correlating-ions-with-tastes" id="toc-correlating-ions-with-tastes" class="nav-link" data-scroll-target="#correlating-ions-with-tastes">Correlating ions with tastes</a></li>
+  <li><a href="#from-correlations-to-candidate-compounds" id="toc-from-correlations-to-candidate-compounds" class="nav-link" data-scroll-target="#from-correlations-to-candidate-compounds">From correlations to candidate compounds</a></li>
   </ul>
 </nav>
     </div>
@@ -281,31 +281,29 @@ window.Quarto = {
 </header>
 
 
-<p>This article covers 1D proton NMR spectral clustering, LC-MS/CAD chemical profiling, and rolling-window ion-taste correlation analysis.</p>
-<section id="d-proton-nmr-clustering" class="level2">
-<h2 class="anchored" data-anchor-id="d-proton-nmr-clustering">1D proton NMR clustering</h2>
-<p><code>cluster_nmr()</code> processes Bruker 1D proton NMR spectra across fractions with four chemometric steps:</p>
+<p>This article covers the chemistry of the fractions and its link to taste. Apart from the small correlation example, the code needs the raw NMR, <code>.mzML</code> and annotation files of the study, which are not distributed with the package.</p>
+<section id="clustering-fractions-by-1d-proton-nmr" class="level2">
+<h2 class="anchored" data-anchor-id="clustering-fractions-by-1d-proton-nmr">Clustering fractions by 1D proton NMR</h2>
+<p><code>cluster_nmr()</code> reads Bruker 1D proton spectra with <code>AlpsNMR</code> and groups the fractions:</p>
 <ol type="1">
-<li><strong>Pre-normalization solvent exclusion</strong>: excludes <code>range_exclude_area</code> (e.g., residual DMSO-<span class="math inline">\(d_6\)</span> at 2.5–2.6 ppm) prior to <code>AlpsNMR::nmr_normalize()</code>.</li>
-<li><strong>Peak position merging</strong>: merges detected peak positions closer than <code>peak_width_ppm</code> before integration.</li>
-<li><strong>Zero-preserving square-root + Ward.D2 clustering</strong>: sets sub-threshold areas (<code>&lt;= area_min</code>) to <code>0</code>, takes square roots of the peak areas, and clusters with Euclidean distance (<code>dist_method = "euclidean"</code>) and <code>ward.D2</code> linkage.</li>
-<li><strong>Leaf-to-fraction alignment</strong>: matches sorted dendrogram leaf colors back to fraction labels via <code>labels(dend)</code>.</li>
+<li>Spectra are phased, interpolated to a common axis, and the solvent region (<code>range_exclude_area</code>, residual DMSO-<span class="math inline">\(d_6\)</span> by default) is removed before each spectrum is normalized to its total area.</li>
+<li>Peaks are detected in all spectra. Positions closer than <code>peak_width_ppm</code> are grouped, a group never spanning more than that width, and each group is integrated once.</li>
+<li>Fractions are clustered on the square roots of the peak areas with Ward linkage (<code>ward.D2</code>) and cut into <code>k</code> clusters. The distance is Euclidean by default; the article used Canberra (<code>dist_method = "canberra"</code>).</li>
 </ol>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cluster_nmr</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">nmr_dir =</span> <span class="st">"./data/10043"</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_figure =</span> <span class="st">"./data/figures/figure_nmr.pdf"</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_groups =</span> <span class="st">"./data/groups.tsv"</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">dist_method =</span> <span class="st">"euclidean"</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_groups =</span> <span class="st">"./data/groups.tsv"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The bundled <code>groups</code> table is the clustering published with the article.</p>
 </section>
-<section id="rolling-window-ion-taste-correlations" class="level2">
-<h2 class="anchored" data-anchor-id="rolling-window-ion-taste-correlations">Rolling-window ion-taste correlations</h2>
-<p><code>correlate_ion_taste_intensities()</code> correlates LC-MS feature peak areas with sensory taste intensities across contiguous fraction windows (<code>widths = 5:9</code>):</p>
+<section id="correlating-ions-with-tastes" class="level2">
+<h2 class="anchored" data-anchor-id="correlating-ions-with-tastes">Correlating ions with tastes</h2>
+<p><code>correlate_ion_taste_intensities()</code> compares the peak area of every LC-MS feature with the intensity of every taste over windows of adjacent fractions (<code>widths = 5:9</code>). A feature enters a window only if it is detected in all of its fractions.</p>
 <ul>
-<li><strong>Per-juror mean on a complete <code>fraction x taste</code> grid (<code>complete_grid = TRUE</code>)</strong>: the taste intensity of a fraction is the mean rating over all jurors who tasted it, so it does not depend on the size of the panel, which differs between tasting sessions. Descriptors a juror did not name count as zero ratings and are imputed at <code>imputation_factor * min_v</code> (<code>0.5</code> times the smallest positive rating) before averaging.</li>
-<li><strong>Kendall correlation by default (<code>correlation_method = "kendall"</code>)</strong>: uses Kendall’s <span class="math inline">\(\tau_b\)</span> for every ion-taste pair. Setting <code>correlation_method = "auto"</code> selects Pearson’s <span class="math inline">\(r\)</span> when both vectors pass a Shapiro-Wilk normality test (<span class="math inline">\(p &gt; 0.05\)</span>) and Kendall’s <span class="math inline">\(\tau_b\)</span> otherwise.</li>
-<li><strong>Greiner’s relation (<code>greiner_kendall = FALSE</code> by default in <code>correlate_ion_taste_intensities()</code>, <code>TRUE</code> in <code>plot_correlations()</code>)</strong>: maps Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> and tags transformed rows as <code>"kendall_greiner"</code> so <code>plot_correlations()</code> does not transform them twice.</li>
-<li><strong>Configurable FDR scope (<code>fdr_scope</code>)</strong>: applies Benjamini-Hochberg adjustment per <code>"window"</code> (default), per <code>"taste"</code>, or <code>"global"</code>. Under the default <code>fdr_scope = "window"</code>, <code>p_adjusted</code> serves as a per-window screening score rather than controlling the false discovery rate across windows, widths, or tastes.</li>
+<li>The taste intensity of a fraction is the mean rating per juror. With <code>complete_grid = TRUE</code> (default) a descriptor a juror did not name counts as a zero rating. Zero ratings are replaced by <code>imputation_factor</code> times the smallest positive rating.</li>
+<li>The correlation is Kendall’s <span class="math inline">\(\tau_b\)</span>, with exact p-values when there are no ties. <code>correlation_method = "auto"</code> reproduces the article (Pearson when both vectors pass a Shapiro-Wilk test, Kendall otherwise), but choosing the test from the data it is applied to does not keep the nominal error rate.</li>
+<li><code>p_adjusted</code> is a Benjamini-Hochberg adjustment within <code>fdr_scope</code>: one taste in one window (<code>"window"</code>, default), one taste (<code>"taste"</code>), or everything (<code>"global"</code>). Only <code>"global"</code> controls the false discovery rate of the analysis. A window of 5 fractions cannot give an exact p-value below 2/120, so few or no tests survive it; the default is a screen.</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ions_demo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -335,39 +333,30 @@ window.Quarto = {
 <span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> ions_demo,</span>
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_tastes =</span> tastes_demo,</span>
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> corr_file,</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">widths =</span> <span class="dv">5</span>L,</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">correlation_method =</span> <span class="st">"kendall"</span>,</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">fdr_scope =</span> <span class="st">"window"</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmphkXQeS/file1fba2ebde699.tsv"</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35           1 0.01666667 0.01666667</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            method</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 kendall_greiner</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 kendall_greiner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">widths =</span> <span class="dv">5</span>L</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/Rtmpe2QIbF/file1ef56caceb2b.tsv"</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="fu">read.delim</span>(corr_file)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   id_ion id_taste      fractions correlation    p_value p_adjusted  method</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    101   BITTER 31 32 33 34 35           1 0.01666667 0.01666667 kendall</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    102   BITTER 31 32 33 34 35           1 0.01666667 0.01666667 kendall</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Fraction numbers are read from <code>_M_&lt;n&gt;</code> in the sample names of the MZmine area columns.</p>
 </section>
-<section id="candidate-ranking-isomer-preservation-plot_correlations" class="level2">
-<h2 class="anchored" data-anchor-id="candidate-ranking-isomer-preservation-plot_correlations">Candidate ranking &amp; isomer preservation (<code>plot_correlations()</code>)</h2>
-<p><code>plot_correlations()</code> combines correlation results with TIMA structural annotations:</p>
-<ul>
-<li><strong>Local RT-window deduplication (<code>rt_window = 0.5</code> min)</strong>: collapses co-eluting adducts and in-source fragments sharing a 2D InChIKey within each <code>0.5</code> min bin while preserving distinct chromatographic isomers (e.g., retaining Sweroside <code>id_ion = 3640</code> in bitter fractions <code>34-39</code>).</li>
-<li><strong>Sample-size-adjusted Fisher-<span class="math inline">\(z\)</span> desirability (<code>score_mixed</code>)</strong>: <span class="math display">\[
-  \text{score\_mixed}
-  = \text{sign}(r_{\text{eff}})\,\tanh\!\left( \frac{1}{3}\,\text{atanh}(|r_{\text{eff}}|)\sqrt{\max(1, n_{\text{win}} - 3)} \right)
-    \cdot S_{\text{TIMA,conf}}
-\]</span></li>
-</ul>
+<section id="from-correlations-to-candidate-compounds" class="level2">
+<h2 class="anchored" data-anchor-id="from-correlations-to-candidate-compounds">From correlations to candidate compounds</h2>
+<p><code>plot_correlations()</code> joins the correlation table with TIMA annotations and writes three figures.</p>
+<ol type="1">
+<li><strong>Best candidate per taste.</strong> Rows are kept when <code>p_adjusted &lt; max_pval</code>, the correlation exceeds <code>min_corr</code>, and the window covers the fractions where the ion is most intense. Among them, the ion with the highest score is plotted for each taste. The score rewards strong correlations, wider windows and confident annotations (formula in <code>?plot_correlations</code>); it ranks candidates and is not a test.</li>
+<li><strong>One class against one taste</strong> (iridoids against bitterness by default). Each annotated ion is shown over the window holding most of its signal, chosen without looking at the taste, with whatever correlation it has.</li>
+<li><strong>Profiles</strong> of the selected tastes and ions across fractions.</li>
+</ol>
+<p>With <code>greiner_kendall = TRUE</code> (default) Kendall’s <span class="math inline">\(\tau\)</span> is converted to <span class="math inline">\(\sin(\frac{\pi}{2}\tau)\)</span>, its Pearson equivalent for bivariate normal data, before <code>min_corr</code> is applied; <code>min_corr = 0.95</code> then corresponds to <span class="math inline">\(\tau &gt; 0.80\)</span>. Features annotated with the same 2D structure are merged when they elute within <code>rt_window</code> minutes, so that adducts collapse while resolved isomers stay separate.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_correlations</span>(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_correlations =</span> <span class="st">"./data/correlations.tsv"</span>,</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> <span class="st">"./data/fractions_mzmine/fractions.csv"</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">annotation_path_fractions =</span> <span class="st">"./data/processed/241217_130815_fractions/fractions_results.tsv"</span>,</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">rt_window =</span> <span class="fl">0.5</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">greiner_kendall =</span> <span class="cn">TRUE</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">annotation_path_fractions =</span> <span class="st">"./data/processed/241217_130815_fractions/fractions_results.tsv"</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 
 </section>

@@ -126,35 +126,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </script>
 <style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
 
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 <meta name="citation_title" content="General comments about the use of SAPID">
 <meta name="citation_author" content="Adriano Rutz">
@@ -242,8 +213,10 @@ window.Quarto = {
    
   <ul>
   <li><a href="#installation" id="toc-installation" class="nav-link active" data-scroll-target="#installation">Installation</a></li>
-  <li><a href="#workflow-overview" id="toc-workflow-overview" class="nav-link" data-scroll-target="#workflow-overview">Workflow overview</a></li>
-  <li><a href="#articles" id="toc-articles" class="nav-link" data-scroll-target="#articles">Articles</a></li>
+  <li><a href="#what-runs-without-your-own-data" id="toc-what-runs-without-your-own-data" class="nav-link" data-scroll-target="#what-runs-without-your-own-data">What runs without your own data</a></li>
+  <li><a href="#workflow" id="toc-workflow" class="nav-link" data-scroll-target="#workflow">Workflow</a></li>
+  <li><a href="#reading-the-results" id="toc-reading-the-results" class="nav-link" data-scroll-target="#reading-the-results">Reading the results</a></li>
+  <li><a href="#differences-from-the-published-article" id="toc-differences-from-the-published-article" class="nav-link" data-scroll-target="#differences-from-the-published-article">Differences from the published article</a></li>
   </ul>
 </nav>
     </div>
@@ -281,7 +254,7 @@ window.Quarto = {
 </header>
 
 
-<p>This vignette outlines the workflow and statistical methods implemented in <code>sapid</code> (Strategy to Analyze Plant Extracts Taste in Depth).</p>
+<p><code>sapid</code> implements the Strategy to Analyze Plant Extracts Taste in Depth (SAPID): an extract is fractionated, a trained panel tastes every fraction, and the taste profiles are compared with the chemistry of the same fractions (LC-MS, CAD and 1D proton NMR). It accompanies the study of <em>Swertia chirayita</em> published in <em>Current Research in Food Science</em> (<a href="https://doi.org/10.1016/j.crfs.2025.101043" class="uri">https://doi.org/10.1016/j.crfs.2025.101043</a>).</p>
 <section id="installation" class="level2">
 <h2 class="anchored" data-anchor-id="installation">Installation</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">requireNamespace</span>(<span class="st">"BiocManager"</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
@@ -297,36 +270,72 @@ window.Quarto = {
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="workflow-overview" class="level2">
-<h2 class="anchored" data-anchor-id="workflow-overview">Workflow overview</h2>
-<ol type="1">
-<li><strong>Vocabulary harmonization &amp; panel scaling</strong>:
-<ul>
-<li><code>harmonize_terms()</code> and <code>harmonize_terms_df()</code> standardize free-text French panelist terms using length-ordered two-pass sentinel token replacement (<code>\x01&lt;idx&gt;\x02</code>) so shorter patterns never overwrite already-translated substrings.</li>
-<li><code>prepare_profiles()</code> corrects FIZZ <code>&gt; 10</code> scale export artifacts prior to deduplication and aggregates synonymous ratings per panelist and sample via <code>max(value, na.rm = TRUE)</code>.</li>
-<li><code>load_consistent_profiles()</code> retains descriptors used by at least <code>min_jury</code> distinct panelists and optionally applies multiplicative root-mean-square (RMS) juror scaling (<code>normalize_panelists = TRUE</code>).</li>
-</ul></li>
-<li><strong>Psychophysics &amp; sensory evaluation</strong>:
-<ul>
-<li><code>plot_concentration()</code> fits a guessing-corrected 3-AFC binomial log-logistic psychometric model (<span class="math inline">\(P(c) = \gamma + (1 - \gamma)\Lambda(\beta(\log_{10} c - \mu))\)</span> with <span class="math inline">\(\gamma = 1/3\)</span>) to estimate the 50% true detection threshold (<span class="math inline">\(\text{EC}_{50}\)</span> at <span class="math inline">\(P = 2/3\)</span>) and delta-method 95% confidence ribbons.</li>
-<li><code>plot_chasselas_modulation()</code> evaluates paired before/after wine modulation using Pratt’s (1959) zero-preserving Wilcoxon signed-rank test (<code>test_method = "pratt"</code>) with Benjamini-Hochberg multiplicity adjustment across all taste x group tests (<code>p_adjust = "BH"</code>).</li>
-<li><code>plot_informed_tasting()</code> compares classical raw-extract tasting (at <code>raw_concentration = 3.10</code> mg/L by default) against gravimetrically reconstituted fraction tasting using harmonized panelist-normalized intensities.</li>
-<li><code>plot_napping()</code> performs Procrustes MFA (<code>SensoMineR::pmfa()</code>), MFA with descriptor word contingencies as a supplementary block (<code>FactoMineR::MFA()</code>), and Ward’s hierarchical clustering (<code>FactoMineR::HCPC(method = "ward")</code>).</li>
-<li><code>plot_descriptors_network()</code> builds a simple weighted directed graph of sample fractions, original panelist terms, and harmonized descriptors.</li>
-</ul></li>
-<li><strong>1D proton NMR &amp; LC-MS/CAD correlation</strong>:
-<ul>
-<li><code>cluster_nmr()</code> excludes solvent regions prior to total-area normalization, merges detected peak positions within <code>peak_width_ppm</code>, and clusters fractions using Euclidean distance on square-root peak areas (<code>dist_method = "euclidean"</code>) with <code>ward.D2</code> linkage.</li>
-<li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code> compute rolling-window correlations across contiguous fractions using Kendall’s <span class="math inline">\(\tau_b\)</span> by default (<code>correlation_method = "kendall"</code>, or Shapiro-Wilk Pearson/Kendall selection under <code>"auto"</code>) with per-juror zero imputation under <code>complete_grid = TRUE</code> and per-window Benjamini-Hochberg screening (<code>fdr_scope = "window"</code>), map Kendall’s <span class="math inline">\(\tau\)</span> onto the Pearson-equivalent scale via Greiner’s relation <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span>, deduplicate co-eluting 2D InChIKeys within local retention-time windows (<code>rt_window = 0.5</code> min) to preserve chromatographic isomers, and rank candidates via a sample-size-adjusted Fisher-<span class="math inline">\(z\)</span> desirability score.</li>
-</ul></li>
-</ol>
+<section id="what-runs-without-your-own-data" class="level2">
+<h2 class="anchored" data-anchor-id="what-runs-without-your-own-data">What runs without your own data</h2>
+<p>The sensory tables of the study are bundled (<code>?"sapid-data"</code>), so everything in the <a href="https://adafede.github.io/sapid/vignettes/articles/I-sensory.html">sensory article</a> runs after installation. The LC-MS, CAD and NMR steps of the <a href="https://adafede.github.io/sapid/vignettes/articles/II-correlations.html">chemistry article</a> need raw files that are not distributed with the package.</p>
 </section>
-<section id="articles" class="level2">
-<h2 class="anchored" data-anchor-id="articles">Articles</h2>
+<section id="workflow" class="level2">
+<h2 class="anchored" data-anchor-id="workflow">Workflow</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 44%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Functions</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Import panel spreadsheets</td>
+<td><code>prepare_profiles()</code>, <code>prepare_napping()</code>, <code>prepare_chasselas()</code>, <code>prepare_concentration()</code></td>
+<td>Tidy tables like the bundled ones</td>
+</tr>
+<tr class="even">
+<td>Harmonize free descriptors</td>
+<td><code>harmonize_terms()</code>, <code>harmonize_terms_df()</code>, <code>load_consistent_profiles()</code></td>
+<td>One English vocabulary; descriptors used by a single juror dropped</td>
+</tr>
+<tr class="odd">
+<td>Raw extract</td>
+<td><code>plot_concentration()</code></td>
+<td>3-AFC detection threshold and descriptors per concentration</td>
+</tr>
+<tr class="even">
+<td>Fractions, sensory</td>
+<td><code>plot_napping()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_informed_tasting()</code></td>
+<td>Sensory maps, wine modulation tests, mass-weighted taste composition</td>
+</tr>
+<tr class="odd">
+<td>Fractions, chemistry</td>
+<td><code>cluster_nmr()</code>, <code>prepare_chemical_profiles()</code>, <code>plot_chromatograms()</code>, <code>plot_profiles()</code></td>
+<td>NMR clusters, chromatograms, chemical class profiles</td>
+</tr>
+<tr class="even">
+<td>Linking both</td>
+<td><code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code></td>
+<td>Ion-taste correlations over windows of adjacent fractions</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reading-the-results" class="level2">
+<h2 class="anchored" data-anchor-id="reading-the-results">Reading the results</h2>
 <ul>
-<li><a href="https://adafede.github.io/sapid/vignettes/articles/I-sensory.html">1 Sensory analysis &amp; psychophysics</a></li>
-<li><a href="https://adafede.github.io/sapid/vignettes/articles/II-correlations.html">2 Chemical profiling &amp; ion-taste correlations</a></li>
+<li><strong>Taste intensity of a fraction</strong> is the mean rating per juror who tasted it. Panels had 9 to 12 jurors depending on the session, so sums are not comparable between fractions.</li>
+<li><strong>Ion-taste correlations are a screen.</strong> Every ion is tested against every taste in every window of 5 to 9 adjacent fractions. With the default <code>fdr_scope = "window"</code>, <code>p_adjusted</code> is corrected only within one window and does not control the false discovery rate of the whole analysis; on the study data nothing passes 0.05 under <code>"taste"</code> or <code>"global"</code>. Treat retained ions as candidates to confirm by isolation and tasting.</li>
+<li><strong>The detection threshold</strong> is the concentration at which half of the panel detects the extract beyond guessing (2/3 correct in a 3-AFC test). It comes from seven concentrations and twelve responses each.</li>
+<li><strong>Wine modulation tests</strong> are adjusted over all taste x fraction-group tests; on the bundled data none remains below 0.05.</li>
+<li><strong>Intensity ratings of the raw extract</strong> exist only for jurors who named a descriptor (see <code>?concentration_afc</code>).</li>
 </ul>
+</section>
+<section id="differences-from-the-published-article" class="level2">
+<h2 class="anchored" data-anchor-id="differences-from-the-published-article">Differences from the published article</h2>
+<p>The defaults were revised after publication. <code>cluster_nmr()</code> uses Euclidean instead of Canberra distance, <code>correlate_ion_taste_intensities()</code> uses Kendall’s tau for every pair instead of choosing Pearson or Kendall from a normality pretest, <code>plot_chasselas_modulation()</code> uses an adjusted Pratt signed-rank test instead of an unadjusted sign test, and taste intensities are means instead of sums. <code>inst/scripts/reproduce_publication.R</code> reruns the analyses with the article’s settings where a switch exists; <code>NEWS.md</code> lists every change.</p>
 
 
 </section>

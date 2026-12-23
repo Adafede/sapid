@@ -77,35 +77,6 @@ ul.task-list li input[type="checkbox"] {
 }</script>
 <style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
 
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 </head>
 
@@ -184,11 +155,16 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sapid" id="toc-sapid" class="nav-link active" data-scroll-target="#sapid">sapid</a></li>
+  <li><a href="#sapid" id="toc-sapid" class="nav-link active" data-scroll-target="#sapid">sapid</a>
+  <ul class="collapse">
+  <li><a href="#results-that-change" id="toc-results-that-change" class="nav-link" data-scroll-target="#results-that-change">Results that change</a></li>
+  <li><a href="#fixes" id="toc-fixes" class="nav-link" data-scroll-target="#fixes">Fixes</a></li>
+  <li><a href="#documentation" id="toc-documentation" class="nav-link" data-scroll-target="#documentation">Documentation</a></li>
+  </ul></li>
   <li><a href="#sapid-0.0.0.9002" id="toc-sapid-0.0.0.9002" class="nav-link" data-scroll-target="#sapid-0.0.0.9002">sapid 0.0.0.9002</a>
   <ul class="collapse">
-  <li><a href="#mathematical-algorithmic-improvements" id="toc-mathematical-algorithmic-improvements" class="nav-link" data-scroll-target="#mathematical-algorithmic-improvements">Mathematical &amp; Algorithmic Improvements</a></li>
-  <li><a href="#bug-fixes-hardening" id="toc-bug-fixes-hardening" class="nav-link" data-scroll-target="#bug-fixes-hardening">Bug Fixes &amp; Hardening</a></li>
+  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods">Methods</a></li>
+  <li><a href="#fixes-1" id="toc-fixes-1" class="nav-link" data-scroll-target="#fixes-1">Fixes</a></li>
   </ul></li>
   <li><a href="#sapid-0.0.9001" id="toc-sapid-0.0.9001" class="nav-link" data-scroll-target="#sapid-0.0.9001">sapid 0.0.9001</a></li>
   <li><a href="#sapid-0.0.9000" id="toc-sapid-0.0.9000" class="nav-link" data-scroll-target="#sapid-0.0.9000">sapid 0.0.9000</a></li>
@@ -203,78 +179,78 @@ window.Quarto = {
 
 <section id="sapid" class="level1">
 <h1>sapid</h1>
+<section id="results-that-change" class="level2">
+<h2 class="anchored" data-anchor-id="results-that-change">Results that change</h2>
 <ul>
-<li>Taste intensity of a fraction is now the mean rating per juror instead of the sum over jurors, in <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code> and <code>plot_informed_tasting()</code>. The tasting panels had 9 to 12 jurors depending on the session, so sums stepped at session boundaries inside the correlation windows. With <code>complete_grid = TRUE</code> the mean is over all jurors who tasted the fraction, otherwise over those who named the descriptor. Correlations and figures change. <code>plot_informed_tasting(normalize_panelists = )</code> now only controls RMS juror scaling.</li>
-<li><code>plot_informed_tasting()</code>: in the classical tasting a juror’s single intensity rating is shared between the descriptors that juror gave instead of being counted once per descriptor (<code>BITTER</code> goes from 85.7% to 91.6% on <code>concentration_afc</code>). The raw tasting table now needs a <code>jury</code> column.</li>
+<li>Taste intensity of a fraction is the mean rating per juror instead of the sum over jurors, in <code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code> and <code>plot_informed_tasting()</code>. Panels had 9 to 12 jurors depending on the session, so sums stepped at session boundaries. With <code>complete_grid = TRUE</code> the mean is over all jurors who tasted the fraction, and a descriptor a juror did not name counts as a zero rating; otherwise the mean is over the jurors who named it. <code>plot_informed_tasting(normalize_panelists = )</code> now only controls RMS juror scaling.</li>
+<li><code>correlate_ion_taste_intensities()</code>: new <code>correlation_method</code>, default <code>"kendall"</code> (Kendall’s tau_b for every pair). <code>"auto"</code> is the previous behavior, a Shapiro-Wilk pretest choosing Pearson or Kendall. On the author’s study data (not distributed), rows with per-window adjusted p &lt; 0.05 went from 45048 to 42001.</li>
+<li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>: the <code>min_width</code> detection filter counted runs over MZmine column order instead of adjacent fractions. On the author’s study data, retained feature rows went from 179489 to 195821.</li>
 <li><code>plot_correlations()</code>: the second figure showed, for each ion, the window with the highest correlation among all windows. It now shows the window holding the largest summed area of the ion, chosen without reference to the taste.</li>
-<li><code>plot_concentration()</code>: the intensity panel prints how many jurors of the panel have a rating at each concentration and its axis says that only jurors naming a descriptor are shown.</li>
-<li><code>cluster_nmr()</code>: spectral traces were sums over 0.001 ppm bins holding unequal numbers of points, which made them oscillate from bin to bin; sums are rescaled to the median bin size.</li>
-<li><code>cluster_nmr()</code>: detected peak positions were merged by chaining neighbors closer than <code>peak_width_ppm</code>, so a crowded spectral region of any width collapsed into one integration window at its mean shift and the rest of its signal was dropped. Groups now span at most <code>peak_width_ppm</code> and are integrated around their midpoint. Cluster assignments can change.</li>
-<li><code>harmonize_terms()</code> and <code>prepare_profiles()</code>: lowercase accented descriptors (e.g.&nbsp;<code>"boisé"</code>) were not harmonized in a C locale, where <code>toupper()</code> only folds ASCII letters.</li>
-<li>Documentation: the Zenodo record holds the processed tables, not the raw data; <code>concentration_afc</code> has no rows for jurors who gave no descriptor at a concentration.</li>
-<li>Fixed numerical underflow in <code>pkendall_lut()</code> via exact symmetry, inverted the <code>correlate_ion_taste_intensities()</code> loop order (windows outer, tastes inner) with integer <code>dx_mat</code> storage for <code>n &lt;= 25</code>, and deduplicated <code>(id_ion, id_taste, fractions)</code> rows before <code>"taste"</code>/<code>"global"</code> BH adjustment.</li>
-<li>Fixed <code>plot_concentration()</code> to compute weighted taste totals (<code>m</code>) from raw ratings before overwriting <code>value</code> with group means, and ordered <code>taste</code> factor levels explicitly.</li>
-<li>Removed the Cartesian <code>merge()</code> in <code>plot_correlations()</code>, extracted <code>validate_plot_correlations_args()</code> and <code>prepare_correlations_plot_data()</code>, exposed <code>normalize_panelists = FALSE</code>, preserved resolved chromatographic isomers via greedy <code>rt_bin</code> clustering in <code>select_bitter_iridoid_correlations()</code>, removed the <code>fractions.x</code> alias, added deterministic <code>id_ion</code> tie-breaking, guarded <code>NA</code> <code>p_adjusted</code> and <code>correlation</code>, and filtered <code>ylab_feat</code> scale labels to tastes present.</li>
-<li>Added <code>seed = 1L</code> (restoring <code>.Random.seed</code> on exit) and pre-device <code>prepare_napping_data()</code> validation to <code>plot_napping()</code>, and restored <code>par()</code> when running interactively with <code>output = NULL</code>.</li>
-<li>Hardened <code>sigmoid()</code>, <code>format_scaled_number()</code>, <code>harmonize_terms()</code>, <code>fit_afc_psychometric()</code>, <code>prepare_sensory.R</code>, <code>plot_profiles()</code>, <code>plot_informed_tasting()</code>, <code>plot_chromatograms()</code> (exposing <code>ylim</code>), <code>plot_descriptors_network()</code> (explicit <code>layout = "stress"</code>), <code>plot_chasselas.R</code>, <code>plot_matrices()</code>, <code>cluster_nmr()</code>, <code>utils_xlsx.R</code>, <code>sessions.R</code>, <code>prepare_chemical_profiles()</code>, and shared <code>extract_fraction_number()</code> / duplicate <code>_M_&lt;n&gt;</code> checks in <code>utils_data.R</code> and <code>utils_intensities.R</code>.</li>
-<li><code>plot_correlations()</code>: documented that, with the default <code>greiner_kendall = TRUE</code>, <code>min_corr = 0.95</code> applies to sin(pi / 2 * tau) for Kendall rows, i.e.&nbsp;to Kendall’s tau &gt; 0.798 (up to 1, 2 or 3 discordant pairs for untied windows of 5 or 6, 7 or 8, and 9 fractions); with <code>greiner_kendall = FALSE</code> only tau = 1 passes for those widths. Defaults are unchanged. Retained rows are now called “screened” rather than “significant” in the title, documentation and error messages, since the default per-window BH adjustment is a screen, not family-wide FDR control.</li>
-<li>New <code>inst/scripts/reproduce_publication.R</code> reruns the NMR clustering, ion-taste correlation and Chasselas modulation analyses with the settings described in the published article (Canberra distance, Shapiro-Wilk pretest, unadjusted sign test). The other analysis scripts state where their defaults differ from the article.</li>
-<li><code>cluster_nmr()</code>: peak detection no longer fails when speaq cannot be loaded (speaq 2.7.0 imports functions that rvest 1.1.0 removed). sapid then runs speaq’s <code>detectSpecPeaks()</code> algorithm itself, serially, and uses speaq again once it loads.</li>
-<li><code>plot_napping()</code> and <code>plot_informed_tasting()</code>: validated odd coordinate column counts before calling <code>SensoMineR::pmfa()</code> and filtered missing fraction masses before <code>stats::aggregate()</code> so clear diagnostic errors are raised.</li>
-<li><code>harmonize_terms()</code> and <code>correlate_ion_taste_intensities()</code>: deduplicated input terms prior to case folding, scoped pass-2 placeholder expansion, cached per-window Kendall sign matrices, and reduced intermediate table allocations with identical outputs.</li>
-<li>Internal condition hygiene: removed silent <code>tryCatch()</code>, <code>suppressWarnings()</code>, and <code>suppressMessages()</code> wrappers across <code>R/</code> and tests so unexpected warnings and errors surface directly.</li>
-<li>Decomposed correlation, NMR clustering, and <code>geom_sigmoid()</code> modules into focused internal helpers and added upfront input validation in <code>load_session()</code>, <code>load_consistent_profiles()</code>, <code>plot_chromatograms()</code>, <code>prepare_chemical_profiles()</code>, and all <code>plot_*()</code> entry points.</li>
-<li>Separated pure data preparation (<code>prepare_*_plot_data()</code>) from <code>ggsave()</code> rendering in <code>plot_profiles()</code>, <code>plot_concentration()</code>, <code>plot_informed_tasting()</code>, <code>plot_descriptors_network()</code>, and <code>plot_chasselas_modulation()</code>.</li>
-<li>Vectorized small-window Kendall correlation and tie-variance calculations, <code>.xlsx</code> row cell XML parsing, and dictionary pre-filtering in <code>harmonize_terms()</code> while preserving exact numerical and sentinel semantics.</li>
-<li>Replaced private <code>cascade</code> directory-creation and file-name imports with internal <code>ensure_dir()</code> and base <code>basename()</code>, and added offline <code>cascade</code> namespace contract tests.</li>
-<li>Documentation: corrected the <code>README</code> scope table so <code>plot_profiles()</code> is listed under LC-MS, CAD, and TIMA inputs rather than standalone sensory mode.</li>
-<li><code>correlate_ion_taste_intensities()</code> / <code>plot_correlations()</code> (<code>complete_grid = TRUE</code>): every juror who tasted a fraction now contributes to every descriptor sum, with unnamed descriptors imputed as zero ratings. Missing cells were previously a single baseline value.</li>
-<li><code>plot_chasselas_modulation()</code>: p-values are adjusted across all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> no test remains below 0.05. <code>p_adjust = "none"</code> gives the previous unadjusted stars.</li>
-<li><code>plot_napping()</code>: an odd number of coordinate columns is an error.</li>
-<li><code>plot_informed_tasting()</code>: new <code>raw_concentration</code> (default 3.10 mg/L); missing fraction masses warn.</li>
-<li><code>plot_profiles()</code>: <code>*_extract</code> arguments are deprecated and warn.</li>
-<li><code>harmonize_terms()</code>: accepts UTF-8 text not marked as UTF-8 (C locale).</li>
-<li>MZmine area columns without <code>_M_&lt;n&gt;</code> in the file name are an error.</li>
-<li><code>correlate_ion_taste_intensities()</code>: new <code>correlation_method</code>, default <code>"kendall"</code> (Kendall’s tau_b for every pair). The previous behavior, a Shapiro-Wilk pretest choosing Pearson or Kendall, is <code>"auto"</code>. On the author’s local study data (not distributed; no committed script reproduces this count), rows with per-window adjusted p &lt; 0.05 go from 45048 to 42001.</li>
-<li><code>fdr_scope = "window"</code> (default) is documented as a per-window screen: on the author’s local study data (not distributed) no test passes 0.05 under <code>"taste"</code> or <code>"global"</code>.</li>
-<li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>: the <code>min_width</code> detection filter counted runs over MZmine column order instead of adjacent fractions. Results change; on the author’s local study data (not distributed; no committed script reproduces this count) the number of retained feature rows goes from 179489 to 195821.</li>
-<li><code>cluster_nmr()</code>: fraction labels came from the order of <code>experiments_fractions</code> rather than from the spectra; unsorted input mislabeled clusters.</li>
-<li><code>plot_concentration()</code> / internal <code>fit_afc_psychometric()</code>: error for a single concentration, warning when the threshold lies outside the tested range, no confidence band when the Hessian is singular (previously an invented fixed covariance).</li>
-<li><code>get_session_info()</code>: explicit error for sessions outside 1 to 8.</li>
-<li><code>plot_correlations()</code>: the third figure’s axis label states the BITTER / 300 and PUNGENT / 100 scaling.</li>
-<li>Documentation: AFC means alternative forced choice; the NMR distance is Euclidean on square-root areas, not Hellinger; corrected dataset descriptions (<code>groups</code>, <code>concentration_afc</code>, <code>napping_coordinates</code>, <code>profiles</code>, <code>fractions</code>).</li>
+<li><code>plot_chasselas_modulation()</code>: p-values are adjusted over all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> none remains below 0.05. <code>p_adjust = "none"</code> gives the previous stars.</li>
+<li><code>plot_informed_tasting()</code>: in the classical tasting a juror’s single intensity rating is shared between the descriptors that juror gave instead of being counted once per descriptor (<code>BITTER</code> goes from 85.7% to 91.6% on <code>concentration_afc</code>). The raw tasting table needs a <code>jury</code> column. New <code>raw_concentration</code> (default 3.10 mg/L); missing fraction masses warn.</li>
+<li><code>cluster_nmr()</code>:
+<ul>
+<li>peak positions were merged by chaining neighbors closer than <code>peak_width_ppm</code>, so a crowded region of any width became one integration window. Groups now span at most <code>peak_width_ppm</code>.</li>
+<li>fraction labels came from the order of <code>experiments_fractions</code> instead of the spectra, so unsorted input mislabeled clusters.</li>
+<li>spectral traces were sums over 0.001 ppm bins holding unequal numbers of points and oscillated from bin to bin; sums are rescaled to the median bin size.</li>
+</ul></li>
+<li><code>plot_concentration()</code>: taste totals are computed from the raw ratings. A single concentration is an error, a threshold outside the tested range warns, and no confidence band is drawn when the Hessian is singular.</li>
 </ul>
+</section>
+<section id="fixes" class="level2">
+<h2 class="anchored" data-anchor-id="fixes">Fixes</h2>
+<ul>
+<li><code>harmonize_terms()</code> and <code>prepare_profiles()</code>: lowercase accented descriptors (e.g.&nbsp;<code>"boisé"</code>) were not harmonized in a C locale; UTF-8 text not marked as UTF-8 is accepted.</li>
+<li><code>cluster_nmr()</code>: peak detection no longer fails when <code>speaq</code> cannot be loaded (<code>speaq</code> 2.7.0 imports functions that <code>rvest</code> 1.1.0 removed); the same algorithm then runs inside <code>sapid</code>.</li>
+<li><code>pkendall_lut()</code>: numerical underflow in the upper tail.</li>
+<li><code>plot_correlations()</code>: no Cartesian join with annotations; resolved isomers are kept apart in the second figure; ties between candidates are broken by <code>id_ion</code>; missing <code>p_adjusted</code> or <code>correlation</code> are dropped.</li>
+<li><code>plot_napping()</code>: new <code>seed = 1L</code>, with <code>.Random.seed</code> and <code>par()</code> restored on exit; an odd number of coordinate columns is an error.</li>
+<li>MZmine area columns without <code>_M_&lt;n&gt;</code> in the file name, and sessions outside 1 to 8 in <code>get_session_info()</code>, are errors.</li>
+<li>Unexpected warnings and errors are no longer silenced inside the package.</li>
+</ul>
+</section>
+<section id="documentation" class="level2">
+<h2 class="anchored" data-anchor-id="documentation">Documentation</h2>
+<ul>
+<li><code>fdr_scope = "window"</code> (default) is a per-window screen, not control of the false discovery rate over the analysis: on the author’s study data (not distributed) no test passes 0.05 under <code>"taste"</code> or <code>"global"</code>. Retained rows are called “screened” instead of “significant”.</li>
+<li><code>plot_correlations()</code>: with <code>greiner_kendall = TRUE</code>, <code>min_corr = 0.95</code> applies to sin(pi / 2 * tau), i.e.&nbsp;to Kendall’s tau &gt; 0.798.</li>
+<li><code>plot_concentration()</code>: the intensity panel prints how many jurors have a rating at each concentration; <code>concentration_afc</code> has no rows for jurors who gave no descriptor.</li>
+<li>The Zenodo record holds the processed tables, not the raw data. AFC means alternative forced choice. The NMR distance is Euclidean on square-root areas, not Hellinger.</li>
+<li><code>inst/scripts/reproduce_publication.R</code> reruns the NMR clustering, ion-taste correlation and Chasselas modulation with the article’s settings (Canberra distance, Shapiro-Wilk pretest, unadjusted sign test).</li>
+<li><code>plot_profiles()</code>: the <code>*_extract</code> arguments are deprecated and warn.</li>
+</ul>
+</section>
 </section>
 <section id="sapid-0.0.0.9002" class="level1">
 <h1>sapid 0.0.0.9002</h1>
-<section id="mathematical-algorithmic-improvements" class="level2">
-<h2 class="anchored" data-anchor-id="mathematical-algorithmic-improvements">Mathematical &amp; Algorithmic Improvements</h2>
+<section id="methods" class="level2">
+<h2 class="anchored" data-anchor-id="methods">Methods</h2>
 <ul>
-<li><strong>3-AFC psychometric curve (<code>fit_afc_psychometric()</code>, <code>plot_concentration()</code>)</strong>: Replaced the decorative 2-point sigmoid and hardcoded <code>0.12</code> mg/L threshold with a guessing-corrected binomial log-logistic penalized maximum-likelihood fit (<span class="math inline">\(\gamma = 1/3\)</span>, Gaussian (L2) log-slope penalty <span class="math inline">\(\lambda = 0.05\)</span>), delta-method 95% confidence ribbons, and analytical <span class="math inline">\(\text{EC}_{50}\)</span> threshold (<span class="math inline">\(0.566\text{ mg/L}\)</span> at <span class="math inline">\(P = 2/3\)</span> on <code>concentration_afc</code>). Preserved individual juror ratings in Panel A violins instead of per-taste means.</li>
-<li><strong>Pratt’s zero-preserving signed-rank test (<code>pratt_wilcox_pvalue()</code>, <code>plot_chasselas_modulation()</code>)</strong>: Replaced the binomial sign test with Pratt’s (1959) zero-preserving Wilcoxon signed-rank test (<code>test_method = "pratt"</code>), retaining zero differences during ranking with exact zero- and tie-variance corrections.</li>
-<li><strong>Greiner’s Kendall-to-Pearson transformation, local RT isomer deduplication, and Fisher-<span class="math inline">\(z\)</span> desirability scoring (<code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>prepare_taste_intensities_df()</code>)</strong>:
+<li><code>plot_concentration()</code>: the 3-AFC curve is a guessing-corrected binomial log-logistic fit (chance level 1/3, penalized maximum likelihood) with a 95% delta-method band, replacing a two-point sigmoid and a hardcoded 0.12 mg/L threshold. The threshold at P = 2/3 is 0.566 mg/L on <code>concentration_afc</code>. The intensity panel shows individual ratings.</li>
+<li><code>plot_chasselas_modulation()</code>: Pratt’s signed-rank test (<code>test_method = "pratt"</code>), which keeps zero differences in the ranking, replaces the sign test as default.</li>
+<li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>:
 <ul>
-<li>Mapped Kendall’s <span class="math inline">\(\tau\)</span> to the Pearson-equivalent scale via Greiner’s relation <span class="math inline">\(r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)\)</span> (<code>greiner_kendall = TRUE</code>).</li>
-<li>Deduplicated 2D InChIKeys within local retention-time windows (<code>rt_window = 0.5</code> min) rather than globally across the chromatographic run, preserving resolved isomers such as Sweroside (<code>id_ion = 3640</code>).</li>
-<li>Ranked feature-taste candidates by sample-size-adjusted Fisher-<span class="math inline">\(z\)</span> desirability <span class="math inline">\(\text{sign}(r)\tanh(\frac{1}{3}\text{atanh}(|r|)\sqrt{\max(1, n - 3)}) S_{\text{TIMA}}\)</span>.</li>
-<li>Completed the <code>fraction x taste</code> grid (<code>complete_grid = TRUE</code>) with baseline imputation (<code>imputation_factor * min_v</code>) and added configurable BH-FDR scope (<code>fdr_scope = c("window", "taste", "global")</code>).</li>
+<li><code>greiner_kendall</code> converts Kendall’s tau to sin(pi / 2 * tau);</li>
+<li>annotations sharing a 2D InChIKey are merged within <code>rt_window</code> minutes instead of over the whole run, keeping resolved isomers;</li>
+<li>candidates are ranked by a score combining correlation, window width and annotation confidence;</li>
+<li><code>complete_grid</code> fills the fraction x taste grid, and <code>fdr_scope</code> sets the family of the BH adjustment.</li>
 </ul></li>
-<li><strong>Harmonized consistency filtering and multiplicative RMS panelist scaling (<code>load_consistent_profiles()</code>, <code>plot_informed_tasting()</code>)</strong>: Filtered descriptors on harmonized <code>taste_harmonized</code> instead of raw <code>taste_original</code> (recovering <code>METALLIC</code> and <code>CARTON</code>) and added multiplicative RMS juror scaling plus session panel-size weighting (<code>normalize_panelists = TRUE</code>).</li>
-<li><strong>Two-pass sentinel harmonization and synonym aggregation (<code>harmonize_terms()</code>, <code>prepare_profiles()</code>)</strong>: Protected matched dictionary spans with sentinel tokens (<code>\x01&lt;idx&gt;\x02</code>) to prevent shorter patterns from overwriting already-translated substrings, rescaled FIZZ <code>&gt; 10</code> export artifacts before deduplication, and aggregated synonymous ratings per <code>(ProductName, CJ, newName)</code> via <code>max(value, na.rm = TRUE)</code>.</li>
-<li><strong>Napping MFA supplementary word block and Ward HCPC (<code>plot_napping()</code>)</strong>: Projected the descriptor contingency table as a supplementary group (<code>num.group.sup = n_coord_groups + 1L</code>, <code>type = "s"</code>) in <code>FactoMineR::MFA()</code> and switched <code>FactoMineR::HCPC()</code> from <code>"centroid"</code> to <code>"ward"</code>.</li>
-<li><strong>Weighted simple network graph (<code>plot_descriptors_network()</code>)</strong>: Collapsed parallel duplicate edges into edge weights (<code>weight</code>) before layout computation while preserving total vertex in-strength (<code>size</code>).</li>
-<li><strong>1D proton NMR chemometrics (<code>cluster_nmr()</code>)</strong>: Excluded <code>range_exclude_area</code> prior to total-area normalization, merged detected peak positions closer than <code>peak_width_ppm / 2</code>, preserved sub-threshold areas as <code>0</code> for square-root + <code>ward.D2</code> clustering (<code>dist_method = "euclidean"</code>), and aligned sorted dendrogram leaf colors to fraction labels via <code>labels(dend)</code>.</li>
+<li><code>load_consistent_profiles()</code>: consistency is judged on harmonized descriptors (recovering <code>METALLIC</code> and <code>CARTON</code>); <code>normalize_panelists</code> applies RMS juror scaling.</li>
+<li><code>harmonize_terms()</code>: longer patterns are replaced first and translated text is protected from further matches. <code>prepare_profiles()</code> rescales FIZZ exports above 10 and keeps the maximum of synonymous ratings.</li>
+<li><code>plot_napping()</code>: descriptor counts enter the MFA as a supplementary group, and clustering uses Ward instead of centroid linkage.</li>
+<li><code>plot_descriptors_network()</code>: parallel edges are collapsed into weights.</li>
+<li><code>cluster_nmr()</code>: the solvent region is excluded before normalization, nearby peak positions are merged, and fractions are clustered on square-root areas with Euclidean distance and <code>ward.D2</code>.</li>
 </ul>
 </section>
-<section id="bug-fixes-hardening" class="level2">
-<h2 class="anchored" data-anchor-id="bug-fixes-hardening">Bug Fixes &amp; Hardening</h2>
+<section id="fixes-1" class="level2">
+<h2 class="anchored" data-anchor-id="fixes-1">Fixes</h2>
 <ul>
-<li><strong>Sensory dictionary &amp; harmonization (<code>harmonize_terms()</code>, <code>dictionary_specific</code>)</strong>: Switched <code>mode = "word"</code> to PCRE Unicode-aware boundary lookarounds (<code>(*UCP)</code>), escaped regex metacharacters, and filtered empty/<code>NA</code> patterns so accented French terms (<code>ACIDITÉ</code>, <code>BOISÉ</code>, <code>FRUITÉ</code>, <code>SALÉ</code>) and leading hyphens match accurately; repaired UTF-8 mojibake in <code>dictionary_specific</code>.</li>
-<li><strong>Package attach hook (<code>.onAttach()</code>)</strong>: Passed <code>lib.loc = libname</code> to <code>utils::citation()</code> (guarded with <code>file.exists()</code>) so loading <code>sapid</code> from a custom library directory succeeds cleanly.</li>
-<li><strong>Spreadsheet &amp; sensory loaders (<code>read_xlsx_base()</code>, <code>load_session()</code>, <code>prepare_chasselas()</code>, <code>prepare_profiles()</code>)</strong>: Resolved worksheets via <code>workbook.xml</code> relationships, formatted Excel date serials from <code>styles.xml</code>, stripped <code>&lt;rPh&gt;</code> phonetic runs, handled self-closing empty rows and missing <code>r=</code> coordinates cleanly, excluded metadata ID columns (<code>CJ</code>, <code>Date</code>, <code>Code</code>, <code>Session</code>) from numeric pivots, fixed unreachable FIZZ <code>&gt;10</code> scaling in <code>prepare_profiles()</code>, and separated <code>RAW:</code> vs <code>HARM:</code> deduplication keys so distinct unmapped descriptors (<code>newName = NA</code>) are preserved.</li>
-<li><strong>Greiner correlation &amp; plots (<code>correlate_ion_taste_intensities()</code>, <code>plot_correlations()</code>, <code>plot_profiles()</code>)</strong>: Recorded <code>"kendall_greiner"</code> as the correlation method once Greiner’s <span class="math inline">\(\sin(\frac{\pi}{2}\tau)\)</span> transform is applied so downstream <code>plot_correlations()</code> calls never transform correlation coefficients twice; sorted fraction factors numerically across plots.</li>
-<li><strong>Napping device isolation (<code>plot_napping()</code>)</strong>: Captured <code>FactoMineR</code> and <code>SensoMineR</code> base-graphics output inside an isolated PDF device with <code>on.exit()</code> restoration, preventing stray <code>Rplots*.pdf</code> files and leaked graphics devices.</li>
-<li><strong>Psychometrics &amp; concentration validation (<code>fit_afc_psychometric()</code>, <code>plot_concentration()</code>, <code>sigmoid()</code>)</strong>: Coerced character concentration columns before rounding and sorting, excluded <code>NA</code> responses from panel sample sizes (<code>n</code>), aligned percentage axis labels, and validated positive integer counts in <code>fit_afc_psychometric()</code> plus <code>smooth &gt; 0</code> and <code>n &gt;= 2</code> in <code>sigmoid()</code>.</li>
+<li><code>harmonize_terms(mode = "word")</code>: Unicode-aware word boundaries and escaped regular-expression characters, so accented terms (<code>ACIDITÉ</code>, <code>BOISÉ</code>) and leading hyphens match; mojibake in <code>dictionary_specific</code> repaired.</li>
+<li><code>sapid</code> attaches from a custom library directory.</li>
+<li><code>.xlsx</code> import: worksheets resolved through workbook relationships, date serials formatted, phonetic runs dropped, empty rows handled, identifier columns excluded from numeric pivots.</li>
+<li>A correlation is never Greiner-transformed twice (method <code>"kendall_greiner"</code>); fractions sort numerically in all plots.</li>
+<li><code>plot_napping()</code> no longer leaves <code>Rplots*.pdf</code> files or open devices.</li>
+<li><code>plot_concentration()</code> and <code>sigmoid()</code> validate their inputs.</li>
 </ul>
 </section>
 </section>

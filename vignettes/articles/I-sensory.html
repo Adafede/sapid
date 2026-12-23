@@ -241,11 +241,11 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#vocabulary-harmonization-panelist-scaling" id="toc-vocabulary-harmonization-panelist-scaling" class="nav-link active" data-scroll-target="#vocabulary-harmonization-panelist-scaling">Vocabulary harmonization &amp; panelist scaling</a></li>
-  <li><a href="#afc-concentration-response-psychometric-threshold" id="toc-afc-concentration-response-psychometric-threshold" class="nav-link" data-scroll-target="#afc-concentration-response-psychometric-threshold">3-AFC concentration-response &amp; psychometric threshold</a></li>
-  <li><a href="#chasselas-taste-modulation-pratt-signed-rank-test" id="toc-chasselas-taste-modulation-pratt-signed-rank-test" class="nav-link" data-scroll-target="#chasselas-taste-modulation-pratt-signed-rank-test">Chasselas taste modulation (Pratt signed-rank test)</a></li>
-  <li><a href="#classical-vs.-chemically-informed-tasting" id="toc-classical-vs.-chemically-informed-tasting" class="nav-link" data-scroll-target="#classical-vs.-chemically-informed-tasting">Classical vs.&nbsp;chemically informed tasting</a></li>
-  <li><a href="#sensory-descriptors-network" id="toc-sensory-descriptors-network" class="nav-link" data-scroll-target="#sensory-descriptors-network">Sensory descriptors network</a></li>
+  <li><a href="#harmonizing-descriptors" id="toc-harmonizing-descriptors" class="nav-link active" data-scroll-target="#harmonizing-descriptors">Harmonizing descriptors</a></li>
+  <li><a href="#detection-threshold-of-the-raw-extract" id="toc-detection-threshold-of-the-raw-extract" class="nav-link" data-scroll-target="#detection-threshold-of-the-raw-extract">Detection threshold of the raw extract</a></li>
+  <li><a href="#does-a-fraction-change-the-taste-of-a-wine" id="toc-does-a-fraction-change-the-taste-of-a-wine" class="nav-link" data-scroll-target="#does-a-fraction-change-the-taste-of-a-wine">Does a fraction change the taste of a wine?</a></li>
+  <li><a href="#classical-and-chemically-informed-tasting" id="toc-classical-and-chemically-informed-tasting" class="nav-link" data-scroll-target="#classical-and-chemically-informed-tasting">Classical and chemically informed tasting</a></li>
+  <li><a href="#descriptor-network" id="toc-descriptor-network" class="nav-link" data-scroll-target="#descriptor-network">Descriptor network</a></li>
   </ul>
 </nav>
     </div>
@@ -283,88 +283,84 @@ window.Quarto = {
 </header>
 
 
-<p>This article demonstrates the sensory harmonization, psychophysical threshold modeling, paired modulation testing, and chemically informed tasting workflows using the built-in <em>Swertia chirayita</em> datasets.</p>
-<section id="vocabulary-harmonization-panelist-scaling" class="level2">
-<h2 class="anchored" data-anchor-id="vocabulary-harmonization-panelist-scaling">Vocabulary harmonization &amp; panelist scaling</h2>
-<p><code>harmonize_terms()</code> orders dictionary patterns by decreasing length and applies two-pass sentinel token replacement (<code>\x01&lt;idx&gt;\x02</code>) so shorter patterns never overwrite substrings inside already-translated terms:</p>
+<p>This article runs the sensory part of the workflow on the bundled <em>Swertia chirayita</em> tables. The plotting functions write a PDF and return its path.</p>
+<section id="harmonizing-descriptors" class="level2">
+<h2 class="anchored" data-anchor-id="harmonizing-descriptors">Harmonizing descriptors</h2>
+<p>Jurors describe each fraction in their own words, in French. <code>harmonize_terms()</code> maps them to one English vocabulary. Longer dictionary entries are matched first, so <code>"MINERAL AMER"</code> is not read as <code>"AMER"</code>, and matching does not depend on case or on the session locale:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(dictionary_generic)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">harmonize_terms</span>(</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">dictionary =</span> dictionary_generic,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="st">"amer"</span>, <span class="st">"acidité"</span>, <span class="st">"ferreux"</span>),</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"word"</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "BITTER"   "ACID"     "METALLIC"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">harmonize_terms</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">dictionary =</span> dictionary_generic,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="st">"amer"</span>, <span class="st">"acidité"</span>, <span class="st">"ferreux"</span>, <span class="st">"boisé"</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "BITTER"   "ACID"     "METALLIC" "WOODY"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>load_consistent_profiles()</code> retains taste descriptors used by at least <code>min_jury</code> distinct panelists and optionally applies multiplicative root-mean-square (RMS) scaling per juror (<code>normalize_panelists = TRUE</code>):</p>
+<p><code>load_consistent_profiles()</code> keeps the descriptors used by at least <code>min_jury</code> jurors. <code>sum_taste</code> is the summed rating of a descriptor over all fractions and jurors, and <code>group</code> its rank:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(profiles)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>consistent_raw <span class="ot">&lt;-</span> <span class="fu">load_consistent_profiles</span>(</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  profiles,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_jury =</span> <span class="dv">2</span>L,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">normalize_panelists =</span> <span class="cn">FALSE</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>consistent_rms <span class="ot">&lt;-</span> <span class="fu">load_consistent_profiles</span>(</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  profiles,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_jury =</span> <span class="dv">2</span>L,</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">normalize_panelists =</span> <span class="cn">TRUE</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">unique</span>(consistent_rms[, <span class="fu">c</span>(<span class="st">"taste"</span>, <span class="st">"sum_taste"</span>, <span class="st">"group"</span>)]), <span class="dv">10</span>)</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;             taste  sum_taste group</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1          BITTER 1688.60425     1</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 453         FATTY  598.57476     2</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 671        VOLUME  398.31044     3</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 785          ACID  362.11937     4</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 907    ASTRINGENT  321.79779     5</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1029        FRESH  298.90427     6</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1119 MOUTHFILLING  257.78615     7</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1190        SWEET  249.43106     8</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1333        UMAMI  107.79957     9</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1389        WOODY   85.70444    10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>consistent <span class="ot">&lt;-</span> <span class="fu">load_consistent_profiles</span>(profiles, <span class="at">min_jury =</span> <span class="dv">2</span>L)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">unique</span>(consistent[, <span class="fu">c</span>(<span class="st">"taste"</span>, <span class="st">"sum_taste"</span>, <span class="st">"group"</span>)])</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;             taste sum_taste group</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1          BITTER    1626.6     1</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 453         FATTY     539.1     2</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 671          ACID     442.9     3</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 793        VOLUME     397.7     4</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 907         FRESH     335.7     5</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 997    ASTRINGENT     327.4     6</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1119 MOUTHFILLING     264.7     7</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1190        SWEET     197.5     8</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1333        UMAMI     105.4     9</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1389        WOODY      74.1    10</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1423        SALTY      73.4    11</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1479      PUNGENT      57.6    12</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1501     METALLIC      32.3    13</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1521       CARTON      14.3    14</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Jurors use the 0–10 scale differently. <code>normalize_panelists = TRUE</code> rescales each juror’s ratings to a common root-mean-square before any summary.</p>
 </section>
-<section id="afc-concentration-response-psychometric-threshold" class="level2">
-<h2 class="anchored" data-anchor-id="afc-concentration-response-psychometric-threshold">3-AFC concentration-response &amp; psychometric threshold</h2>
-<p><code>plot_concentration()</code> fits a guessing-corrected 3-AFC binomial psychometric curve (<span class="math inline">\(P(c) = 1/3 + (2/3)\Lambda(\beta(\log_{10} c - \mu))\)</span>) with 95% delta-method confidence ribbons and marks the 50% true detection threshold (<span class="math inline">\(\text{EC}_{50}\)</span> at <span class="math inline">\(P = 2/3\)</span>):</p>
+<section id="detection-threshold-of-the-raw-extract" class="level2">
+<h2 class="anchored" data-anchor-id="detection-threshold-of-the-raw-extract">Detection threshold of the raw extract</h2>
+<p>The raw extract was presented at seven concentrations in a 3-alternative forced choice (3-AFC) test. <code>plot_concentration()</code> fits</p>
+<p><span class="math display">\[
+P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
+\]</span></p>
+<p>to the proportion of correct answers, with <span class="math inline">\(\Lambda\)</span> the logistic function, and reports the threshold <span class="math inline">\(10^{\mu}\)</span>, the concentration at which <span class="math inline">\(P = 2/3\)</span>. The shaded band is a 95% interval for the curve.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>out_conc <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_concentration</span>(<span class="at">output =</span> out_conc, <span class="at">afc_m =</span> <span class="dv">3</span>L)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpXMVJ5N/file1fdf7e656fae.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_concentration</span>(<span class="at">output =</span> out_conc)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f19227031e3.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The intensity panel of that figure only contains jurors who named a descriptor, and prints how many they are at each concentration: 5 of 12 at 0.01 mg/L, all 12 from 1.55 mg/L. It overstates the intensity perceived by the whole panel at low concentrations.</p>
 </section>
-<section id="chasselas-taste-modulation-pratt-signed-rank-test" class="level2">
-<h2 class="anchored" data-anchor-id="chasselas-taste-modulation-pratt-signed-rank-test">Chasselas taste modulation (Pratt signed-rank test)</h2>
-<p><code>plot_chasselas_modulation()</code> evaluates paired before/after wine taste ratings around median zero using Pratt’s (1959) zero-preserving Wilcoxon signed-rank test (<code>test_method = "pratt"</code>), retaining zero differences during ranking with exact zero- and tie-variance corrections, and adjusts p-values across all taste x group tests via <code>p_adjust = "BH"</code> (set <code>p_adjust = "none"</code> for unadjusted p-values):</p>
+<section id="does-a-fraction-change-the-taste-of-a-wine" class="level2">
+<h2 class="anchored" data-anchor-id="does-a-fraction-change-the-taste-of-a-wine">Does a fraction change the taste of a wine?</h2>
+<p>Each juror rated a Chasselas wine before and after it was spiked with a group of fractions. <code>plot_chasselas_modulation()</code> tests the paired differences of every taste in every group with Pratt’s signed-rank test, which keeps zero differences in the ranking, and adjusts the p-values over all tests (Benjamini-Hochberg). <code>test_method = "sign"</code> and <code>p_adjust = "none"</code> give the test used in the article.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>out_mod <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_chasselas_modulation</span>(</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> out_mod,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">test_method =</span> <span class="st">"pratt"</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">p_adjust =</span> <span class="st">"BH"</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpXMVJ5N/file1fdf54b2e467.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_chasselas_modulation</span>(<span class="at">output =</span> out_mod)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f19273b4298.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>On the bundled data no adjusted p-value is below 0.05.</p>
 </section>
-<section id="classical-vs.-chemically-informed-tasting" class="level2">
-<h2 class="anchored" data-anchor-id="classical-vs.-chemically-informed-tasting">Classical vs.&nbsp;chemically informed tasting</h2>
-<p><code>plot_informed_tasting()</code> compares classical tasting of the raw extract (at <code>raw_concentration = 3.10</code> mg/L by default) against gravimetrically weighted fraction tasting across all 14 consistent harmonized descriptors:</p>
+<section id="classical-and-chemically-informed-tasting" class="level2">
+<h2 class="anchored" data-anchor-id="classical-and-chemically-informed-tasting">Classical and chemically informed tasting</h2>
+<p><code>plot_informed_tasting()</code> draws two treemaps of taste composition:</p>
+<ul>
+<li><strong>Classical</strong>: the descriptors given to the raw extract at <code>raw_concentration</code> (3.10 mg/L by default). A juror gives one intensity and any number of descriptors; the intensity is shared equally between them.</li>
+<li><strong>Chemically informed</strong>: for each of the 14 consistent descriptors, the mean rating per juror in each fraction, weighted by the mass of the fraction and summed over fractions.</li>
+</ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>out_inf <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> out_inf,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">normalize_panelists =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">raw_concentration =</span> <span class="fl">3.10</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpXMVJ5N/file1fdf7a6ba72f.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out_inf)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f197527efc1.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Only the tasted fractions (17 to 71) enter the second treemap.</p>
 </section>
-<section id="sensory-descriptors-network" class="level2">
-<h2 class="anchored" data-anchor-id="sensory-descriptors-network">Sensory descriptors network</h2>
-<p><code>plot_descriptors_network()</code> collapses parallel edges into edge weights (<code>weight</code>) before computing the layout while scaling node sizes by total vertex in-strength:</p>
+<section id="descriptor-network" class="level2">
+<h2 class="anchored" data-anchor-id="descriptor-network">Descriptor network</h2>
+<p><code>plot_descriptors_network()</code> links fractions to the descriptors jurors gave them during napping, and those to their harmonized term. Only descriptors used by at least two jurors are drawn; edge opacity and node size grow with the number of citations.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>out_net <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_descriptors_network</span>(<span class="at">output =</span> out_net)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpXMVJ5N/file1fdf1e9a94aa.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f192ba82f63.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 
 

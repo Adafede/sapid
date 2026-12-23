@@ -280,6 +280,14 @@ expect_equal(
   c(1.005, 1.021),
   tolerance = 1e-12
 )
+# A run of closely spaced peaks must not collapse into one integration window
+dense_ppm <- seq(1, 1.05, by = 0.005)
+dense_gap <- vapply(
+  dense_ppm,
+  function(p) min(abs(merge_nmr_peaks(dense_ppm, 0.01) - p)),
+  numeric(1L)
+)
+expect_true(all(dense_gap <= 0.005 + 1e-12))
 expect_equal(
   merge_nmr_peaks(c(1.000, 1.004, 2.000), 0),
   c(1.000, 1.004, 2.000),

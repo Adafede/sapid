@@ -15,10 +15,12 @@
 #'     residual DMSO-d6 at 2.5--2.6 ppm) is excluded prior to
 #'     `AlpsNMR::nmr_normalize()` so that solvent peak fluctuations do not
 #'     distort total-area normalization across fractions.
-#'   \item **Non-overlapping peak integration windows**: Detected peak positions
-#'     closer than or equal to `peak_width_ppm` are merged via single-linkage
-#'     grouping to their mean chemical shift before integration, preventing
-#'     double counting of multiplet splittings.
+#'   \item **Merged peak integration windows**: Detected peak positions are
+#'     grouped in order of chemical shift, a group spanning at most
+#'     `peak_width_ppm`, and each group is integrated once over a window
+#'     centered on its midpoint, so that closely spaced positions are not
+#'     integrated repeatedly. Windows of neighboring groups can overlap by up
+#'     to half of `peak_width_ppm`.
 #'   \item **Zero-preserving square-root/Ward.D2 clustering**: Sub-threshold
 #'     peak areas (`<= area_min`) are set to `0` (not `NA`) before the
 #'     square-root transformation, so absent peaks contribute zero coordinates

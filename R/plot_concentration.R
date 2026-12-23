@@ -59,6 +59,9 @@ plot_concentration <- function(
     ) +
     ggplot2::geom_violin() +
     ggplot2::scale_x_log10() +
+    ggplot2::scale_y_continuous(
+      expand = ggplot2::expansion(mult = c(0.05, 0.12))
+    ) +
     ggplot2::geom_jitter(
       position = ggplot2::position_jitter(width = 0.05, seed = 1L),
       alpha = 0.5
@@ -228,7 +231,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   )
   panel_n <- data.frame(
     concentration = as.numeric(names(n_rated)),
-    label = paste(n_rated, "of", length(unique(prepared$jury))),
+    label = paste0(n_rated, "/", length(unique(prepared$jury))),
     stringsAsFactors = FALSE
   )
 

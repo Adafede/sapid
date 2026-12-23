@@ -334,28 +334,33 @@ expect_true(nrow(res_j1) > nrow(res_j2))
 # 10c. Untied non-monotone Kendall exact p-value and tie warning for n < 50
 wc_mut <- new.env(parent = emptyenv())
 lut_mut <- make_kendall_lut_cache()
-mat_ut <- cbind(c(1, 2, 3, 5, 4), c(4, 5, 3, 2, 1))
-info_ut <- compute_window_info(mat_ut, c(1L, 2L), seq_len(5L), FALSE, wc_mut)
+# The third column has as many concordant as discordant pairs: tau is 0 and
+# the two-sided exact p-value is 1, not twice an upper tail above 0.5.
+mat_ut <- cbind(c(1, 2, 3, 5, 4), c(4, 5, 3, 2, 1), c(2, 5, 1, 4, 3))
+info_ut <- compute_window_info(mat_ut, 1:3, seq_len(5L), FALSE, wc_mut)
 kb_ut <- compute_kendall_block(
   info_ut$comp_mat,
   c(1, 2, 3, 4, 5),
   info_ut,
-  c(TRUE, TRUE),
+  c(TRUE, TRUE, TRUE),
   5L,
   FALSE,
   lut_mut
 )
-expect_equal(kb_ut$cor, c(0.8, -0.8), tolerance = 1e-12)
+expect_equal(kb_ut$cor, c(0.8, -0.8, 0), tolerance = 1e-12)
 expect_equal(
   kb_ut$pval,
-  c(
-    stats::cor.test(
-      mat_ut[, 1L],
-      1:5,
-      method = "kendall",
-      exact = TRUE
-    )$p.value,
-    stats::cor.test(mat_ut[, 2L], 1:5, method = "kendall", exact = TRUE)$p.value
+  vapply(
+    1:3,
+    function(j) {
+      stats::cor.test(
+        mat_ut[, j],
+        1:5,
+        method = "kendall",
+        exact = TRUE
+      )$p.value
+    },
+    numeric(1)
   ),
   tolerance = 1e-12
 )
@@ -668,23 +673,26 @@ dedup_0 <- deduplicate_confident_candidates(
 )
 expect_identical(dedup_0$feature_id, 2L)
 
+# The four most intense fractions of ion 1 are 3 to 6; a window is kept when it
+# holds at least 4 * 0.75 = 3 of them.
 ov <- build_window_overlap_filter(
   df_ion_intensities = data.frame(
-    id_ion = c(1L, 1L, 1L, 1L),
-    fraction = c("1", "2", "3", "4"),
-    intensity_ion = c(10, 20, 30, 40),
+    id_ion = rep(1L, 6L),
+    fraction = as.character(1:6),
+    intensity_ion = c(1, 2, 30, 40, 50, 20),
     stringsAsFactors = FALSE
   ),
-  u_wins = "1 2 3 4",
+  u_wins = c("1 2 3 4", "2 3 4 5", "3 4 5 6"),
   min_width = 4L,
-  min_intense_ions_ratio = 1.0
+  min_intense_ions_ratio = 0.75
 )
 ov_res <- ov$filter(data.frame(
-  id_ion = 1L,
-  fractions = "1 2 3 4",
+  id_ion = c(1L, 1L, 1L, 2L),
+  fractions = c("1 2 3 4", "2 3 4 5", "3 4 5 6", "3 4 5 6"),
   stringsAsFactors = FALSE
 ))
-expect_identical(nrow(ov_res), 1L)
+expect_identical(ov_res$id_ion, c(1L, 1L))
+expect_identical(ov_res$fractions, c("2 3 4 5", "3 4 5 6"))
 
 top_comp <- select_top_positive_correlations(
   corr_sig = data.frame(

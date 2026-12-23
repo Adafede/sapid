@@ -395,6 +395,19 @@ expect_identical(res_tastes$fraction, c(1L, 2L))
 expect_identical(res_tastes$id_taste, c("BITTER", "BITTER"))
 expect_equal(res_tastes$intensity_taste, c(4, 2.25), tolerance = 1e-12)
 
+# A rating between 0 and 1 is a rating, not a zero to impute.
+tastes_low <- tastes_in
+tastes_low$value <- c(0.5, 4, 2, 6)
+expect_equal(
+  prepare_taste_intensities_df(
+    tastes_low,
+    min_jury = 2L,
+    imputation_factor = 0.25
+  )$intensity_taste,
+  c(4, 2.25),
+  tolerance = 1e-12
+)
+
 res_tastes_empty <- prepare_taste_intensities_df(
   tastes_in,
   min_jury = 5L,
@@ -488,7 +501,57 @@ p_at_ec50 <- stats::approx(
 expect_equal(p_at_ec50, 2 / 3, tolerance = 1e-3)
 expect_true(all(afc_fit$curve$ymin <= afc_fit$curve$y + 1e-12))
 expect_true(all(afc_fit$curve$y <= afc_fit$curve$ymax + 1e-12))
-expect_false("c_p50" %in% names(afc_fit))
+
+# The estimate minimizes the documented penalized likelihood, and the band is
+# the delta-method interval from its Hessian; both are recomputed here with a
+# different optimizer. The first data set (the counts of `concentration_afc`)
+# has a steep curve, where the penalty matters; the second a shallow one, where
+# the band is informative.
+afc_reference <- function(conc, k, n, n_grid) {
+  x <- log10(conc)
+  objective <- function(par) {
+    p <- 1 / 3 + 2 / 3 * stats::plogis(exp(par[2L]) * (x - par[1L]))
+    -sum(stats::dbinom(k, n, p, log = TRUE)) + 0.025 * par[2L]^2
+  }
+  par <- stats::optim(
+    c(0, 0),
+    objective,
+    control = list(reltol = 1e-14, maxit = 5000L)
+  )$par
+  cov_par <- solve(stats::optimHess(par, objective))
+  eta <- exp(par[2L]) * (seq(min(x), max(x), length.out = n_grid) - par[1L])
+  grad <- rbind(-exp(par[2L]), eta)
+  half <- stats::qnorm(0.975) * sqrt(colSums(grad * (cov_par %*% grad)))
+  list(
+    mu = par[1L],
+    slope = exp(par[2L]),
+    ymin = 1 / 3 + 2 / 3 * stats::plogis(eta - half),
+    ymax = 1 / 3 + 2 / 3 * stats::plogis(eta + half)
+  )
+}
+afc_steep <- list(
+  conc = c(0.01, 0.03, 0.12, 0.62, 1.55, 3.10, 6.21),
+  k = c(5, 6, 5, 9, 12, 12, 12),
+  n = rep(12, 7L)
+)
+afc_shallow <- list(
+  conc = 10^(-2:3),
+  k = c(17, 20, 26, 33, 37, 39),
+  n = rep(40, 6L)
+)
+for (afc_data in list(afc_steep, afc_shallow)) {
+  afc_got <- fit_afc_psychometric(
+    afc_data$conc,
+    afc_data$k,
+    afc_data$n,
+    n_grid = 5L
+  )
+  afc_ref <- afc_reference(afc_data$conc, afc_data$k, afc_data$n, 5L)
+  expect_equal(afc_got$mu, afc_ref$mu, tolerance = 1e-4)
+  expect_equal(afc_got$slope, afc_ref$slope, tolerance = 1e-4)
+  expect_equal(afc_got$curve$ymin, afc_ref$ymin, tolerance = 1e-4)
+  expect_equal(afc_got$curve$ymax, afc_ref$ymax, tolerance = 1e-4)
+}
 
 # 15. prepare_taste_intensities_df: complete_grid = TRUE
 # Every juror who tasted a fraction contributes to every descriptor sum; an

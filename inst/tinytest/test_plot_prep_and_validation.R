@@ -454,6 +454,12 @@ conc_res <- prep_conc(conc_toy, afc_m = 3L)
 # panel_ratings deduplicates by (concentration, jury, value):
 # (0.1, j1, 2) appears twice -> 6 rows collapse to 5
 expect_identical(nrow(conc_res$panel_ratings), 5L)
+# Proportion of correct 3-AFC answers on the bundled data: 5 and 9 of 12
+conc_afc <- prep_conc()$afc_unique
+expect_equal(
+  conc_afc$correct_percent[conc_afc$concentration %in% c(0.01, 0.62)],
+  c(5, 9) / 12
+)
 # Jurors without a descriptor have no rating: panel A states how many do
 conc_n <- prep_conc()$panel_n
 expect_identical(conc_n$label[conc_n$concentration == 0.01], "5 of 12")
@@ -619,6 +625,31 @@ expect_equal(
   sign_test_pvalue(first_deltas),
   tolerance = 1e-12
 )
+
+# Stars follow the exact sign-test p-values 2 * 0.5^n of n unanimous jurors
+mod_n <- c(session_01 = 5L, session_02 = 6L, session_03 = 8L, session_04 = 11L)
+mod_stars_in <- do.call(
+  rbind,
+  lapply(names(mod_n), function(sess) {
+    jurors <- sprintf("jury_%02d", seq_len(mod_n[[sess]]))
+    data.frame(
+      date = as.Date("2021-04-12"),
+      jury = rep(jurors, each = 2L),
+      session = sess,
+      taste = "bitterness",
+      product = rep(c("product_1before", "product_2after"), mod_n[[sess]]),
+      value = rep(c(3, 4), mod_n[[sess]]),
+      stringsAsFactors = FALSE
+    )
+  })
+)
+mod_stars <- prep_modulation(
+  mod_stars_in,
+  test_method = "sign",
+  p_adjust = "none"
+)$tests
+expect_equal(mod_stars$p_raw, 2 * 0.5^unname(mod_n))
+expect_identical(mod_stars$stars, c("", "*", "**", "***"))
 
 # Palette overflow (> 15 groups/tastes) clamps to #777777 without NA colors
 tastes_16 <- paste0("TASTE_", sprintf("%02d", seq_len(16L)))

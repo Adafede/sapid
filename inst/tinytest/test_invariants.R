@@ -146,6 +146,7 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
     ylim = c(0, 10)
   )
   expect_identical(length(unique(p_flat$data$value)), 1L)
+  expect_equal(sort(unique(p_flat$data$name)), seq(1, 1.02, by = 0.001))
 }
 
 # 2. utils_stats: validation and Cholesky PD check
@@ -774,6 +775,20 @@ irid_iso_out <- select_bitter_iridoid_correlations(
   df_ion_intensities = irid_no_ions
 )
 expect_identical(sort(unique(irid_iso_out$id_ion)), c(10L, 11L))
+
+# An ion belongs to the class only when its best candidate and the consensus
+# both say so
+irid_mixed <- irid_iso_dedup
+irid_mixed$consensus_3[irid_mixed$feature_id == 11L] <- "Flavonoids"
+irid_mixed_out <- select_bitter_iridoid_correlations(
+  correlations = irid_iso_corr,
+  candidates = irid_mixed,
+  ion_ids_int = c(10L, 11L),
+  filter_overlap = function(df) df,
+  min_consistency = 0.9,
+  df_ion_intensities = irid_no_ions
+)
+expect_identical(unique(irid_mixed_out$id_ion), 10L)
 
 # The plotted window of an ion is the one carrying most of its signal,
 # whatever its correlation with the taste

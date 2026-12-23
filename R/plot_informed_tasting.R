@@ -4,6 +4,13 @@
 #' tasting and mass-weighted chemically informed fraction tasting using
 #' side-by-side treemaps.
 #'
+#' @details
+#' In the classical tasting a juror gives one intensity rating and any number
+#' of free descriptors; the rating is shared equally between that juror's
+#' descriptors. In the informed tasting the intensity of a descriptor in a
+#' fraction is the mean rating per juror who tasted the fraction, weighted by
+#' the fraction mass.
+#'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_2942 Treemap visualisation
@@ -154,7 +161,7 @@ prepare_informed_tasting_plot_data <- function(
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
   check_required_cols(
     raw_conc,
-    c("concentration", "taste", "value"),
+    c("concentration", "jury", "taste", "value"),
     "plot_informed_tasting()"
   )
   conc_num <- as.numeric(raw_conc$concentration)
@@ -185,6 +192,9 @@ prepare_informed_tasting_plot_data <- function(
   )
   mapped <- raw_map[conc_sub$taste]
   conc_sub$taste <- ifelse(!is.na(mapped), unname(mapped), conc_sub$taste)
+  conc_sub <- unique(conc_sub[, c("jury", "taste", "value"), drop = FALSE])
+  conc_sub$value <- conc_sub$value /
+    stats::ave(conc_sub$value, conc_sub$jury, FUN = length)
   taste_raw <- stats::aggregate(value ~ taste, data = conc_sub, FUN = sum)
   raw_total <- sum(taste_raw$value)
   if (!is.finite(raw_total) || raw_total <= 0) {

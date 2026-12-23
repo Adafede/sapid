@@ -48,7 +48,7 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   dict_df <- dict_df[valid_rows, , drop = FALSE]
 
   u_x <- unique(x)
-  u_proc <- toupper(mark_utf8(u_x))
+  u_proc <- toupper_utf8(u_x)
   x_map <- match(x, u_x)
   if (length(x) == 0L || nrow(dict_df) == 0L) {
     return(u_proc[x_map])
@@ -59,7 +59,7 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   prepared_dict <- dict_df[ord, , drop = FALSE]
   patterns <- mark_utf8(prepared_dict$original)
   if (mode %in% c("word", "fixed")) {
-    patterns <- toupper(patterns)
+    patterns <- toupper_utf8(patterns)
   }
 
   replacement <- if ("translated_simple" %in% names(prepared_dict)) {

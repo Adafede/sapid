@@ -41,6 +41,15 @@ expect_identical(
   harmonize_terms(dictionary = dictionary_generic, x = "BOIS\u00c9")
 )
 
+# toupper() only folds ASCII in a C locale; accented lowercase must still match
+expect_identical(
+  withr::with_locale(
+    c(LC_CTYPE = "C"),
+    harmonize_terms(dictionary = dictionary_generic, x = "bois\u00e9")
+  ),
+  "WOODY"
+)
+
 # 2. harmonize_terms: mode distinguishing, pattern length ordering, translated_simple, fallback
 # Note: "AMER" is intentionally placed BEFORE "MINERAL AMER" to verify decreasing nchar ordering
 mini_dict <- data.frame(

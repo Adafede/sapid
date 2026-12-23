@@ -51,6 +51,11 @@ select_bitter_iridoid_correlations <- get(
   "select_bitter_iridoid_correlations",
   envir = ns
 )
+irid_no_ions <- data.frame(
+  fraction = integer(0),
+  id_ion = integer(0),
+  intensity_ion = numeric(0)
+)
 select_top_positive_correlations <- get(
   "select_top_positive_correlations",
   envir = ns
@@ -496,7 +501,8 @@ irid_boundary <- select_bitter_iridoid_correlations(
   ),
   ion_ids_int = 101L,
   filter_overlap = function(df) df,
-  min_consistency = 0.9
+  min_consistency = 0.9,
+  df_ion_intensities = irid_no_ions
 )
 expect_identical(nrow(irid_boundary), 3L)
 expect_identical(irid_boundary$fraction, 32:34)

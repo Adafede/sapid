@@ -22,6 +22,12 @@
 #' `fdr_scope = "window"` of [correlate_ion_taste_intensities()], `p_adjusted`
 #' is adjusted only across the ions of one taste in one window.
 #'
+#' The second figure shows, for each ion of `target_class`, a single window
+#' chosen without reference to the taste: among the windows passing the
+#' `min_intense_ions_ratio` overlap filter, the one holding the largest summed
+#' area of that ion. Its correlation is shown whatever its sign, size or
+#' p-value.
+#'
 #' In the third figure, ion areas for tastes named in `taste_scales` are
 #' divided by the corresponding factor (by default `BITTER` by 300 and
 #' `PUNGENT` by 100) so they share an axis with the other tastes; the axis
@@ -198,6 +204,7 @@ plot_correlations <- function(
     ion_ids_int = prep$overlap$ion_ids_int,
     filter_overlap = prep$overlap$filter,
     min_consistency = min_consistency,
+    df_ion_intensities = prep$df_ion_intensities,
     target_class = target_class,
     target_taste = target_taste
   )

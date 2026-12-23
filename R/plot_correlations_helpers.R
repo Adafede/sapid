@@ -204,17 +204,12 @@ apply_greiner_idempotent <- function(correlations, greiner_kendall) {
   correlations
 }
 
-keep_max_by_inchikey <- function(df, value_col, group_extra = NULL) {
+keep_max_by_inchikey <- function(df, value_col, group_extra) {
   ik_chr <- as.character(df$inchikey_2D)
   has_ik <- !is.na(ik_chr) & nzchar(ik_chr)
-  key_base <- if (is.null(group_extra)) {
-    ik_chr
-  } else {
-    paste(ik_chr, group_extra, sep = "\r")
-  }
   ik_key <- ifelse(
     has_ik,
-    key_base,
+    paste(ik_chr, group_extra, sep = "\r"),
     paste0("__NO_IK__\r", seq_len(nrow(df)))
   )
   vals <- df[[value_col]]
@@ -463,6 +458,7 @@ select_bitter_iridoid_correlations <- function(
   ion_ids_int,
   filter_overlap,
   min_consistency,
+  df_ion_intensities,
   target_class = "iridoid",
   target_taste = "BITTER"
 ) {
@@ -520,12 +516,28 @@ select_bitter_iridoid_correlations <- function(
     )
   }
 
-  rt_group <- if ("rt_bin" %in% names(bitter_irid)) bitter_irid$rt_bin else NULL
-  bitter_irid <- keep_max_by_inchikey(
-    bitter_irid,
-    "correlation",
-    group_extra = rt_group
+  # One window per ion, chosen without looking at the taste: the one holding
+  # the largest share of the ion's signal.
+  win_tokens <- strsplit(as.character(bitter_irid$fractions), " ", fixed = TRUE)
+  ion_key <- paste(df_ion_intensities$id_ion, df_ion_intensities$fraction)
+  win_signal <- vapply(
+    seq_along(win_tokens),
+    function(i) {
+      sum(
+        df_ion_intensities$intensity_ion[
+          match(paste(bitter_irid$id_ion[i], win_tokens[[i]]), ion_key)
+        ],
+        na.rm = TRUE
+      )
+    },
+    numeric(1L)
   )
+  bitter_irid <- bitter_irid[
+    order(bitter_irid$id_ion, -win_signal, as.character(bitter_irid$fractions)),
+    ,
+    drop = FALSE
+  ]
+  bitter_irid <- bitter_irid[!duplicated(bitter_irid$id_ion), , drop = FALSE]
 
   irid_distinct <- unique(
     bitter_irid[,

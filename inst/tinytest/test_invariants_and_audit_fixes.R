@@ -34,6 +34,11 @@ select_bitter_iridoid_correlations <- get(
   "select_bitter_iridoid_correlations",
   envir = ns
 )
+irid_no_ions <- data.frame(
+  fraction = integer(0),
+  id_ion = integer(0),
+  intensity_ion = numeric(0)
+)
 build_correlation_profile_data <- get(
   "build_correlation_profile_data",
   envir = ns
@@ -451,7 +456,8 @@ irid_na_out <- select_bitter_iridoid_correlations(
   candidates = irid_na_cand,
   ion_ids_int = c(1L, 2L),
   filter_overlap = function(df) df,
-  min_consistency = 0.9
+  min_consistency = 0.9,
+  df_ion_intensities = irid_no_ions
 )
 expect_identical(sort(unique(irid_na_out$id_ion)), c(1L, 2L))
 
@@ -762,9 +768,34 @@ irid_iso_out <- select_bitter_iridoid_correlations(
   candidates = irid_iso_dedup,
   ion_ids_int = c(10L, 11L),
   filter_overlap = function(df) df,
-  min_consistency = 0.9
+  min_consistency = 0.9,
+  df_ion_intensities = irid_no_ions
 )
 expect_identical(sort(unique(irid_iso_out$id_ion)), c(10L, 11L))
+
+# The plotted window of an ion is the one carrying most of its signal,
+# whatever its correlation with the taste
+irid_win_out <- select_bitter_iridoid_correlations(
+  correlations = data.frame(
+    id_ion = c(10L, 10L),
+    id_taste = c("BITTER", "BITTER"),
+    fractions = c("1 2", "2 3"),
+    correlation = c(0.99, 0.2),
+    p_adjusted = c(0.01, 0.5),
+    stringsAsFactors = FALSE
+  ),
+  candidates = irid_iso_dedup,
+  ion_ids_int = 10L,
+  filter_overlap = function(df) df,
+  min_consistency = 0.9,
+  df_ion_intensities = data.frame(
+    fraction = 1:3,
+    id_ion = 10L,
+    intensity_ion = c(1, 50, 100)
+  )
+)
+expect_identical(irid_win_out$fraction, 2:3)
+expect_identical(irid_win_out$correlation, c(0.2, 0.2))
 
 # 8c. plot_napping seed determinism, RNG restoration, and no 0-page PDF on bad input
 withr::with_tempdir({

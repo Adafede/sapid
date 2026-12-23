@@ -20,7 +20,7 @@
 #' @param min_panelists Minimum number of distinct jurors required to retain a
 #'   harmonized taste descriptor (default `2`).
 #' @param normalize_panelists Logical; if `TRUE` (default), apply RMS juror
-#'   scaling and session panel-size weighting before mass reconstitution.
+#'   scaling before mass reconstitution.
 #'
 #' @return Output file path (`output`).
 #' @export
@@ -208,20 +208,9 @@ prepare_informed_tasting_plot_data <- function(
     )
   }
 
-  if (normalize_panelists) {
-    sess_counts <- stats::aggregate(
-      jury ~ session,
-      data = unique(prof_df[, c("session", "jury"), drop = FALSE]),
-      FUN = length
-    )
-    names(sess_counts)[2L] <- "sess_n_jury"
-    sess_n_jury <- sess_counts$sess_n_jury[match(
-      prof_filtered$session,
-      sess_counts$session
-    )]
-    prof_filtered$value <- prof_filtered$value /
-      pmax(1, as.numeric(sess_n_jury))
-  }
+  n_tasters <- count_tasters(prof_df)
+  prof_filtered$value <- prof_filtered$value /
+    as.numeric(n_tasters[as.character(prof_filtered$fraction)])
 
   prof_joined <- merge(
     prof_filtered,

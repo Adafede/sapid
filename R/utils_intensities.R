@@ -163,18 +163,20 @@ prepare_taste_intensities_df <- function(
     stringsAsFactors = FALSE
   ))
 
+  # Panels differ in size between fractions, so ratings are averaged, not
+  # summed, over jurors.
   if (complete_grid) {
     # A juror who tasted a fraction but did not name a descriptor rated it 0,
     # imputed to baseline_v like any other zero rating.
-    jury_frac <- unique(raw_tastes[, c("fraction", "jury"), drop = FALSE])
-    jf_lbl <- strip_fraction_prefix(jury_frac$fraction)
+    n_tasters <- count_tasters(raw_tastes)
+    jf_lbl <- strip_fraction_prefix(names(n_tasters))
     if (!all(is_numeric_string(jf_lbl))) {
       stop(
         "prepare_taste_intensities_df(): non-numeric fraction label(s) found.",
         call. = FALSE
       )
     }
-    n_tasters <- table(as.integer(jf_lbl))
+    names(n_tasters) <- as.integer(jf_lbl)
     grid_df <- expand.grid(
       fraction = sort(unique(out$fraction)),
       id_taste = unique(out$id_taste),
@@ -191,8 +193,11 @@ prepare_taste_intensities_df <- function(
     out$intensity_taste[is.na(out$intensity_taste)] <- 0
     out$n_raters[is.na(out$n_raters)] <- 0
     n_f <- as.numeric(n_tasters[as.character(out$fraction)])
-    out$intensity_taste <- out$intensity_taste +
-      pmax(0, n_f - out$n_raters) * baseline_v
+    out$intensity_taste <- (out$intensity_taste +
+      pmax(0, n_f - out$n_raters) * baseline_v) /
+      n_f
+  } else {
+    out$intensity_taste <- out$intensity_taste / out$n_raters
   }
   out$n_raters <- NULL
 

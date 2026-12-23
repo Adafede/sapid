@@ -30,7 +30,7 @@ profiles (defaults to built-in \link{profiles}).}
 harmonized taste descriptor (default \code{2}).}
 
 \item{normalize_panelists}{Logical; if \code{TRUE} (default), apply RMS juror
-scaling and session panel-size weighting before mass reconstitution.}
+scaling before mass reconstitution.}
 
 \item{raw_concentration}{Raw extract concentration in mg/L whose free
 descriptors form the classical tasting panel (default \code{3.10}).}

@@ -16,7 +16,8 @@ if (!requireNamespace("sapid", quietly = TRUE)) {
 # expected to be identical to the published figures and counts: several bugs
 # were fixed after publication (see NEWS.md), e.g. the `min_width` detection
 # filter, fraction labels in `cluster_nmr()`, and the treatment of descriptors
-# a juror did not name (`complete_grid`).
+# a juror did not name (`complete_grid`). Taste intensities are also means per
+# juror, where the article summed over panels of 9 to 12 jurors.
 
 # Article: clustering on square-root peak areas with Canberra distance.
 # Package default: `dist_method = "euclidean"`.

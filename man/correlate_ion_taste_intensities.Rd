@@ -34,7 +34,7 @@ fractions.}
 \item{min_area_ion}{Minimum feature peak area threshold (default \code{1L}).}
 
 \item{imputation_factor}{Zero or missing taste ratings are replaced by
-\code{imputation_factor} times the smallest positive rating before summing
+\code{imputation_factor} times the smallest positive rating before averaging
 over jurors (default \code{0.5}). Ion areas are not imputed.}
 
 \item{widths}{Integer vector of rolling fraction window widths
@@ -43,11 +43,12 @@ over jurors (default \code{0.5}). Ion areas are not imputed.}
 \item{complete_grid}{Logical; if \code{TRUE} (default), every juror who tasted a
 fraction contributes to every descriptor of that fraction: a descriptor
 the juror did not name counts as a zero rating and is imputed like one
-(\code{imputation_factor} times the smallest positive rating). The
-\verb{fraction x taste} grid is completed on that basis.}
+(\code{imputation_factor} times the smallest positive rating), and the taste
+intensity of a fraction is the mean over all jurors who tasted it. If
+\code{FALSE}, it is the mean over the jurors who named the descriptor.}
 
 \item{normalize_panelists}{Logical; if \code{TRUE}, apply RMS scale normalization
-per juror before summing (default \code{FALSE}).}
+per juror before averaging (default \code{FALSE}).}
 
 \item{greiner_kendall}{Logical; if \code{TRUE}, map Kendall's \eqn{\tau} to
 Pearson-equivalent scale via \eqn{r = \sin(\frac{\pi}{2}\tau)} and mark
@@ -75,7 +76,9 @@ Path to the written \code{output} TSV file.
 \description{
 Compute rolling-window correlations between LC-MS feature peak areas and
 panel-consistent sensory taste ratings across contiguous chromatographic
-fractions, with Benjamini-Hochberg FDR adjustment.
+fractions, with Benjamini-Hochberg FDR adjustment. The taste intensity of a
+fraction is the mean rating per juror, so that it does not depend on the
+size of the panel that tasted the fraction.
 }
 \examples{
 \dontrun{

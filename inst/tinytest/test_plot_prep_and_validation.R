@@ -395,8 +395,10 @@ expect_identical(
   levels(sens_res$sens_distinct$fraction)[1:3],
   c("17", "18", "19")
 )
-expect_true(all(sens_res$sens_distinct$sum >= 0))
-expect_true(any(sens_res$sens_distinct$sum > 0))
+# Per-taster means of 0-10 ratings stay on the rating scale
+expect_true(all(sens_res$sens_distinct$intensity >= 0))
+expect_true(any(sens_res$sens_distinct$intensity > 0))
+expect_true(all(sens_res$sens_distinct$intensity <= 10))
 expect_error(
   prep_profiles_sensory(
     data.frame(
@@ -528,7 +530,7 @@ expect_equal(
   0.25,
   tolerance = 1e-12
 )
-# f17 BITTER sum = 4 * mass 10 = 40; f18 ASTRINGENT sum = 2 * mass 30 = 60
+# f17 BITTER mean = 2 * mass 10 = 20; f18 ASTRINGENT mean = 1 * mass 30 = 30
 expect_equal(
   inf_res$taste_informed$value[inf_res$taste_informed$taste == "ASTRINGENT"],
   0.6,

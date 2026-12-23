@@ -89,6 +89,11 @@ order_numeric_labels <- function(x) {
   }
 }
 
+# Number of jurors who tasted each fraction, named by fraction label.
+count_tasters <- function(profiles) {
+  table(unique(profiles[, c("fraction", "jury"), drop = FALSE])$fraction)
+}
+
 recode_jury_ids <- function(x) {
   sprintf("jury_%02d", match(x, sort(unique(x), method = "radix")))
 }

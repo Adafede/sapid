@@ -385,7 +385,7 @@ tastes_in <- data.frame(
 )
 # Non-zero values are 4, 2, 6 -> min_v = 2.
 # value == 0 in fraction_02 is imputed to imputation_factor * 2 = 0.25 * 2 = 0.5.
-# Sum in fraction_01 = 2 + 6 = 8; sum in fraction_02 = 0.5 + 4 = 4.5.
+# Mean in fraction_01 = (2 + 6) / 2; mean in fraction_02 = (0.5 + 4) / 2.
 res_tastes <- prepare_taste_intensities_df(
   tastes_in,
   min_jury = 2L,
@@ -393,7 +393,7 @@ res_tastes <- prepare_taste_intensities_df(
 )
 expect_identical(res_tastes$fraction, c(1L, 2L))
 expect_identical(res_tastes$id_taste, c("BITTER", "BITTER"))
-expect_equal(res_tastes$intensity_taste, c(8, 4.5), tolerance = 1e-12)
+expect_equal(res_tastes$intensity_taste, c(4, 2.25), tolerance = 1e-12)
 
 res_tastes_empty <- prepare_taste_intensities_df(
   tastes_in,
@@ -519,13 +519,29 @@ grid_val <- function(f, t) {
   res_grid$intensity_taste[res_grid$fraction == f & res_grid$id_taste == t]
 }
 expect_identical(nrow(res_grid), 6L)
-expect_equal(grid_val(1L, "BITTER"), 2 + 6, tolerance = 1e-12)
-expect_equal(grid_val(2L, "BITTER"), 2 * 0.5, tolerance = 1e-12)
-expect_equal(grid_val(1L, "ACID"), 2 * 0.5, tolerance = 1e-12)
-expect_equal(grid_val(3L, "BITTER"), 4 + 0.5, tolerance = 1e-12)
-expect_equal(grid_val(3L, "ACID"), 2 + 0.5, tolerance = 1e-12)
+expect_equal(grid_val(1L, "BITTER"), (2 + 6) / 2, tolerance = 1e-12)
+expect_equal(grid_val(2L, "BITTER"), 0.5, tolerance = 1e-12)
+expect_equal(grid_val(1L, "ACID"), 0.5, tolerance = 1e-12)
+expect_equal(grid_val(3L, "BITTER"), (4 + 0.5) / 2, tolerance = 1e-12)
+expect_equal(grid_val(3L, "ACID"), (2 + 0.5) / 2, tolerance = 1e-12)
+# The intensity of a fraction does not depend on how many jurors tasted it
+tastes_grid_large <- tastes_grid_in
+tastes_grid_large$jury <- sub("jury_0", "jury_1", tastes_grid_large$jury)
+res_grid_large <- prepare_taste_intensities_df(
+  rbind(tastes_grid_in, tastes_grid_large[1:2, ]),
+  min_jury = 2L,
+  imputation_factor = 0.25,
+  complete_grid = TRUE
+)
+expect_equal(
+  res_grid_large$intensity_taste[
+    res_grid_large$fraction == 1L & res_grid_large$id_taste == "BITTER"
+  ],
+  grid_val(1L, "BITTER"),
+  tolerance = 1e-12
+)
 
-# Without complete_grid only observed ratings are summed.
+# Without complete_grid only observed ratings are averaged.
 res_nogrid <- prepare_taste_intensities_df(
   tastes_grid_in,
   min_jury = 2L,

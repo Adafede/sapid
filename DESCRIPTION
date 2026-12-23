@@ -44,6 +44,7 @@ Suggests:
     quarto (>= 1.5.1),
     R.utils (>= 2.13.0),
     speaq (>= 2.7.0),
+    svglite (>= 2.2.0),
     tinytest (>= 1.4.3),
     withr (>= 3.0.3)
 Remotes:

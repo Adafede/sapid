@@ -37,10 +37,12 @@ vignette: >
 #| include: false
 
 library("sapid")
+fig_dir <- dirname(knitr::fig_path())
 ```
 
 This article runs the sensory part of the workflow on the bundled *Swertia
-chirayita* tables. The plotting functions write a PDF and return its path.
+chirayita* tables. The plotting functions write a figure file, whose format
+follows the extension of `output` (PDF by default), and return its path.
 
 ## Harmonizing descriptors
 
@@ -90,9 +92,10 @@ curve.
 #| label: plot-concentration
 #| message: false
 #| warning: false
+#| out-width: 100%
 
-out_conc <- tempfile(fileext = ".pdf")
-plot_concentration(output = out_conc)
+fig <- plot_concentration(output = file.path(fig_dir, "concentration.svg"))
+knitr::include_graphics(fig)
 ```
 
 The intensity panel of that figure only contains jurors who named a
@@ -113,9 +116,10 @@ test used in the article.
 #| label: plot-modulation
 #| message: false
 #| warning: false
+#| out-width: 100%
 
-out_mod <- tempfile(fileext = ".pdf")
-plot_chasselas_modulation(output = out_mod)
+fig <- plot_chasselas_modulation(output = file.path(fig_dir, "modulation.svg"))
+knitr::include_graphics(fig)
 ```
 
 On the bundled data no adjusted p-value is below 0.05.
@@ -135,9 +139,10 @@ On the bundled data no adjusted p-value is below 0.05.
 #| label: plot-informed
 #| message: false
 #| warning: false
+#| out-width: 100%
 
-out_inf <- tempfile(fileext = ".pdf")
-plot_informed_tasting(output = out_inf)
+fig <- plot_informed_tasting(output = file.path(fig_dir, "informed.svg"))
+knitr::include_graphics(fig)
 ```
 
 Only the tasted fractions (17 to 71) enter the second treemap.
@@ -153,7 +158,8 @@ number of citations.
 #| label: plot-network
 #| message: false
 #| warning: false
+#| out-width: 100%
 
-out_net <- tempfile(fileext = ".pdf")
-plot_descriptors_network(output = out_net)
+fig <- plot_descriptors_network(output = file.path(fig_dir, "network.svg"))
+knitr::include_graphics(fig)
 ```

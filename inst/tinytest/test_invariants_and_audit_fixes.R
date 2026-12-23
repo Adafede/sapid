@@ -128,6 +128,19 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
     levels(p_nmr_default$data$rowname),
     c("3", "2", "1")
   )
+  # A flat spectrum stays flat when 0.001 ppm bins hold unequal point counts
+  flat_axis <- seq(1, 1.02, by = 0.0003)
+  flat_nmr <- fake_nmr
+  flat_nmr$axis <- flat_axis
+  flat_nmr$data_1r <- matrix(1, nrow = 3, ncol = length(flat_axis))
+  p_flat <- build_nmr_spectra_plot(
+    flat_nmr,
+    groups_3,
+    ppm_min = 0,
+    ppm_max = 3,
+    ylim = c(0, 10)
+  )
+  expect_identical(length(unique(p_flat$data$value)), 1L)
 }
 
 # 2. utils_stats: validation and Cholesky PD check

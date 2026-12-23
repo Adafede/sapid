@@ -462,8 +462,8 @@ expect_equal(
 )
 # Jurors without a descriptor have no rating: panel A states how many do
 conc_n <- prep_conc()$panel_n
-expect_identical(conc_n$label[conc_n$concentration == 0.01], "5 of 12")
-expect_identical(conc_n$label[conc_n$concentration == 6.21], "12 of 12")
+expect_identical(conc_n$label[conc_n$concentration == 0.01], "5/12")
+expect_identical(conc_n$label[conc_n$concentration == 6.21], "12/12")
 b1 <- conc_res$counted[
   conc_res$counted$concentration == 1.0 & conc_res$counted$taste == "BITTER",
 ]

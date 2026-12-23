@@ -5,7 +5,9 @@
 #' dictionaries for taste-characterization workflows.
 #' All datasets originate from or are derived from the *Swertia chirayita*
 #' case study published in \doi{10.1016/j.crfs.2025.101043},
-#' with raw data archived at <https://zenodo.org/records/14616396>.
+#' with these processed tables archived at
+#' <https://zenodo.org/records/14616396>. The raw spreadsheets, LC-MS and NMR
+#' files are not part of that record.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0154 Small molecules
@@ -49,6 +51,14 @@ NULL
 #' concentration series of the raw extract, with juror intensity ratings and
 #' free descriptors at each concentration. AFC counts are panel totals per
 #' concentration and are repeated on every juror row of that concentration.
+#'
+#' @details
+#' There is one row per free descriptor: a juror who gave several descriptors
+#' at a concentration has the same `value` on each row, and a juror who gave
+#' none has no row, so that juror's intensity rating at that concentration is
+#' not in the table (at 0.01 mg/L, 5 of the 12 jurors have rows). Intensities
+#' summarized from this table at low concentrations are therefore those of the
+#' jurors who perceived something they could name.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_2269 Statistics and probability

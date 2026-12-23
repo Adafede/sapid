@@ -1,3 +1,5 @@
+
+
 <!-- README.md is generated from README.qmd. Please edit that file -->
 
 # sapid <img src="https://raw.githubusercontent.com/adafede/sapid/main/man/figures/logo.svg" align="right" height="139" />
@@ -16,32 +18,17 @@ badge](https://adafede.r-universe.dev/sapid/badges/version?&color=blue&style=cla
 
 A Strategy to Analyze Plant Extracts Taste in Depth (SAPID).
 
-`sapid` integrates sensory panel data (free profiling, projective napping,
-Chasselas model-wine modulation, and 3-AFC detection threshold testing) with
-untargeted LC-MS feature tables, Charged Aerosol Detection (CAD)
-semi-quantification, taxonomically informed metabolite annotations (TIMA), and
-1D proton NMR spectral clustering. It accompanies the study of *Swertia
-chirayita* bitter extracts published in *Current Research in Food Science*
+`sapid` links what a trained panel tastes in the fractions of a plant
+extract to the chemistry of those fractions. It combines sensory data
+(free profiling, napping, modulation of a Chasselas wine, 3-AFC
+detection threshold) with LC-MS features, charged aerosol detection
+(CAD), TIMA annotations and 1D proton NMR. It accompanies the study of
+*Swertia chirayita* published in *Current Research in Food Science*
 (<https://doi.org/10.1016/j.crfs.2025.101043>).
-
-Some defaults differ from the methods described in the article: `cluster_nmr()`
-uses Euclidean rather than Canberra distance,
-`correlate_ion_taste_intensities()` uses Kendall’s tau_b for every pair rather
-than a Shapiro-Wilk pretest choosing Pearson or Kendall, and
-`plot_chasselas_modulation()` uses a BH-adjusted Pratt signed-rank test rather
-than an unadjusted sign test (see `NEWS.md`). The script
-`inst/scripts/reproduce_publication.R` reruns these analyses with the article’s
-settings on the (not distributed) study data. Because of bug fixes made since
-publication, its outputs are not expected to match the published figures and
-counts exactly. One further difference has no switch: the taste intensity of a
-fraction is the mean rating per juror, where the article summed ratings over
-panels of 9 to 12 jurors.
 
 ## Installation
 
-Install `sapid` along with its CRAN, Bioconductor, and R-universe dependencies:
-
-```r
+``` r
 if (!requireNamespace("BiocManager", quietly = TRUE)) {
   install.packages("BiocManager", repos = "https://cloud.r-project.org")
 }
@@ -56,12 +43,12 @@ install.packages(
 )
 ```
 
-## Quick Start
+## Quick start
 
-The bundled datasets let you run descriptor harmonization and panel consistency
-filtering immediately after installation:
+The sensory tables of the study are bundled, so the sensory analyses run
+directly after installation:
 
-```r
+``` r
 library(sapid)
 #> To cite sapid in publications use:  Rutz A (2026). _sapid: A Strategy to Analyze Plant Extracts Taste In
 #>   Depth_. R package, version 0.0.0.9002.  Adriano Rutz; Pascale Deneulin; Ivano Tonutti; Benoit Bach and
@@ -71,58 +58,61 @@ library(sapid)
 #>   doi:10.1016/j.crfs.2025.101043.To see these entries in BibTeX format, use 'format(<citation>,
 #> bibtex=TRUE)', or 'toBibtex(.)'.
 
-harmonize_terms(
-  dictionary = dictionary_generic,
-  x = c("amer", "acidité", "ferreux"),
-  mode = "word"
-)
+# French free descriptors to one English vocabulary
+harmonize_terms(dictionary_generic, c("amer", "acidité", "ferreux"))
 #> [1] "BITTER"   "ACID"     "METALLIC"
 
-consistent <- load_consistent_profiles(profiles, min_jury = 2L)
-head(
-  consistent[, c("fraction", "session", "jury", "taste_original", "taste", "value")],
-  6L
-)
-#>      fraction    session    jury taste_original  taste value
-#> 1 fraction_17 session_01 jury_08       AMERTUME BITTER   0.0
-#> 2 fraction_17 session_01 jury_11           AMER BITTER   2.5
-#> 3 fraction_17 session_01 jury_13   MINERAL AMER BITTER   3.8
-#> 4 fraction_17 session_01 jury_16       AMERTUME BITTER   3.3
-#> 5 fraction_18 session_01 jury_08       AMERTUME BITTER   4.7
-#> 6 fraction_18 session_01 jury_11           AMER BITTER   2.4
+# Detection threshold of the raw extract (3-AFC), written to a PDF
+plot_concentration(output = tempfile(fileext = ".pdf"))
+#> [1] "/tmp/RtmpEtJ7gN/filec4c45d3fb50.pdf"
 ```
 
-## Package Scope and Data Requirements
+## What needs which data
 
-`sapid` includes 10 datasets (`chasselas`, `concentration_afc`,
-`dictionary_generic`, `dictionary_napping`, `dictionary_specific`, `fractions`,
-`groups`, `napping_coordinates`, `napping_descriptors`, `profiles`) and 24
-exported functions. End-to-end LC-MS/CAD/NMR ingestion functions require
-external raw files that are not bundled in the installed package due to file
-size.
+| Analysis | Functions | Input |
+|----|----|----|
+| Descriptor harmonization | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()` | Bundled |
+| Sensory figures | `plot_concentration()`, `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_informed_tasting()`, `plot_descriptors_network()`, `plot_matrices()` | Bundled |
+| Curve helpers | `geom_sigmoid()`, `sigmoid()` | Any data frame |
+| Import of panel spreadsheets | `load_session()`, `get_session_info()`, `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()` | Your `.xlsx`/TSV exports |
+| LC-MS, CAD and annotations | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()`, `plot_chromatograms()` | MZmine tables, `.mzML`, CAD peaks, TIMA results |
+| NMR clustering | `cluster_nmr()` | Bruker 1D experiments |
 
-  | Workflow stage                           | Exported functions                                                                                                                                                                                               | Required input                                                                            |
-  | ----                                     | ----                                                                                                                                                                                                             | ----                                                                                      |
-  | Term harmonization and filtering         | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()`                                                                                                                                        | Bundled dictionaries and `profiles` (or user data frames)                                 |
-  | Sensory and psychophysical visualization | `plot_napping()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_concentration()`, `plot_informed_tasting()`, `plot_descriptors_network()`, `plot_matrices()`, `geom_sigmoid()`, `sigmoid()` | Bundled datasets (`profiles`, `napping_*`, `chasselas`, `concentration_afc`, `fractions`) |
-  | Raw sensory spreadsheet import           | `load_session()`, `get_session_info()`, `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()`                                                                              | External tasting session `.xlsx`/TSV exports and fraction mass tables                     |
-  | LC-MS, CAD, and TIMA correlation         | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()`, `plot_chromatograms()`                                                                             | External MZmine `.csv`, `.mzML`, CAD peak lists, TIMA annotations, and index tables       |
-  | 1D proton NMR clustering                 | `cluster_nmr()`                                                                                                                                                                                                  | External 1D NMR directories (`AlpsNMR`)                                                   |
+The raw LC-MS, CAD and NMR files of the study are too large to bundle
+and are not in the Zenodo record, which archives the processed tables.
 
-## Documentation and Contributing
+## Differences from the published article
 
-- Package website: <https://adafede.github.io/sapid/>
-- Overview vignette: [Get started](vignettes/sapid.qmd)
-- Workflow articles: [Sensory and
-  psychophysics](vignettes/articles/I-sensory.qmd), [Chemical and
-  correlations](vignettes/articles/II-correlations.qmd)
-- Contributor workflow, local build/test instructions, and PR checks:
-  [CONTRIBUTING.md](CONTRIBUTING.md)
+The defaults were revised after publication:
 
-## Main Citations
+- `cluster_nmr()` uses Euclidean instead of Canberra distance.
+- `correlate_ion_taste_intensities()` uses Kendall’s tau_b for every
+  pair instead of a Shapiro-Wilk pretest choosing Pearson or Kendall.
+- `plot_chasselas_modulation()` uses a BH-adjusted Pratt signed-rank
+  test instead of an unadjusted sign test.
+- Taste intensity of a fraction is the mean rating per juror instead of
+  the sum over panels of 9 to 12 jurors. This one has no switch.
 
-If you use `sapid` or its upstream metabolomics tools, please cite the relevant
-publications and specific database versions used in your analysis:
+`inst/scripts/reproduce_publication.R` reruns the analyses with the
+article’s settings on the study data. Because of these changes and of
+bug fixes listed in `NEWS.md`, its outputs are not expected to match the
+published figures exactly.
+
+## Documentation
+
+- Website: <https://adafede.github.io/sapid/>
+- [Get started](https://adafede.github.io/sapid/vignettes/sapid.html),
+  with notes on how to read the results
+- [Sensory
+  analysis](https://adafede.github.io/sapid/vignettes/articles/I-sensory.html)
+  and [chemistry and
+  correlations](https://adafede.github.io/sapid/vignettes/articles/II-correlations.html)
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Citations
+
+If you use `sapid`, please cite the article, and the tools and database
+versions your analysis relied on:
 
 ### SAPID
 
@@ -162,33 +152,33 @@ publications and specific database versions used in your analysis:
 
 - NPClassifier: <https://doi.org/10.1021/acs.jnatprod.1c00399>
 
-## Additional Software Credits
+## Software credits
 
-  | Package         | Version    | Citation                                                              |
-  | :---            | :---       | :---                                                                  |
-  | AlpsNMR         | 4.14.0     | Madrid-Gambin et al. (2020)                                           |
-  | base            | 4.6.2      | R Core Team (2026)                                                    |
-  | BiocManager     | 1.30.27    | Morgan and Ramos (2025)                                               |
-  | BiocParallel    | 1.46.0     | Wang et al. (2026)                                                    |
-  | BiocVersion     | 3.23.1     | Morgan (2025)                                                         |
-  | cascade         | 0.0.0.9003 | Rutz and Wolfender (2023); Rutz (2026a)                               |
-  | data.table      | 1.18.6.1   | Barrett et al. (2026)                                                 |
-  | dendextend      | 1.19.1     | Galili (2015)                                                         |
-  | FactoMineR      | 2.18       | Lê et al. (2008)                                                      |
-  | ggpubr          | 1.0.0      | Kassambara (2026)                                                     |
-  | ggraph          | 2.2.2      | Pedersen (2025)                                                       |
-  | ggrepel         | 0.9.8      | Slowikowski (2026)                                                    |
-  | igraph          | 2.3.4      | Csárdi and Nepusz (2006); Antonov et al. (2023); Csárdi et al. (2026) |
-  | knitr           | 1.52       | Xie (2014); Xie (2015); Xie (2026)                                    |
-  | MassSpecWavelet | 1.78.2     | Du et al. (2006)                                                      |
-  | rmarkdown       | 2.32       | Xie et al. (2018); Xie et al. (2020); Allaire et al. (2026)           |
-  | sapid           | 0.0.0.9002 | Rutz et al. (2025); Rutz (2026b)                                      |
-  | SensoMineR      | 1.28       | Husson et al. (2025)                                                  |
-  | speaq           | 2.7.0      | Beirnaert et al. (2022)                                               |
-  | tidyverse       | 2.0.0      | Wickham et al. (2019)                                                 |
-  | tinytest        | 1.4.3      | <span class="nocase">van der Loo</span> (2020)                        |
-  | treemapify      | 2.6.1      | Wilkins (2026)                                                        |
-  | withr           | 3.0.3      | Hester et al. (2026)                                                  |
+| Package | Version | Citation |
+|:---|:---|:---|
+| AlpsNMR | 4.16.0 | Madrid-Gambin et al. (2020) |
+| base | 4.6.2 | R Core Team (2026) |
+| BiocManager | 1.30.28 | Morgan and Ramos (2026) |
+| BiocParallel | 1.48.1 | Wang et al. (2026) |
+| BiocVersion | 3.24.0 | Morgan (2026) |
+| cascade | 0.0.0.9003 | Rutz and Wolfender (2023); Rutz (2026a) |
+| data.table | 1.18.6.1 | Barrett et al. (2026) |
+| dendextend | 1.19.1 | Galili (2015) |
+| FactoMineR | 2.18 | Lê et al. (2008) |
+| ggpubr | 1.0.0 | Kassambara (2026) |
+| ggraph | 2.2.2 | Pedersen (2025) |
+| ggrepel | 0.9.8 | Slowikowski (2026) |
+| igraph | 2.3.4 | Csárdi and Nepusz (2006); Antonov et al. (2023); Csárdi et al. (2026) |
+| knitr | 1.52 | Xie (2014); Xie (2015); Xie (2026) |
+| MassSpecWavelet | 1.80.0 | Du et al. (2006) |
+| rmarkdown | 2.33 | Xie et al. (2018); Xie et al. (2020); Allaire et al. (2026) |
+| sapid | 0.0.0.9002 | Rutz et al. (2025); Rutz (2026b) |
+| SensoMineR | 1.28 | Husson et al. (2025) |
+| speaq | 2.7.0 | Beirnaert et al. (2022) |
+| tidyverse | 2.0.0 | Wickham et al. (2019) |
+| tinytest | 1.4.3 | <span class="nocase">van der Loo</span> (2020) |
+| treemapify | 2.6.1 | Wilkins (2026) |
+| withr | 3.0.3 | Hester et al. (2026) |
 
 <div id="refs" class="references csl-bib-body hanging-indent">
 
@@ -203,7 +193,7 @@ Allaire, JJ, Yihui Xie, Christophe Dervieux, et al. 2026.
 <div id="ref-igraph2023" class="csl-entry">
 
 Antonov, Michael, Gábor Csárdi, Szabolcs Horvát, et al. 2023. “Igraph
-Enables Fast and Robust Network Analysis Across Programming Languages.”
+Enables Fast and Robust Network Analysis across Programming Languages.”
 *arXiv Preprint arXiv:2311.10260*, ahead of print.
 <https://doi.org/10.48550/arXiv.2311.10260>.
 
@@ -213,8 +203,7 @@ Enables Fast and Robust Network Analysis Across Programming Languages.”
 
 Barrett, Tyson, Matt Dowle, Arun Srinivasan, et al. 2026.
 *<span class="nocase">data.table</span>: Extension of
-“<span class="nocase">data.frame</span>”*.
-<https://doi.org/10.32614/CRAN.package.data.table>.
+“<span class="nocase">data.frame</span>”*. <https://r-datatable.com>.
 
 </div>
 
@@ -224,7 +213,6 @@ Beirnaert, Charlie, Trung Nghia Vu, Pieter Meysman, Kris Laukens, and
 Dirk Valkenborg. 2022. *<span class="nocase">speaq</span>: Tools for
 Nuclear Magnetic Resonance (NMR) Spectra Alignment, Peak Based
 Processing, Quantitative Analysis and Visualizations*.
-<https://doi.org/10.32614/CRAN.package.speaq>.
 
 </div>
 
@@ -266,16 +254,14 @@ Clustering.” *Bioinformatics*, ahead of print.
 
 Hester, Jim, Lionel Henry, Kirill Müller, Kevin Ushey, Hadley Wickham,
 and Winston Chang. 2026. *<span class="nocase">withr</span>: Run Code
-“With” Temporarily Modified Global State*.
-<https://doi.org/10.32614/CRAN.package.withr>.
+“With” Temporarily Modified Global State*. <https://withr.r-lib.org>.
 
 </div>
 
 <div id="ref-SensoMineR" class="csl-entry">
 
 Husson, Francois, Sebastien Le, and Marine Cadoret. 2025. *SensoMineR:
-Sensory Data Analysis*.
-<https://doi.org/10.32614/CRAN.package.SensoMineR>.
+Sensory Data Analysis*. <http://sensominer.free.fr>.
 
 </div>
 
@@ -306,16 +292,16 @@ Metabolomics.” *Bioinformatics*, ahead of print, January.
 
 <div id="ref-BiocVersion" class="csl-entry">
 
-Morgan, Martin. 2025. *BiocVersion: Set the Appropriate Version of
-Bioconductor Packages*.
+Morgan, Martin. 2026. *BiocVersion: Set the Appropriate Version of
+Bioconductor Packages*. <https://doi.org/10.18129/B9.bioc.BiocVersion>.
 
 </div>
 
 <div id="ref-BiocManager" class="csl-entry">
 
-Morgan, Martin, and Marcel Ramos. 2025. *BiocManager: Access the
+Morgan, Martin, and Marcel Ramos. 2026. *BiocManager: Access the
 Bioconductor Project Package Repository*.
-<https://doi.org/10.32614/CRAN.package.BiocManager>.
+<https://bioconductor.github.io/BiocManager/>.
 
 </div>
 
@@ -323,7 +309,7 @@ Bioconductor Project Package Repository*.
 
 Pedersen, Thomas Lin. 2025. *<span class="nocase">ggraph</span>: An
 Implementation of Grammar of Graphics for Graphs and Networks*.
-<https://doi.org/10.32614/CRAN.package.ggraph>.
+<https://ggraph.data-imaginist.com>.
 
 </div>
 
@@ -374,8 +360,7 @@ of Agricultural and Food Chemistry* 71 (46).
 
 Slowikowski, Kamil. 2026. *<span class="nocase">ggrepel</span>:
 Automatically Position Non-Overlapping Text Labels with
-“<span class="nocase">ggplot2</span>”*.
-<https://doi.org/10.32614/CRAN.package.ggrepel>.
+“<span class="nocase">ggplot2</span>”*. <https://ggrepel.slowkow.com/>.
 
 </div>
 
@@ -408,7 +393,7 @@ Software* 4 (43): 1686. <https://doi.org/10.21105/joss.01686>.
 
 Wilkins, David. 2026. *<span class="nocase">treemapify</span>: Draw
 Treemaps in “<span class="nocase">ggplot2</span>”*.
-<https://doi.org/10.32614/CRAN.package.treemapify>.
+<https://wilkox.org/treemapify/>.
 
 </div>
 

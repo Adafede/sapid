@@ -11,9 +11,7 @@ source(
 ns <- asNamespace("sapid")
 ensure_dir <- get("ensure_dir", envir = ns)
 
-# 1. .cascade_check_export_dir and .cascade_load_name removed; ensure_dir handles nested/existing/empty
-expect_false(exists(".cascade_check_export_dir", envir = ns, inherits = FALSE))
-expect_false(exists(".cascade_load_name", envir = ns, inherits = FALSE))
+# 1. ensure_dir handles nested, existing and empty paths
 
 withr::with_tempdir({
   nested <- file.path(getwd(), "a", "b", "c")

@@ -46,7 +46,7 @@ withr::with_tempdir({
   expect_identical(result$afc_total, c(12L, 12L, 12L, 12L))
 })
 
-# 2. correlate_ion_taste_intensities: exact mathematical verification across all branches
+# 2. correlate_ion_taste_intensities: results checked against stats::cor.test() and closed forms
 withr::with_tempdir({
   # 5 fractions (1..5):
   # - Ion 101: normal vector c(10, 20, 30, 40, 50) -> Pearson with normal taste y_norm

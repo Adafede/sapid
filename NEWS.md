@@ -1,5 +1,28 @@
 # sapid
 
+- Taste intensity of a fraction is now the mean rating per juror instead of
+  the sum over jurors, in `correlate_ion_taste_intensities()`,
+  `plot_correlations()`, `plot_profiles()` and `plot_informed_tasting()`. The
+  tasting panels had 9 to 12 jurors depending on the session, so sums stepped
+  at session boundaries inside the correlation windows. With
+  `complete_grid = TRUE` the mean is over all jurors who tasted the fraction,
+  otherwise over those who named the descriptor. Correlations and figures
+  change. `plot_informed_tasting(normalize_panelists = )` now only controls
+  RMS juror scaling.
+- `plot_informed_tasting()`: in the classical tasting a juror's single
+  intensity rating is shared between the descriptors that juror gave instead
+  of being counted once per descriptor (`BITTER` goes from 85.7% to 91.6% on
+  `concentration_afc`). The raw tasting table now needs a `jury` column.
+- `plot_correlations()`: the second figure showed, for each ion, the window
+  with the highest correlation among all windows. It now shows the window
+  holding the largest summed area of the ion, chosen without reference to the
+  taste.
+- `plot_concentration()`: the intensity panel prints how many jurors of the
+  panel have a rating at each concentration and its axis says that only jurors
+  naming a descriptor are shown.
+- `cluster_nmr()`: spectral traces were sums over 0.001 ppm bins holding
+  unequal numbers of points, which made them oscillate from bin to bin; sums
+  are rescaled to the median bin size.
 - `cluster_nmr()`: detected peak positions were merged by chaining neighbors
   closer than `peak_width_ppm`, so a crowded spectral region of any width
   collapsed into one integration window at its mean shift and the rest of its

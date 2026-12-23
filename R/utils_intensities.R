@@ -129,7 +129,7 @@ prepare_taste_intensities_df <- function(
 
   val <- as.numeric(prof$value)
   val[!is.finite(val) | val <= 0] <- NA_real_
-  pos_vals <- val[!is.na(val) & val > 0]
+  pos_vals <- val[!is.na(val)]
   if (length(pos_vals) == 0L) {
     warning(
       "All taste ratings are zero or non-finite; imputation baseline set to 0.",

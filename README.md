@@ -61,11 +61,29 @@ library(sapid)
 # French free descriptors to one English vocabulary
 harmonize_terms(dictionary_generic, c("amer", "acidité", "ferreux"))
 #> [1] "BITTER"   "ACID"     "METALLIC"
-
-# Detection threshold of the raw extract (3-AFC), written to a PDF
-plot_concentration(output = tempfile(fileext = ".pdf"))
-#> [1] "/tmp/RtmpEtJ7gN/filec4c45d3fb50.pdf"
 ```
+
+Figures are written to a file, in the format given by its extension. The
+detection threshold of the raw extract, from a 3-AFC test:
+
+``` r
+fig <- plot_concentration(output = "man/figures/README-concentration.svg")
+knitr::include_graphics(fig)
+```
+
+<img src="man/figures/README-concentration.svg" style="width:100.0%" />
+
+The taste of the raw extract as described by the panel (left), and as
+reconstituted from the tasting of its fractions weighted by their mass
+(right):
+
+``` r
+fig <- plot_informed_tasting(output = "man/figures/README-informed-tasting.svg")
+knitr::include_graphics(fig)
+```
+
+<img src="man/figures/README-informed-tasting.svg"
+style="width:100.0%" />
 
 ## What needs which data
 

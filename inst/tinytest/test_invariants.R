@@ -723,7 +723,7 @@ piv_empty <- pivot_cols_long(
 )
 expect_identical(nrow(piv_empty), 0L)
 
-# 8. Regression tests for Phase 2 fixes
+# 8. Numerical and ordering invariants
 # 8a. prepare_concentration_plot_data computes m from raw value before mean overwrite
 conc_na_m <- data.frame(
   concentration = c("1.0", "1.0", "1.0", "10.0"),
@@ -882,7 +882,7 @@ dedup_res <- correlate_one_taste(
 expect_identical(nrow(dedup_res), 1L)
 expect_equal(dedup_res$p_adjusted, dedup_res$p_value, tolerance = 1e-12)
 
-# 9. Coverage of remaining error guards and edge branches
+# 9. Error guards
 # 9a. correlate_one_taste returns NULL when no windows produce results
 expect_null(
   correlate_one_taste(

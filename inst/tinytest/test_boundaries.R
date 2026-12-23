@@ -316,7 +316,7 @@ expect_error(
   "No screened positive correlations passed the filtering thresholds"
 )
 
-# 10. Mutation-killing boundary and exact numerical assertions
+# 10. Boundary values and exact numerical results
 # 10a. sign_test_pvalue handles non-NA positive counts and drops NAs
 expect_equal(
   sign_test_pvalue(c(1, 2, 3, 4, 5, NA_real_)),

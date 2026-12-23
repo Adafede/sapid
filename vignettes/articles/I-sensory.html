@@ -283,7 +283,7 @@ window.Quarto = {
 </header>
 
 
-<p>This article runs the sensory part of the workflow on the bundled <em>Swertia chirayita</em> tables. The plotting functions write a PDF and return its path.</p>
+<p>This article runs the sensory part of the workflow on the bundled <em>Swertia chirayita</em> tables. The plotting functions write a figure file, whose format follows the extension of <code>output</code> (PDF by default), and return its path.</p>
 <section id="harmonizing-descriptors" class="level2">
 <h2 class="anchored" data-anchor-id="harmonizing-descriptors">Harmonizing descriptors</h2>
 <p>Jurors describe each fraction in their own words, in French. <code>harmonize_terms()</code> maps them to one English vocabulary. Longer dictionary entries are matched first, so <code>"MINERAL AMER"</code> is not read as <code>"AMER"</code>, and matching does not depend on case or on the session locale:</p>
@@ -324,9 +324,15 @@ P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
 \]</span></p>
 <p>to the proportion of correct answers, with <span class="math inline">\(\Lambda\)</span> the logistic function, and reports the threshold <span class="math inline">\(10^{\mu}\)</span>, the concentration at which <span class="math inline">\(P = 2/3\)</span>. The shaded band is a 95% interval for the curve.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>out_conc <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_concentration</span>(<span class="at">output =</span> out_conc)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f19227031e3.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_concentration</span>(<span class="at">output =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"concentration.svg"</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="I-sensory_files/figure-html/concentration.svg" class="img-fluid figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
 </div>
 <p>The intensity panel of that figure only contains jurors who named a descriptor, and prints how many they are at each concentration: 5 of 12 at 0.01 mg/L, all 12 from 1.55 mg/L. It overstates the intensity perceived by the whole panel at low concentrations.</p>
 </section>
@@ -334,9 +340,15 @@ P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
 <h2 class="anchored" data-anchor-id="does-a-fraction-change-the-taste-of-a-wine">Does a fraction change the taste of a wine?</h2>
 <p>Each juror rated a Chasselas wine before and after it was spiked with a group of fractions. <code>plot_chasselas_modulation()</code> tests the paired differences of every taste in every group with Pratt’s signed-rank test, which keeps zero differences in the ranking, and adjusts the p-values over all tests (Benjamini-Hochberg). <code>test_method = "sign"</code> and <code>p_adjust = "none"</code> give the test used in the article.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>out_mod <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_chasselas_modulation</span>(<span class="at">output =</span> out_mod)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f19273b4298.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_chasselas_modulation</span>(<span class="at">output =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"modulation.svg"</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="I-sensory_files/figure-html/modulation.svg" class="img-fluid figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
 </div>
 <p>On the bundled data no adjusted p-value is below 0.05.</p>
 </section>
@@ -348,9 +360,15 @@ P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
 <li><strong>Chemically informed</strong>: for each of the 14 consistent descriptors, the mean rating per juror in each fraction, weighted by the mass of the fraction and summed over fractions.</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>out_inf <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out_inf)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f197527efc1.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"informed.svg"</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="I-sensory_files/figure-html/informed.svg" class="img-fluid figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
 </div>
 <p>Only the tasted fractions (17 to 71) enter the second treemap.</p>
 </section>
@@ -358,9 +376,15 @@ P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
 <h2 class="anchored" data-anchor-id="descriptor-network">Descriptor network</h2>
 <p><code>plot_descriptors_network()</code> links fractions to the descriptors jurors gave them during napping, and those to their harmonized term. Only descriptors used by at least two jurors are drawn; edge opacity and node size grow with the number of citations.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>out_net <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_descriptors_network</span>(<span class="at">output =</span> out_net)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpbYw3a8/file1f192ba82f63.pdf"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_descriptors_network</span>(<span class="at">output =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"network.svg"</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="I-sensory_files/figure-html/network.svg" class="img-fluid figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
 </div>
 
 

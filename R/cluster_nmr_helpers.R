@@ -172,6 +172,10 @@ build_nmr_spectra_plot <- function(
   axis_ppm <- round(as.numeric(dataset_fractions$axis), digits = 3L)
   data_mat <- as.matrix(dataset_fractions$data_1r)
   summed_mat <- rowsum(t(data_mat), axis_ppm, reorder = TRUE, na.rm = TRUE)
+  # 0.001 ppm bins hold unequal numbers of points; sums are rescaled to the
+  # median bin size so the traces do not oscillate from bin to bin.
+  bin_size <- as.numeric(table(axis_ppm))
+  summed_mat <- summed_mat * (stats::median(bin_size) / bin_size)
   ppm_vals <- as.numeric(rownames(summed_mat))
   n_ppm <- length(ppm_vals)
   spectra_short <- gsub(

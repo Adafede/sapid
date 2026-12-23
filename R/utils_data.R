@@ -53,6 +53,16 @@ mark_utf8 <- function(x) {
   x
 }
 
+# toupper() only folds ASCII letters in a C locale; the accented Latin
+# letters of the French descriptors are mapped explicitly.
+toupper_utf8 <- function(x) {
+  chartr(
+    intToUtf8(c(0xE0:0xF6, 0xF8:0xFE, 0xFF, 0x153)),
+    intToUtf8(c(0xC0:0xD6, 0xD8:0xDE, 0x178, 0x152)),
+    toupper(mark_utf8(x))
+  )
+}
+
 fct_rev_base <- function(f) {
   f <- as.factor(f)
   factor(f, levels = rev(levels(f)))

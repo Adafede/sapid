@@ -353,7 +353,7 @@ prepare_profiles <- function(
   }
 
   df$ProductName <- as.character(df$ProductName)
-  df$name <- toupper(as.character(df$name))
+  df$name <- toupper_utf8(df$name)
   df <- df[!is.na(df$value), , drop = FALSE]
   df <- df[order(df$CJ), , drop = FALSE]
   df$CJ <- recode_jury_ids(df$CJ)

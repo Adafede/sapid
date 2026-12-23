@@ -32,8 +32,12 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-This vignette outlines the workflow and statistical methods implemented in
-`sapid` (Strategy to Analyze Plant Extracts Taste in Depth).
+`sapid` implements the Strategy to Analyze Plant Extracts Taste in Depth
+(SAPID): an extract is fractionated, a trained panel tastes every fraction, and
+the taste profiles are compared with the chemistry of the same fractions
+(LC-MS, CAD and 1D proton NMR). It accompanies the study of *Swertia chirayita*
+published in *Current Research in Food Science*
+(<https://doi.org/10.1016/j.crfs.2025.101043>).
 
 ## Installation
 
@@ -52,58 +56,51 @@ install.packages(
 )
 ```
 
-## Workflow overview
+## What runs without your own data
 
-1. **Vocabulary harmonization & panel scaling**:
-   - `harmonize_terms()` and `harmonize_terms_df()` standardize free-text French
-     panelist terms using length-ordered two-pass sentinel token replacement
-     (`\x01<idx>\x02`) so shorter patterns never overwrite already-translated
-     substrings.
-   - `prepare_profiles()` corrects FIZZ `> 10` scale export artifacts prior to
-     deduplication and aggregates synonymous ratings per panelist and sample via
-     `max(value, na.rm = TRUE)`.
-   - `load_consistent_profiles()` retains descriptors used by at least
-     `min_jury` distinct panelists and optionally applies multiplicative
-     root-mean-square (RMS) juror scaling (`normalize_panelists = TRUE`).
-2. **Psychophysics & sensory evaluation**:
-   - `plot_concentration()` fits a guessing-corrected 3-AFC binomial
-     log-logistic psychometric model
-     ($P(c) = \gamma + (1 - \gamma)\Lambda(\beta(\log_{10} c - \mu))$ with
-     $\gamma = 1/3$) to estimate the 50% true detection threshold
-     ($\text{EC}_{50}$ at $P = 2/3$) and delta-method 95% confidence ribbons.
-   - `plot_chasselas_modulation()` evaluates paired before/after wine modulation
-     using Pratt's (1959) zero-preserving Wilcoxon signed-rank test
-     (`test_method = "pratt"`) with Benjamini-Hochberg multiplicity adjustment
-     across all taste x group tests (`p_adjust = "BH"`).
-   - `plot_informed_tasting()` compares classical raw-extract tasting (at
-     `raw_concentration = 3.10` mg/L by default) against gravimetrically
-     reconstituted fraction tasting using harmonized panelist-normalized
-     intensities.
-   - `plot_napping()` performs Procrustes MFA (`SensoMineR::pmfa()`), MFA with
-     descriptor word contingencies as a supplementary block
-     (`FactoMineR::MFA()`), and Ward's hierarchical clustering
-     (`FactoMineR::HCPC(method = "ward")`).
-   - `plot_descriptors_network()` builds a simple weighted directed graph of
-     sample fractions, original panelist terms, and harmonized descriptors.
-3. **1D proton NMR & LC-MS/CAD correlation**:
-   - `cluster_nmr()` excludes solvent regions prior to total-area normalization,
-     merges detected peak positions within `peak_width_ppm`, and clusters
-     fractions using Euclidean distance on square-root peak areas
-     (`dist_method = "euclidean"`) with `ward.D2` linkage.
-   - `correlate_ion_taste_intensities()` and `plot_correlations()` compute
-     rolling-window correlations across contiguous fractions using Kendall's
-     $\tau_b$ by default (`correlation_method = "kendall"`, or Shapiro-Wilk
-     Pearson/Kendall selection under `"auto"`) with per-juror zero imputation
-     under `complete_grid = TRUE` and per-window Benjamini-Hochberg screening
-     (`fdr_scope = "window"`), map Kendall's $\tau$ onto the Pearson-equivalent
-     scale via Greiner's relation $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$,
-     deduplicate co-eluting 2D InChIKeys within local retention-time windows
-     (`rt_window = 0.5` min) to preserve chromatographic isomers, and rank
-     candidates via a sample-size-adjusted Fisher-$z$ desirability score.
+The sensory tables of the study are bundled (`?"sapid-data"`), so everything
+in the [sensory article](https://adafede.github.io/sapid/vignettes/articles/I-sensory.html)
+runs after installation. The LC-MS, CAD and NMR steps of the
+[chemistry article](https://adafede.github.io/sapid/vignettes/articles/II-correlations.html)
+need raw files that are not distributed with the package.
 
-## Articles
+## Workflow
 
-- [1 Sensory analysis &
-  psychophysics](https://adafede.github.io/sapid/vignettes/articles/I-sensory.html)
-- [2 Chemical profiling & ion-taste
-  correlations](https://adafede.github.io/sapid/vignettes/articles/II-correlations.html)
+| Step | Functions | Result |
+|------|-----------|--------|
+| Import panel spreadsheets | `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()` | Tidy tables like the bundled ones |
+| Harmonize free descriptors | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()` | One English vocabulary; descriptors used by a single juror dropped |
+| Raw extract | `plot_concentration()` | 3-AFC detection threshold and descriptors per concentration |
+| Fractions, sensory | `plot_napping()`, `plot_descriptors_network()`, `plot_matrices()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_informed_tasting()` | Sensory maps, wine modulation tests, mass-weighted taste composition |
+| Fractions, chemistry | `cluster_nmr()`, `prepare_chemical_profiles()`, `plot_chromatograms()`, `plot_profiles()` | NMR clusters, chromatograms, chemical class profiles |
+| Linking both | `correlate_ion_taste_intensities()`, `plot_correlations()` | Ion-taste correlations over windows of adjacent fractions |
+
+## Reading the results
+
+- **Taste intensity of a fraction** is the mean rating per juror who tasted
+  it. Panels had 9 to 12 jurors depending on the session, so sums are not
+  comparable between fractions.
+- **Ion-taste correlations are a screen.** Every ion is tested against every
+  taste in every window of 5 to 9 adjacent fractions. With the default
+  `fdr_scope = "window"`, `p_adjusted` is corrected only within one window and
+  does not control the false discovery rate of the whole analysis; on the
+  study data nothing passes 0.05 under `"taste"` or `"global"`. Treat retained
+  ions as candidates to confirm by isolation and tasting.
+- **The detection threshold** is the concentration at which half of the panel
+  detects the extract beyond guessing (2/3 correct in a 3-AFC test). It comes
+  from seven concentrations and twelve responses each.
+- **Wine modulation tests** are adjusted over all taste x fraction-group
+  tests; on the bundled data none remains below 0.05.
+- **Intensity ratings of the raw extract** exist only for jurors who named a
+  descriptor (see `?concentration_afc`).
+
+## Differences from the published article
+
+The defaults were revised after publication. `cluster_nmr()` uses Euclidean
+instead of Canberra distance, `correlate_ion_taste_intensities()` uses
+Kendall's tau for every pair instead of choosing Pearson or Kendall from a
+normality pretest, `plot_chasselas_modulation()` uses an adjusted Pratt
+signed-rank test instead of an unadjusted sign test, and taste intensities are
+means instead of sums. `inst/scripts/reproduce_publication.R` reruns the
+analyses with the article's settings where a switch exists; `NEWS.md` lists
+every change.

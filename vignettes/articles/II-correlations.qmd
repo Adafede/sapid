@@ -39,59 +39,55 @@ vignette: >
 library("sapid")
 ```
 
-This article covers 1D proton NMR spectral clustering, LC-MS/CAD chemical
-profiling, and rolling-window ion-taste correlation analysis.
+This article covers the chemistry of the fractions and its link to taste.
+Apart from the small correlation example, the code needs the raw NMR, `.mzML`
+and annotation files of the study, which are not distributed with the package.
 
-## 1D proton NMR clustering
+## Clustering fractions by 1D proton NMR
 
-`cluster_nmr()` processes Bruker 1D proton NMR spectra across fractions with
-four chemometric steps:
+`cluster_nmr()` reads Bruker 1D proton spectra with `AlpsNMR` and groups the
+fractions:
 
-1. **Pre-normalization solvent exclusion**: excludes `range_exclude_area` (e.g.,
-   residual DMSO-$d_6$ at 2.5--2.6 ppm) prior to `AlpsNMR::nmr_normalize()`.
-2. **Peak position merging**: merges detected peak positions closer than
-   `peak_width_ppm` before integration.
-3. **Zero-preserving square-root + Ward.D2 clustering**: sets sub-threshold
-   areas (`<= area_min`) to `0`, takes square roots of the peak areas, and
-   clusters with Euclidean distance (`dist_method = "euclidean"`) and `ward.D2`
-   linkage.
-4. **Leaf-to-fraction alignment**: matches sorted dendrogram leaf colors back to
-   fraction labels via `labels(dend)`.
+1. Spectra are phased, interpolated to a common axis, and the solvent region
+   (`range_exclude_area`, residual DMSO-$d_6$ by default) is removed before
+   each spectrum is normalized to its total area.
+2. Peaks are detected in all spectra. Positions closer than `peak_width_ppm`
+   are grouped, a group never spanning more than that width, and each group is
+   integrated once.
+3. Fractions are clustered on the square roots of the peak areas with Ward
+   linkage (`ward.D2`) and cut into `k` clusters. The distance is Euclidean by
+   default; the article used Canberra (`dist_method = "canberra"`).
 
 ```r
 cluster_nmr(
   nmr_dir = "./data/10043",
   output_figure = "./data/figures/figure_nmr.pdf",
-  output_groups = "./data/groups.tsv",
-  dist_method = "euclidean"
+  output_groups = "./data/groups.tsv"
 )
 ```
 
-## Rolling-window ion-taste correlations
+The bundled `groups` table is the clustering published with the article.
 
-`correlate_ion_taste_intensities()` correlates LC-MS feature peak areas with
-sensory taste intensities across contiguous fraction windows (`widths = 5:9`):
+## Correlating ions with tastes
 
-- **Per-juror mean on a complete `fraction x taste` grid
-  (`complete_grid = TRUE`)**: the taste intensity of a fraction is the mean
-  rating over all jurors who tasted it, so it does not depend on the size of
-  the panel, which differs between tasting sessions. Descriptors a juror did
-  not name count as zero ratings and are imputed at `imputation_factor * min_v`
-  (`0.5` times the smallest positive rating) before averaging.
-- **Kendall correlation by default (`correlation_method = "kendall"`)**: uses
-  Kendall's $\tau_b$ for every ion-taste pair. Setting
-  `correlation_method = "auto"` selects Pearson's $r$ when both vectors pass a
-  Shapiro-Wilk normality test ($p > 0.05$) and Kendall's $\tau_b$ otherwise.
-- **Greiner's relation (`greiner_kendall = FALSE` by default in
-  `correlate_ion_taste_intensities()`, `TRUE` in `plot_correlations()`)**: maps
-  Kendall's $\tau$ onto the Pearson-equivalent scale via
-  $r_{\text{eq}} = \sin(\frac{\pi}{2}\tau)$ and tags transformed rows as
-  `"kendall_greiner"` so `plot_correlations()` does not transform them twice.
-- **Configurable FDR scope (`fdr_scope`)**: applies Benjamini-Hochberg
-  adjustment per `"window"` (default), per `"taste"`, or `"global"`. Under the
-  default `fdr_scope = "window"`, `p_adjusted` serves as a per-window screening
-  score rather than controlling the false discovery rate across windows, widths,
-  or tastes.
+`correlate_ion_taste_intensities()` compares the peak area of every LC-MS
+feature with the intensity of every taste over windows of adjacent fractions
+(`widths = 5:9`). A feature enters a window only if it is detected in all of
+its fractions.
+
+- The taste intensity of a fraction is the mean rating per juror. With
+  `complete_grid = TRUE` (default) a descriptor a juror did not name counts as
+  a zero rating. Zero ratings are replaced by `imputation_factor` times the
+  smallest positive rating.
+- The correlation is Kendall's $\tau_b$, with exact p-values when there are no
+  ties. `correlation_method = "auto"` reproduces the article (Pearson when both
+  vectors pass a Shapiro-Wilk test, Kendall otherwise), but choosing the test
+  from the data it is applied to does not keep the nominal error rate.
+- `p_adjusted` is a Benjamini-Hochberg adjustment within `fdr_scope`:
+  one taste in one window (`"window"`, default), one taste (`"taste"`), or
+  everything (`"global"`). Only `"global"` controls the false discovery rate of
+  the analysis. A window of 5 fractions cannot give an exact p-value below
+  2/120, so few or no tests survive it; the default is a screen.
 
 ```{r}
 #| label: correlate-synthetic
@@ -125,36 +121,41 @@ correlate_ion_taste_intensities(
   input_ions = ions_demo,
   input_tastes = tastes_demo,
   output = corr_file,
-  widths = 5L,
-  correlation_method = "kendall",
-  greiner_kendall = TRUE,
-  fdr_scope = "window"
+  widths = 5L
 )
 read.delim(corr_file)
 ```
 
-## Candidate ranking & isomer preservation (`plot_correlations()`)
+Fraction numbers are read from `_M_<n>` in the sample names of the MZmine area
+columns.
 
-`plot_correlations()` combines correlation results with TIMA structural
-annotations:
+## From correlations to candidate compounds
 
-- **Local RT-window deduplication (`rt_window = 0.5` min)**: collapses
-  co-eluting adducts and in-source fragments sharing a 2D InChIKey within each
-  `0.5` min bin while preserving distinct chromatographic isomers (e.g.,
-  retaining Sweroside `id_ion = 3640` in bitter fractions `34-39`).
-- **Sample-size-adjusted Fisher-$z$ desirability (`score_mixed`)**:
-  $$
-    \text{score\_mixed}
-    = \text{sign}(r_{\text{eff}})\,\tanh\!\left( \frac{1}{3}\,\text{atanh}(|r_{\text{eff}}|)\sqrt{\max(1, n_{\text{win}} - 3)} \right)
-      \cdot S_{\text{TIMA,conf}}
-  $$
+`plot_correlations()` joins the correlation table with TIMA annotations and
+writes three figures.
+
+1. **Best candidate per taste.** Rows are kept when `p_adjusted < max_pval`,
+   the correlation exceeds `min_corr`, and the window covers the fractions
+   where the ion is most intense. Among them, the ion with the highest score
+   is plotted for each taste. The score rewards strong correlations, wider
+   windows and confident annotations (formula in `?plot_correlations`); it
+   ranks candidates and is not a test.
+2. **One class against one taste** (iridoids against bitterness by default).
+   Each annotated ion is shown over the window holding most of its signal,
+   chosen without looking at the taste, with whatever correlation it has.
+3. **Profiles** of the selected tastes and ions across fractions.
+
+With `greiner_kendall = TRUE` (default) Kendall's $\tau$ is converted to
+$\sin(\frac{\pi}{2}\tau)$, its Pearson equivalent for bivariate normal
+data, before `min_corr` is applied; `min_corr = 0.95` then corresponds to
+$\tau > 0.80$. Features annotated with the same 2D structure are merged when
+they elute within `rt_window` minutes, so that adducts collapse while resolved
+isomers stay separate.
 
 ```r
 plot_correlations(
   input_correlations = "./data/correlations.tsv",
   input_ions = "./data/fractions_mzmine/fractions.csv",
-  annotation_path_fractions = "./data/processed/241217_130815_fractions/fractions_results.tsv",
-  rt_window = 0.5,
-  greiner_kendall = TRUE
+  annotation_path_fractions = "./data/processed/241217_130815_fractions/fractions_results.tsv"
 )
 ```

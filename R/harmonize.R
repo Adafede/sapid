@@ -1,8 +1,8 @@
 #' Harmonize sensory descriptor terms
 #'
-#' Replace terms in a character vector using a dictionary, ordering matches by
-#' decreasing pattern length with case-insensitive normalization and two-pass
-#' placeholder protection to prevent cascading overwrites.
+#' Translate free descriptors with a dictionary. Matching ignores case, longer
+#' patterns win over shorter ones, and text that was already translated is
+#' never matched again.
 #'
 #' @concept EDAM:operation_2428 Validation
 #' @concept EDAM:data_2048 Report
@@ -16,12 +16,10 @@
 #'   input string.
 #'
 #' @details
-#' Patterns are sorted in strictly decreasing order of character length so that
-#' multi-word expressions (e.g., `"MINERAL AMER"`) are matched before their
-#' constituent single-word tokens (e.g., `"AMER"`). Matched spans are first
-#' replaced by internal sentinel tokens and expanded in a second pass
-#' so that shorter patterns later in the dictionary cannot accidentally match
-#' substrings inside already-translated target terms.
+#' Patterns are applied by decreasing length, so that `"MINERAL AMER"` is
+#' matched before `"AMER"`. Each match is first replaced by a placeholder and
+#' the translations are inserted at the end, so a pattern cannot match inside
+#' a translation (`"AMER"` inside `"BITTER"`, for instance).
 #'
 #' @return Character vector with harmonized terms.
 #' @export

@@ -26,9 +26,8 @@ least \code{min_jury} distinct panelists, optionally applying root-mean-square
 summed intensities.
 }
 \details{
-This function filters sensory data to keep only taste descriptors that appear
-consistently across at least \code{min_jury} panelists. It removes descriptors
-that are used by only one panelist (potentially idiosyncratic terms). When
+A descriptor used by a single panelist cannot be told apart from an
+idiosyncratic term, hence the default \code{min_jury = 2L}. When
 \code{normalize_panelists = TRUE}, each juror's ratings \eqn{y_{ij}} are scaled by
 \eqn{s_{\text{global}} / s_j}, where
 \eqn{s_j = \sqrt{\frac{1}{N_j}\sum_i y_{ij}^2}}

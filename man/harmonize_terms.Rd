@@ -23,17 +23,15 @@ input string.}
 Character vector with harmonized terms.
 }
 \description{
-Replace terms in a character vector using a dictionary, ordering matches by
-decreasing pattern length with case-insensitive normalization and two-pass
-placeholder protection to prevent cascading overwrites.
+Translate free descriptors with a dictionary. Matching ignores case, longer
+patterns win over shorter ones, and text that was already translated is
+never matched again.
 }
 \details{
-Patterns are sorted in strictly decreasing order of character length so that
-multi-word expressions (e.g., \code{"MINERAL AMER"}) are matched before their
-constituent single-word tokens (e.g., \code{"AMER"}). Matched spans are first
-replaced by internal sentinel tokens and expanded in a second pass
-so that shorter patterns later in the dictionary cannot accidentally match
-substrings inside already-translated target terms.
+Patterns are applied by decreasing length, so that \code{"MINERAL AMER"} is
+matched before \code{"AMER"}. Each match is first replaced by a placeholder and
+the translations are inserted at the end, so a pattern cannot match inside
+a translation (\code{"AMER"} inside \code{"BITTER"}, for instance).
 }
 \examples{
 data(dictionary_generic)

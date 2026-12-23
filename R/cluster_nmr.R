@@ -1,38 +1,28 @@
 #' Cluster proton NMR spectra of fractions
 #'
-#' Load Bruker 1D proton NMR experiments, autophase, interpolate, exclude
-#' solvent/artifact regions before total-area normalization, merge overlapping
-#' detected peak positions within `peak_width_ppm`, integrate peaks,
-#' cluster fractions using Euclidean distance on square-root-transformed areas
-#' or Canberra distance with Ward's minimum-variance hierarchical linkage
-#' (`ward.D2`), and export a dendrogram-aligned spectral figure and cluster
-#' group table.
+#' Read Bruker 1D proton NMR experiments, integrate the peaks detected across
+#' fractions, cluster the fractions on those areas, and write a figure of the
+#' spectra beside the dendrogram and a table of cluster groups.
 #'
 #' @details
-#' Four chemometric refinements are applied:
 #' \enumerate{
-#'   \item **Pre-normalization solvent exclusion**: `range_exclude_area` (e.g.,
-#'     residual DMSO-d6 at 2.5--2.6 ppm) is excluded prior to
-#'     `AlpsNMR::nmr_normalize()` so that solvent peak fluctuations do not
-#'     distort total-area normalization across fractions.
-#'   \item **Merged peak integration windows**: Detected peak positions are
-#'     grouped in order of chemical shift, a group spanning at most
-#'     `peak_width_ppm`, and each group is integrated once over a window
-#'     centered on its midpoint, so that closely spaced positions are not
-#'     integrated repeatedly. Windows of neighboring groups can overlap by up
-#'     to half of `peak_width_ppm`.
-#'   \item **Zero-preserving square-root/Ward.D2 clustering**: Sub-threshold
-#'     peak areas (`<= area_min`) are set to `0` (not `NA`) before the
-#'     square-root transformation, so absent peaks contribute zero coordinates
-#'     compatible with Euclidean distance and Ward.D2. Spectra are area-normalized
-#'     before integration, but the integrated peak areas are not re-closed to
-#'     row sums of 1, so the distance approximates, and is not equal to, the
-#'     Hellinger distance (Legendre and Gallagher, 2001,
-#'     \doi{10.1007/s004420100716}).
-#'   \item **Dendrogram leaf-to-fraction alignment**: After sorting the
-#'     dendrogram (`sort(dend)`), leaf colors (`lab.col`) are matched back to
-#'     `frac_short` via `labels(dend)` so each fraction receives its true
-#'     cluster color.
+#'   \item Spectra are phased and interpolated to a common axis.
+#'     `range_exclude_area` (e.g., residual DMSO-d6 at 2.5--2.6 ppm) is removed
+#'     before each spectrum is normalized to its total area
+#'     (`AlpsNMR::nmr_normalize()`), so that the solvent signal does not drive
+#'     the normalization.
+#'   \item Detected peak positions are grouped in order of chemical shift, a
+#'     group spanning at most `peak_width_ppm`, and each group is integrated
+#'     once over a window centered on its midpoint. Windows of neighboring
+#'     groups can overlap by up to half of `peak_width_ppm`.
+#'   \item Peak areas up to `area_min` are set to `0`. Fractions are clustered
+#'     on square-root areas with Euclidean (default) or Canberra distance and
+#'     Ward linkage (`ward.D2`). The integrated areas
+#'     are not rescaled to sum to 1 per fraction, so the Euclidean variant
+#'     approximates, and is not equal to, the Hellinger distance (Legendre and
+#'     Gallagher, 2001, \doi{10.1007/s004420100716}).
+#'   \item Cluster colors follow the fraction labels read from the spectra,
+#'     whatever the order of the dendrogram leaves.
 #' }
 #'
 #' @concept EDAM:topic_0593 NMR

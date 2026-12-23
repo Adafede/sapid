@@ -451,6 +451,10 @@ conc_res <- prep_conc(conc_toy, afc_m = 3L)
 # panel_ratings deduplicates by (concentration, jury, value):
 # (0.1, j1, 2) appears twice -> 6 rows collapse to 5
 expect_identical(nrow(conc_res$panel_ratings), 5L)
+# Jurors without a descriptor have no rating: panel A states how many do
+conc_n <- prep_conc()$panel_n
+expect_identical(conc_n$label[conc_n$concentration == 0.01], "5 of 12")
+expect_identical(conc_n$label[conc_n$concentration == 6.21], "12 of 12")
 b1 <- conc_res$counted[
   conc_res$counted$concentration == 1.0 & conc_res$counted$taste == "BITTER",
 ]

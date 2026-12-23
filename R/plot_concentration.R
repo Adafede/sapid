@@ -17,6 +17,12 @@
 #' \eqn{P = (1 + \gamma)/2}. A warning is raised when it lies outside the
 #' tested range.
 #'
+#' The input holds an intensity rating only for jurors who gave a descriptor at
+#' that concentration (see [concentration_afc]), so the intensity panel shows
+#' those jurors only and prints their number out of the whole panel above each
+#' distribution. At low concentrations it overstates the intensity perceived
+#' by the panel.
+#'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_0337 Visualisation
@@ -57,10 +63,17 @@ plot_concentration <- function(
       position = ggplot2::position_jitter(width = 0.05, seed = 1L),
       alpha = 0.5
     ) +
+    ggplot2::geom_text(
+      data = plot_data$panel_n,
+      mapping = ggplot2::aes(x = concentration, y = Inf, label = label),
+      inherit.aes = FALSE,
+      vjust = 1.5,
+      size = 3
+    ) +
     scale_color_concentration() +
     ggplot2::theme_minimal() +
     ggplot2::xlab(label = "Concentration [mg/L]") +
-    ggplot2::ylab(label = "Intensity") +
+    ggplot2::ylab(label = "Intensity (jurors naming a descriptor)") +
     ggplot2::theme(
       legend.position = "none",
       text = ggplot2::element_text(face = "bold")
@@ -208,6 +221,17 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     )
   }
 
+  n_rated <- tapply(
+    panel_ratings$jury,
+    panel_ratings$concentration,
+    function(j) length(unique(j))
+  )
+  panel_n <- data.frame(
+    concentration = as.numeric(names(n_rated)),
+    label = paste(n_rated, "of", length(unique(prepared$jury))),
+    stringsAsFactors = FALSE
+  )
+
   ct_key <- paste(prepared$concentration, prepared$taste, sep = "\r")
   prepared$n <- stats::ave(
     prepared$value,
@@ -269,6 +293,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
 
   list(
     panel_ratings = panel_ratings,
+    panel_n = panel_n,
     counted = counted,
     afc_unique = afc_unique,
     afc_fit = afc_fit

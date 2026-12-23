@@ -40,6 +40,12 @@ The band is the delta-method 95\% interval on the linear predictor. The
 threshold \eqn{10^{\mu}} (vertical line) is the concentration at which
 \eqn{P = (1 + \gamma)/2}. A warning is raised when it lies outside the
 tested range.
+
+The input holds an intensity rating only for jurors who gave a descriptor at
+that concentration (see \link{concentration_afc}), so the intensity panel shows
+those jurors only and prints their number out of the whole panel above each
+distribution. At low concentrations it overstates the intensity perceived
+by the panel.
 }
 \examples{
 \donttest{

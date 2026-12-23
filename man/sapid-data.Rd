@@ -9,7 +9,9 @@ which provide sensory panel data, sample metadata, and reference
 dictionaries for taste-characterization workflows.
 All datasets originate from or are derived from the \emph{Swertia chirayita}
 case study published in \doi{10.1016/j.crfs.2025.101043},
-with raw data archived at \url{https://zenodo.org/records/14616396}.
+with these processed tables archived at
+\url{https://zenodo.org/records/14616396}. The raw spreadsheets, LC-MS and NMR
+files are not part of that record.
 }
 \concept{EDAM:data_2048 Report}
 \concept{EDAM:topic_0154 Small molecules}

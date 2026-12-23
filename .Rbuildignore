@@ -17,7 +17,6 @@
 ^\.Rhistory$
 ^\.Rproj\.user$
 ^\.agent-work$
-^\.agents$
 ^\.claude$
 ^\.claudeignore$
 ^\.gemini$

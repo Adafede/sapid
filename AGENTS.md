@@ -1,84 +1,59 @@
-# Agent Guidelines for `sapid`
+# Agent notes for `sapid`
 
-R package (`0.0.0.9002`, R `>= 4.5.0`) integrating sensory evaluation with
-LC-MS, CAD, TIMA, and 1D NMR datasets.
+R package: sensory evaluation (flash profiles, napping, Chasselas modulation,
+3-AFC) combined with LC-MS/CAD/TIMA and 1D NMR data. Build, test and lint
+commands are in [CONTRIBUTING.md](CONTRIBUTING.md); they are not repeated here.
 
-## Hard Rules
+## Rules
 
-- **Never run `R CMD INSTALL .`, `pkgload::load_all(".")`,
-  `covr::package_coverage(".")`, or direct `roxygen2::roxygenise()` in the repo
-  root** when gitignored research data exists under `data/`. `LazyData: TRUE`
-  forces scanning multi-hundred-MB raw/processed directories and stalls. Always
-  build a source tarball first (which applies `.Rbuildignore`) or copy tracked
-  sources + `data/*.rda` to `mktemp -d`.
-- **Keep documentation surfaces strictly separated**: never mention `AGENTS.md`
-  or `.agents/` anywhere in `README*`, `CONTRIBUTING.md`, `NEWS.md`,
-  `DESCRIPTION`, `vignettes/`, `man/`, or `R/`.
-- **Leave zero plot artifacts**: ensure tests and scripts never leave
-  `Rplots*.pdf` in the repo root (`find . -maxdepth 3 -name 'Rplots*'`).
+- Never run `R CMD INSTALL .`, `pkgload::load_all(".")`,
+  `covr::package_coverage(".")`, `lintr::lint_package(".")` or
+  `roxygen2::roxygenise()` in the repository root: with `LazyData: TRUE` they
+  scan the large gitignored research files under `data/` and stall. Work from
+  the built tarball or from a temp copy of the tracked files
+  (`git ls-files`), then copy `man/` and `NAMESPACE` back.
+- Never mention this file in `README*`, `CONTRIBUTING.md`, `NEWS.md`,
+  `DESCRIPTION`, `vignettes/`, `man/` or `R/`. Commit changes to it separately,
+  and add no AI trailers to commit messages.
+- Tests and scripts must leave no `Rplots*.pdf` behind
+  (`find . -maxdepth 3 -name 'Rplots*'`).
+- Do not wrap calls in `tryCatch()`, `suppressWarnings()` or
+  `suppressMessages()` to hide unexpected conditions.
+- CI requires 100% line coverage, zero `lintr` lints, zero spelling errors
+  (en-US; add only real domain terms to `inst/WORDLIST`) and `R CMD check`
+  `Status: OK`. Run tests in a UTF-8 locale and, for `harmonize_terms()`, also
+  with `LC_ALL=C`.
+- `lintr` needs `sapid` installed, otherwise `object_usage_linter` reports
+  false positives. Check global bindings with
+  `tools:::.check_code_usage_in_package()`, not raw `codetools`.
+- `README.md` is rendered from `README.qmd`; `.Rbuildignore` must stay sorted.
 
-## Repository Map
+## Layout
 
-- `R/` (29 files, 24 exports in `NAMESPACE`): core package code, datasets
-  (`R/data.R`), package hooks (`R/sapid-package.R`), 34 NSE symbols
-  (`R/globals.R`), palettes/scales/themes (`R/colors.R`), and internal helpers
-  (`R/utils_*.R`, `R/*_helpers.R`).
-- `data/`: 10 tracked `.rda` datasets (`chasselas`, `concentration_afc`,
-  `dictionary_generic`, `dictionary_napping`, `dictionary_specific`,
-  `fractions`, `groups`, `napping_coordinates`, `napping_descriptors`,
-  `profiles`) plus optional gitignored local research subdirs.
-- `inst/tinytest/` (16 `test_*.R` suites + `fixtures/`), invoked by
-  `tests/tinytest.R`.
-- `inst/scripts/` (18 analysis scripts), `inst/batches/`, `vignettes/` (1
-  vignette + 2 articles), `man/` (36 `.Rd` files).
-- Tooling configs: `.air.toml` (`line-width = 80`), `.lintr`
-  (`line_length_linter(120L)`), `prek.toml`, `inst/WORDLIST`.
+- `R/utils_*.R`: shared helpers (statistics, `.xlsx` reader, `cascade`
+  wrappers, coercion). `R/*_helpers.R`: internals of the correlation and NMR
+  pipelines. Each `plot_*()` has a pure `prepare_*_plot_data()` that tests
+  target; rendering only calls `ggplot2`.
+- `inst/tinytest/`: tests, run through `tests/tinytest.R`.
+- `data/*.rda`: the published tables; do not regenerate or edit them.
+- `inst/scripts/reproduce_publication.R`: article settings.
 
-## Verification Commands
+## Invariants that are easy to break
 
-Build and run tests cleanly in a temp library:
-
-```sh
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
-R CMD build --no-build-vignettes --no-manual .
-mv sapid_*.tar.gz "$TMP/"
-mkdir -p "$TMP/lib" "$TMP/pkg"
-R CMD INSTALL --no-multiarch -l "$TMP/lib" "$TMP"/sapid_*.tar.gz
-EXISTING_LIBS=$(Rscript -e 'cat(paste(.libPaths(), collapse = ":"))')
-R_LIBS_USER="$TMP/lib:$EXISTING_LIBS" Rscript -e 'tinytest::test_package("sapid")'
-```
-
-Run static checks, `lintr` (requires installed `sapid` on `R_LIBS_USER` + copied
-`.lintr`), usage checks, spelling, and full `R CMD check`:
-
-```sh
-air format . --check
-jarl check .
-tar -xzf "$TMP"/sapid_*.tar.gz -C "$TMP/pkg" && cp .lintr "$TMP/pkg/sapid/.lintr"
-R_LIBS_USER="$TMP/lib:$EXISTING_LIBS" Rscript -e 'stopifnot(length(lintr::lint_package("'"$TMP"'/pkg/sapid")) == 0L)'
-Rscript -e 'stopifnot(length(tools:::.check_code_usage_in_package("sapid", lib.loc = "'"$TMP"'/lib")) == 0L)'
-Rscript -e 'stopifnot(nrow(spelling::spell_check_package(".")) == 0L)'
-```
-
-## Cheapest-First Workflow
-
-1. Edit `R/` -> run `air format . && jarl check .`.
-2. Re-sync `man/*.Rd` and `NAMESPACE` via `roxygen2::roxygenise()` on a clean
-   temp copy (tracked files + `data/*.rda`), then copy `man/` and `NAMESPACE`
-   back.
-3. Build tarball -> install to `mktemp -d` -> run target
-   `tinytest::run_test_file(...)` before running full
-   `tinytest::test_package("sapid")`.
-4. Before finalizing, run `R CMD build --no-manual` + `R CMD check --no-manual`
-   -> require `Status: OK` and `0` `Rplots*` files.
-
-## Deeper Guides
-
-- [.agents/architecture.md](.agents/architecture.md): module boundaries,
-  internal helpers, and runtime invariants.
-- [.agents/testing-and-pitfalls.md](.agents/testing-and-pitfalls.md): known
-  audit traps (`LazyData`, `lintr`, `codetools`, zsh globs, encoding) and commit
-  rules.
-- Human developer setup and CI prerequisites:
-  [CONTRIBUTING.md](CONTRIBUTING.md).
+- Taste intensity of a fraction is a mean per juror, never a sum: panel size
+  differs between sessions.
+- Statistics must match their reference: Kendall p-values equal
+  `stats::cor.test()`; the 3-AFC curve has chance level `1/m` and its
+  threshold at `(1 + 1/m) / 2`.
+- A selection shown in a figure must not be made on the outcome it displays
+  (figure 2 of `plot_correlations()` picks windows from ion signal only).
+- `harmonize_terms(mode = "word")`: longest patterns first, Unicode-aware
+  delimiters instead of `\b`, placeholders so translated text is never matched
+  again, and `toupper_utf8()` instead of `toupper()`.
+- `plot_napping()` opens its own PDF device and restores `par()`, the `device`
+  option and `.Random.seed`; FactoMineR and SensoMineR otherwise leak plots.
+- Fractions sort numerically (`order_numeric_labels()`), and fraction labels
+  come from the data, not from argument order.
+- `.onAttach()` passes `lib.loc = libname` to `utils::citation()` so the
+  package loads from a temporary library.
+- `plot_profiles()` keeps its ignored `*_extract` arguments (they warn).

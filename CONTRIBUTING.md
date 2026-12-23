@@ -1,126 +1,75 @@
 # Contributing to sapid
 
-## Prerequisites
+## Setup
 
-- R `>= 4.5.0`
-- [Quarto CLI](https://quarto.org/) (required to render vignettes and
-  `README.md`)
-- [air](https://posit-dev.github.io/air/) (R formatter, configured via
-  `.air.toml`)
-- [jarl](https://jarl.etiennebacher.com/) (R linter)
-- Optionally [prek](https://prek.j178.dev/) to run the local hook suite in
-  `prek.toml`
+You need R `>= 4.5.0`, the [Quarto CLI](https://quarto.org/),
+[air](https://posit-dev.github.io/air/) and
+[jarl](https://jarl.etiennebacher.com/). [prek](https://prek.j178.dev/) runs
+the hooks in `prek.toml` and is optional.
 
-Install package dependencies (CRAN, Bioconductor `AlpsNMR`, and R-universe
-package `cascade`) or use `pak`:
+Dependencies come from CRAN, Bioconductor (`AlpsNMR`) and R-universe
+(`cascade`):
 
 ```r
-install.packages(
-  c("BiocManager", "tinytest", "lintr", "spelling", "roxygen2", "quarto", "grateful"),
-  repos = "https://cloud.r-project.org"
-)
-
-options(repos = unique(c(
+install.packages("pak", repos = "https://cloud.r-project.org")
+options(repos = c(
   adafede = "https://adafede.r-universe.dev",
   tima = "https://taxonomicallyinformedannotation.r-universe.dev",
-  BiocManager::repositories(),
   CRAN = "https://cloud.r-project.org"
-)))
-```
-
-Or with `pak` from a source tree containing `DESCRIPTION`:
-
-```r
+))
 pak::local_install_deps(dependencies = TRUE)
+pak::pak(c("lintr", "spelling", "roxygen2", "grateful", "covr"))
 ```
 
-## Building and Running Tests Locally
+## Never install from the repository root
 
-`sapid` uses `LazyData: TRUE` in `DESCRIPTION`. If your working copy contains
-large research files under `data/` (for example, raw NMR directories, `.mzML`
-extracts, or multi-hundred-MB `correlations.tsv` files ignored by Git), running
-`R CMD INSTALL .` or `pkgload::load_all(".")` directly in the repository root
-will stall while scanning those files.
-
-Always build a source tarball first (which applies `.Rbuildignore` exclusions)
-and install into a temporary library directory:
+`sapid` uses `LazyData: TRUE`. If your working copy holds the study's raw files
+under `data/` (ignored by Git), `R CMD INSTALL .`, `pkgload::load_all(".")`,
+`roxygen2::roxygenise()` and `covr::package_coverage()` scan them and stall.
+Build the tarball, which applies `.Rbuildignore`, and install it into a
+temporary library:
 
 ```sh
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
-
-R CMD build --no-build-vignettes --no-manual .
-mv sapid_*.tar.gz "$TMP/"
-mkdir -p "$TMP/lib"
-R CMD INSTALL --no-multiarch -l "$TMP/lib" "$TMP"/sapid_*.tar.gz
-
-R_LIBS_USER="$TMP/lib:$(Rscript -e 'cat(paste(.libPaths(), collapse = ":"))')" \
-  Rscript -e 'tinytest::test_package("sapid")'
-```
-
-All tests in `inst/tinytest/` should pass without creating `Rplots.pdf` files in
-the working directory.
-
-## Formatting, Linting, and Static Checks
-
-Run the formatter and linter before committing:
-
-```sh
-air format . --check
-jarl check .
-```
-
-To run `lintr` accurately, `sapid` must first be installed in `R_LIBS_USER` so
-`object_usage_linter` resolves internal package helpers and datasets instead of
-reporting false positives. Unpack the built tarball into the temporary directory
-alongside `.lintr`:
-
-```sh
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
-
+export TMP=$(mktemp -d)
 R CMD build --no-build-vignettes --no-manual .
 mv sapid_*.tar.gz "$TMP/"
 mkdir -p "$TMP/lib" "$TMP/pkg"
-R CMD INSTALL --no-multiarch -l "$TMP/lib" "$TMP"/sapid_*.tar.gz
+R CMD INSTALL -l "$TMP/lib" "$TMP"/sapid_*.tar.gz
+export R_LIBS_USER="$TMP/lib:$(Rscript -e 'cat(paste(.libPaths(), collapse = ":"))')"
+```
+
+The commands below assume that shell.
+
+## Checks
+
+CI runs all of these and requires them to be clean, with 100% line coverage.
+
+```sh
+# Tests; they must not leave Rplots*.pdf behind
+Rscript -e 'tinytest::test_package("sapid")'
+
+# Format and lint
+air format . --check
+jarl check .
+
+# lintr needs the installed package, or object_usage_linter reports
+# false positives
 tar -xzf "$TMP"/sapid_*.tar.gz -C "$TMP/pkg"
 cp .lintr "$TMP/pkg/sapid/.lintr"
-
-EXISTING_LIBS=$(Rscript -e 'cat(paste(.libPaths(), collapse = ":"))')
-R_LIBS_USER="$TMP/lib:$EXISTING_LIBS" Rscript -e '
-  lints <- lintr::lint_package("'"$TMP"'/pkg/sapid")
+Rscript -e '
+  lints <- lintr::lint_package(file.path(Sys.getenv("TMP"), "pkg", "sapid"))
   print(lints)
   quit(status = length(lints) > 0L)
 '
-```
 
-Check static code usage against `NAMESPACE` and `R/globals.R`:
-
-```sh
+# Undeclared global variables and functions
 Rscript -e '
-  out <- tools:::.check_code_usage_in_package("sapid", lib.loc = "'"$TMP"'/lib")
-  if (length(out) > 0L) { writeLines(out); quit(status = 1L) }
+  out <- tools:::.check_code_usage_in_package("sapid")
+  writeLines(out)
+  quit(status = length(out) > 0L)
 '
-```
 
-## Documentation and Spellcheck
-
-When `data/` contains large untracked research directories, run
-`roxygen2::roxygenise()` on a temporary copy that includes only tracked package
-sources (`DESCRIPTION`, `NAMESPACE`, `R/`, `man/`, and `.rda` files in `data/`),
-then sync updated `NAMESPACE` and `man/*.Rd` files back.
-
-Keep `README.md` synchronized with `README.qmd`:
-
-```sh
-EXISTING_LIBS=$(Rscript -e 'cat(paste(.libPaths(), collapse = ":"))')
-R_LIBS_USER="$TMP/lib:$EXISTING_LIBS" quarto render README.qmd --to gfm
-```
-
-Verify spelling (updating `inst/WORDLIST` only for valid domain terminology,
-author names, and identifiers) and run full `R CMD check`:
-
-```sh
+# Spelling (en-US); add only real domain terms to inst/WORDLIST
 Rscript -e '
   res <- spelling::spell_check_package(".")
   print(res)
@@ -131,14 +80,18 @@ R CMD build --no-manual .
 R CMD check --no-manual sapid_*.tar.gz
 ```
 
-## Pull Request Checklist
+## Documentation
 
-- Add or update regression tests under `inst/tinytest/` for behavior changes or
-  bug fixes.
-- Ensure `air format . --check`, `jarl check .`, `lintr::lint_package()`,
-  `tinytest::test_package("sapid")`, and `spelling::spell_check_package(".")`
-  report zero issues.
-- Re-render `README.md` if `README.qmd` changed and regenerate `man/*.Rd` /
-  `NAMESPACE` if roxygen comments changed.
-- Verify `R CMD check --no-manual` finishes with zero errors, warnings, or
-  notes.
+- After changing roxygen comments, run `roxygen2::roxygenise()` in a copy of
+  the tracked files (`git ls-files`) and copy `man/` and `NAMESPACE` back.
+- `README.md` is generated: edit `README.qmd` and run
+  `quarto render README.qmd --to gfm`.
+- Describe user-visible changes in `NEWS.md`.
+
+## Pull requests
+
+- A bug fix comes with a test in `inst/tinytest/` that fails without it.
+- A change to a statistic states what it computes and is tested against an
+  independent reference (`stats::cor.test()`, a closed form, an exact
+  enumeration).
+- The checks above pass.

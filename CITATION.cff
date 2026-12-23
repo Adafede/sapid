@@ -70,10 +70,16 @@ keywords:
 - EDAM:format_3475
 - EDAM:format_3752
 - EDAM:format_3508
+- charged-aerosol-detector
 - lc-msms
+- mass-spectrometry
 - metabolomics
 - natural-extracts
+- natural-products
+- nmr
 - r
+- r-package
+- sensory-analysis
 references:
 - type: article
   title: 'SAPID: a Strategy to Analyze Plant Extracts Taste In Depth. Application
@@ -449,7 +455,7 @@ references:
     given-names: Jeroen
     email: jeroenooms@gmail.com
     orcid: https://orcid.org/0000-0002-4035-0289
-  year: '2025'
+  year: '2026'
   doi: 10.32614/CRAN.package.jsonlite
   version: '>= 2.0.0'
 - type: software
@@ -526,6 +532,34 @@ references:
   year: '2022'
   doi: 10.32614/CRAN.package.speaq
   version: '>= 2.7.0'
+- type: software
+  title: 'svglite: An ''SVG'' Graphics Device'
+  notes: Suggests
+  url: https://svglite.r-lib.org
+  repository: https://CRAN.R-project.org/package=svglite
+  authors:
+  - family-names: Wickham
+    given-names: Hadley
+    email: hadley@posit.co
+  - family-names: Henry
+    given-names: Lionel
+    email: lionel@posit.co
+  - family-names: Pedersen
+    given-names: Thomas Lin
+    email: thomas.pedersen@posit.co
+    orcid: https://orcid.org/0000-0002-5147-4711
+  - family-names: Luciani
+    given-names: T Jake
+    email: jake@apache.org
+  - family-names: Decorde
+    given-names: Matthieu
+    email: matthieu.decorde@ens-lyon.fr
+  - family-names: Lise
+    given-names: Vaudor
+    email: lise.vaudor@ens-lyon.fr
+  year: '2026'
+  doi: 10.32614/CRAN.package.svglite
+  version: '>= 2.2.0'
 - type: software
   title: 'tinytest: Lightweight and Feature Complete Unit Testing Framework'
   notes: Suggests

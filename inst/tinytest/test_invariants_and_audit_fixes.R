@@ -361,7 +361,7 @@ res_neg_imp <- res_neg_cap$value
 # Positive values are all 5, so negative rating is imputed to 0.5 * 5 = 2.5
 expect_equal(
   res_neg_imp$intensity_taste[res_neg_imp$id_taste == "BITTER"],
-  7.5
+  (5 + 2.5) / 2
 )
 
 expect_error(

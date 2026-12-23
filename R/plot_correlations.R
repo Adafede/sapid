@@ -48,7 +48,7 @@
 #' @param output_3 Output PDF path for stacked sensory vs. ion profiles.
 #' @param annotation_path_fractions Path to the TIMA fraction annotations TSV.
 #' @param imputation_factor Zero or missing taste ratings are replaced by
-#'   `imputation_factor` times the smallest positive rating before summing
+#'   `imputation_factor` times the smallest positive rating before averaging
 #'   over jurors (default `0.5`). Ion areas are not imputed.
 #' @param max_pval Maximum `p_adjusted` (default `0.05`). Its meaning depends
 #'   on `fdr_scope` in [correlate_ion_taste_intensities()]; with the default
@@ -81,10 +81,11 @@
 #' @param complete_grid Logical; if `TRUE` (default), every juror who tasted a
 #'   fraction contributes to every descriptor of that fraction: a descriptor
 #'   the juror did not name counts as a zero rating and is imputed like one
-#'   (`imputation_factor` times the smallest positive rating). The
-#'   `fraction x taste` grid is completed on that basis.
+#'   (`imputation_factor` times the smallest positive rating), and the taste
+#'   intensity of a fraction is the mean over all jurors who tasted it. If
+#'   `FALSE`, it is the mean over the jurors who named the descriptor.
 #' @param normalize_panelists Logical; if `TRUE`, apply RMS scale normalization
-#'   per juror before summing (default `FALSE`).
+#'   per juror before averaging (default `FALSE`).
 #' @param taste_scales Named numeric vector of positive divisors applied to
 #'   ion intensities in the third figure so dominant tastes share the y-axis
 #'   (default `c(BITTER = 300, PUNGENT = 100)`). Set to `NULL` or `numeric(0)`

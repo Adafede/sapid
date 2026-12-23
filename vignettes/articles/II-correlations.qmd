@@ -72,11 +72,12 @@ cluster_nmr(
 `correlate_ion_taste_intensities()` correlates LC-MS feature peak areas with
 sensory taste intensities across contiguous fraction windows (`widths = 5:9`):
 
-- **Complete `fraction x taste` grid (`complete_grid = TRUE`)**: every juror who
-  tasted a fraction contributes to every descriptor sum; descriptors a juror did
+- **Per-juror mean on a complete `fraction x taste` grid
+  (`complete_grid = TRUE`)**: the taste intensity of a fraction is the mean
+  rating over all jurors who tasted it, so it does not depend on the size of
+  the panel, which differs between tasting sessions. Descriptors a juror did
   not name count as zero ratings and are imputed at `imputation_factor * min_v`
-  (`0.5` times the smallest positive rating) before summing across jurors,
-  completing the `fraction x taste` grid on that basis.
+  (`0.5` times the smallest positive rating) before averaging.
 - **Kendall correlation by default (`correlation_method = "kendall"`)**: uses
   Kendall's $\tau_b$ for every ion-taste pair. Setting
   `correlation_method = "auto"` selects Pearson's $r$ when both vectors pass a

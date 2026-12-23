@@ -60,7 +60,8 @@ Output file path (\code{output}).
 }
 \description{
 Generate a 2-panel stacked bar chart comparing panel-consistent sensory
-taste intensity profiles (top) with CAD-informed chemical class profiles
+taste intensity profiles (top; mean rating per juror who tasted the
+fraction) with CAD-informed chemical class profiles
 annotated by TIMA (bottom) across chromatographic fractions.
 }
 \examples{

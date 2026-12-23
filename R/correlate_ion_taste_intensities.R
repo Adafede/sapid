@@ -2,7 +2,9 @@
 #'
 #' Compute rolling-window correlations between LC-MS feature peak areas and
 #' panel-consistent sensory taste ratings across contiguous chromatographic
-#' fractions, with Benjamini-Hochberg FDR adjustment.
+#' fractions, with Benjamini-Hochberg FDR adjustment. The taste intensity of a
+#' fraction is the mean rating per juror, so that it does not depend on the
+#' size of the panel that tasted the fraction.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_2269 Statistics and probability
@@ -17,17 +19,18 @@
 #'   (default `2L`).
 #' @param min_area_ion Minimum feature peak area threshold (default `1L`).
 #' @param imputation_factor Zero or missing taste ratings are replaced by
-#'   `imputation_factor` times the smallest positive rating before summing
+#'   `imputation_factor` times the smallest positive rating before averaging
 #'   over jurors (default `0.5`). Ion areas are not imputed.
 #' @param widths Integer vector of rolling fraction window widths
 #'   (default `5:9`).
 #' @param complete_grid Logical; if `TRUE` (default), every juror who tasted a
 #'   fraction contributes to every descriptor of that fraction: a descriptor
 #'   the juror did not name counts as a zero rating and is imputed like one
-#'   (`imputation_factor` times the smallest positive rating). The
-#'   `fraction x taste` grid is completed on that basis.
+#'   (`imputation_factor` times the smallest positive rating), and the taste
+#'   intensity of a fraction is the mean over all jurors who tasted it. If
+#'   `FALSE`, it is the mean over the jurors who named the descriptor.
 #' @param normalize_panelists Logical; if `TRUE`, apply RMS scale normalization
-#'   per juror before summing (default `FALSE`).
+#'   per juror before averaging (default `FALSE`).
 #' @param greiner_kendall Logical; if `TRUE`, map Kendall's \eqn{\tau} to
 #'   Pearson-equivalent scale via \eqn{r = \sin(\frac{\pi}{2}\tau)} and mark
 #'   those rows with `method = "kendall_greiner"` so downstream functions do not

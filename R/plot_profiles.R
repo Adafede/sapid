@@ -1,7 +1,8 @@
 #' Plot sensory and chemical class profiles across fractions
 #'
 #' Generate a 2-panel stacked bar chart comparing panel-consistent sensory
-#' taste intensity profiles (top) with CAD-informed chemical class profiles
+#' taste intensity profiles (top; mean rating per juror who tasted the
+#' fraction) with CAD-informed chemical class profiles
 #' annotated by TIMA (bottom) across chromatographic fractions.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
@@ -79,7 +80,7 @@ plot_profiles <- function(
     ggplot2::ggplot(
       mapping = ggplot2::aes(
         x = fraction,
-        y = sum,
+        y = intensity,
         fill = taste,
         color = taste
       )
@@ -96,7 +97,7 @@ plot_profiles <- function(
     ggplot2::labs(fill = "Taste", color = "Taste") +
     ggplot2::theme_bw() +
     ggplot2::xlab("Fraction") +
-    ggplot2::ylab("Taste intensity") +
+    ggplot2::ylab("Mean taste intensity") +
     theme_sapid_bar()
 
   profile_chemical <- plot_data$chem_df |>
@@ -150,6 +151,9 @@ prepare_profiles_sensory_data <- function(input = NULL) {
     )
   }
 
+  n_tasters <- count_tasters(raw_profiles)
+  profiles_consistent$intensity <- profiles_consistent$sum /
+    as.numeric(n_tasters[as.character(profiles_consistent$fraction)])
   profiles_consistent$fraction <- order_numeric_labels(
     strip_fraction_prefix(profiles_consistent$fraction)
   )
@@ -170,7 +174,10 @@ prepare_profiles_sensory_data <- function(input = NULL) {
   )
 
   sens_distinct <- unique(
-    profiles_consistent[, c("fraction", "sum", "taste", "color"), drop = FALSE]
+    profiles_consistent[,
+      c("fraction", "intensity", "taste", "color"),
+      drop = FALSE
+    ]
   )
   taste_lvls <- levels(profiles_consistent$taste)
   taste_idx <- match(taste_lvls, as.character(profiles_consistent$taste))

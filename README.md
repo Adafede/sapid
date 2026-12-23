@@ -33,7 +33,9 @@ than an unadjusted sign test (see `NEWS.md`). The script
 `inst/scripts/reproduce_publication.R` reruns these analyses with the article’s
 settings on the (not distributed) study data. Because of bug fixes made since
 publication, its outputs are not expected to match the published figures and
-counts exactly.
+counts exactly. One further difference has no switch: the taste intensity of a
+fraction is the mean rating per juror, where the article summed ratings over
+panels of 9 to 12 jurors.
 
 ## Installation
 

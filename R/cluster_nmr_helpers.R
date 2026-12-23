@@ -51,15 +51,23 @@ validate_cluster_nmr_args <- function(
 merge_nmr_peaks <- function(raw_ppm, peak_width_ppm) {
   raw_ppm <- sort(unique(as.numeric(raw_ppm)))
   raw_ppm <- raw_ppm[is.finite(raw_ppm)]
-  if (length(raw_ppm) > 1L && peak_width_ppm > 0) {
-    eps <- 64 *
-      .Machine$double.eps *
-      pmax(abs(raw_ppm[-1L]), abs(raw_ppm[-length(raw_ppm)]), 1)
-    ppm_clusters <- cumsum(c(1L, diff(raw_ppm) > peak_width_ppm + eps))
-    as.numeric(tapply(raw_ppm, ppm_clusters, mean))
-  } else {
-    raw_ppm
+  if (length(raw_ppm) < 2L || peak_width_ppm <= 0) {
+    return(raw_ppm)
   }
+  # A group spans at most `peak_width_ppm`, so the integration window centered
+  # on its midpoint contains every peak of the group.
+  eps <- 64 * .Machine$double.eps * pmax(abs(raw_ppm), 1)
+  groups <- integer(length(raw_ppm))
+  cur <- 1L
+  start <- raw_ppm[1L]
+  for (i in seq_along(raw_ppm)) {
+    if (raw_ppm[i] - start > peak_width_ppm + eps[i]) {
+      cur <- cur + 1L
+      start <- raw_ppm[i]
+    }
+    groups[i] <- cur
+  }
+  as.numeric(tapply(raw_ppm, groups, function(p) (p[1L] + p[length(p)]) / 2))
 }
 
 build_nmr_peak_matrix <- function(meta_df, range_exclude_area, area_min) {

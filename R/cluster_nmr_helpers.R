@@ -30,10 +30,19 @@ validate_cluster_nmr_args <- function(
   ) {
     stop("'ppm_min' must be strictly less than 'ppm_max'.", call. = FALSE)
   }
-  for (rng_nm in c("range_exclude_area", "range_without_peaks", "ylim")) {
+  if (
+    length(range_exclude_area) == 0L ||
+      !all(vapply(range_exclude_area, is_finite_range2, logical(1L)))
+  ) {
+    stop(
+      "'range_exclude_area' must be a finite length-2 vector with min <= max, ",
+      "or a list of such vectors.",
+      call. = FALSE
+    )
+  }
+  for (rng_nm in c("range_without_peaks", "ylim")) {
     rng <- switch(
       rng_nm,
-      range_exclude_area = range_exclude_area,
       range_without_peaks = range_without_peaks,
       ylim = ylim
     )
@@ -91,8 +100,10 @@ build_nmr_peak_matrix <- function(meta_df, range_exclude_area, area_min) {
   ppm_cols <- rep(NA_real_, length(ppm_labels))
   ppm_cols[valid_ppm] <- as.numeric(trimws(ppm_labels[valid_ppm]))
 
-  valid_cols <- !is.na(ppm_cols) &
-    (ppm_cols < range_exclude_area[1L] | ppm_cols > range_exclude_area[2L])
+  valid_cols <- !is.na(ppm_cols)
+  for (rng in range_exclude_area) {
+    valid_cols <- valid_cols & (ppm_cols < rng[1L] | ppm_cols > rng[2L])
+  }
   num_mat <- num_mat[, valid_cols, drop = FALSE]
   if (ncol(num_mat) == 0L) {
     stop(

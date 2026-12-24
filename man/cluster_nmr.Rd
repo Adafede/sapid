@@ -27,7 +27,7 @@ cluster_nmr(
   ppm_min = 0,
   ppm_max = 14.85,
   area_min = 0,
-  range_exclude_area = c(2.45, 2.55),
+  range_exclude_area = list(c(2.45, 2.55), c(3.25, 3.45)),
   range_without_peaks = c(0, 0.4),
   ylim = c(0, 5e+10),
   dist_method = c("euclidean", "canberra")
@@ -59,8 +59,8 @@ ppm axis should be aligned to \code{experiment_ref}.}
 
 \item{area_min}{Minimum integrated peak area threshold (default \code{0}).}
 
-\item{range_exclude_area}{Numeric length-2 ppm range excluded from
-normalization and clustering.}
+\item{range_exclude_area}{Numeric length-2 ppm range, or list of such
+ranges, excluded from normalization and clustering.}
 
 \item{range_without_peaks}{Numeric length-2 baseline noise ppm range.}
 
@@ -80,12 +80,11 @@ spectra beside the dendrogram and a table of cluster groups.
 \details{
 \enumerate{
 \item Spectra are phased and interpolated to a common axis.
-\code{range_exclude_area} (by default the residual DMSO-d6 signal at 2.51 ppm)
-is removed before each spectrum is normalized to its total area
-(\code{AlpsNMR::nmr_normalize()}), so that this signal does not drive the
-normalization. Water (3.34 ppm in DMSO-d6) is not removed: it overlaps
-with sugar protons, and in the study spectra it holds 20 to 60\% of the
-remaining area, so it influences the normalization and the clusters.
+\code{range_exclude_area} (by default the residual DMSO-d6 signal at 2.51 ppm
+and water at 3.34 ppm) is removed before each spectrum is normalized to
+its total area (\code{AlpsNMR::nmr_normalize()}), so that these signals do
+not drive the normalization and the clusters. Sugar protons that overlap
+with water are removed with it.
 \item Detected peak positions are grouped in order of chemical shift, a
 group spanning at most \code{peak_width_ppm}, and each group is integrated
 once over a window centered on its midpoint. Windows of neighboring

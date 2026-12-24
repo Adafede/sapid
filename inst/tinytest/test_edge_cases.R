@@ -301,7 +301,7 @@ meta_only_excl <- data.frame(
   stringsAsFactors = FALSE
 )
 expect_error(
-  build_nmr_peak_matrix(meta_only_excl, c(2.5, 2.6), area_min = 0),
+  build_nmr_peak_matrix(meta_only_excl, list(c(2.5, 2.6)), area_min = 0),
   "No NMR peak bins remain"
 )
 
@@ -312,12 +312,21 @@ meta_mixed <- data.frame(
   ppm_4.5 = c(Inf, 16, 0),
   stringsAsFactors = FALSE
 )
-pmat <- build_nmr_peak_matrix(meta_mixed, c(2.5, 2.6), area_min = 0)
+pmat <- build_nmr_peak_matrix(meta_mixed, list(c(2.5, 2.6)), area_min = 0)
 expect_identical(rownames(pmat), c("17", "18", "19"))
 expect_identical(ncol(pmat), 2L)
 expect_equal(unname(pmat["17", ]), c(0, 0), tolerance = 1e-12)
 expect_equal(unname(pmat["18", ]), c(0, 4), tolerance = 1e-12)
 expect_equal(unname(pmat["19", ]), c(3, 0), tolerance = 1e-12)
+# Every excluded range is applied
+expect_identical(
+  colnames(build_nmr_peak_matrix(
+    meta_mixed,
+    list(c(1, 2), c(2.5, 2.6)),
+    area_min = 0
+  )),
+  "ppm_4.5"
+)
 
 expect_error(
   cluster_nmr_matrix(
@@ -354,6 +363,10 @@ expect_error(
 expect_error(cluster_nmr(k = 0), "positive integer")
 expect_error(cluster_nmr(ppm_min = 5, ppm_max = 5), "ppm_min")
 expect_error(cluster_nmr(range_exclude_area = c(3, 2)), "range_exclude_area")
+expect_error(
+  cluster_nmr(range_exclude_area = list(c(2, 3), c(4, 3))),
+  "range_exclude_area"
+)
 
 # 5. plot_correlations() empty-input guards and fraction-count tie-breaking
 withr::with_tempdir({

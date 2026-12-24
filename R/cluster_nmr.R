@@ -7,12 +7,11 @@
 #' @details
 #' \enumerate{
 #'   \item Spectra are phased and interpolated to a common axis.
-#'     `range_exclude_area` (by default the residual DMSO-d6 signal at 2.51 ppm)
-#'     is removed before each spectrum is normalized to its total area
-#'     (`AlpsNMR::nmr_normalize()`), so that this signal does not drive the
-#'     normalization. Water (3.34 ppm in DMSO-d6) is not removed: it overlaps
-#'     with sugar protons, and in the study spectra it holds 20 to 60% of the
-#'     remaining area, so it influences the normalization and the clusters.
+#'     `range_exclude_area` (by default the residual DMSO-d6 signal at 2.51 ppm
+#'     and water at 3.34 ppm) is removed before each spectrum is normalized to
+#'     its total area (`AlpsNMR::nmr_normalize()`), so that these signals do
+#'     not drive the normalization and the clusters. Sugar protons that overlap
+#'     with water are removed with it.
 #'   \item Detected peak positions are grouped in order of chemical shift, a
 #'     group spanning at most `peak_width_ppm`, and each group is integrated
 #'     once over a window centered on its midpoint. Windows of neighboring
@@ -45,8 +44,8 @@
 #' @param ppm_min Minimum chemical shift in ppm (default `0`).
 #' @param ppm_max Maximum chemical shift in ppm (default `14.85`).
 #' @param area_min Minimum integrated peak area threshold (default `0`).
-#' @param range_exclude_area Numeric length-2 ppm range excluded from
-#'   normalization and clustering.
+#' @param range_exclude_area Numeric length-2 ppm range, or list of such
+#'   ranges, excluded from normalization and clustering.
 #' @param range_without_peaks Numeric length-2 baseline noise ppm range.
 #' @param ylim Numeric length-2 y-axis limits for spectral traces.
 #' @param dist_method Distance metric on square-root-transformed peak areas:
@@ -126,12 +125,15 @@ cluster_nmr <- function(
   ppm_min = 0,
   ppm_max = 14.85,
   area_min = 0,
-  range_exclude_area = c(2.45, 2.55),
+  range_exclude_area = list(c(2.45, 2.55), c(3.25, 3.45)),
   range_without_peaks = c(0, 0.4),
   ylim = c(0, 5E10),
   dist_method = c("euclidean", "canberra")
 ) {
   dist_method <- match.arg(dist_method)
+  if (!is.list(range_exclude_area)) {
+    range_exclude_area <- list(range_exclude_area)
+  }
   validate_cluster_nmr_args(
     k = k,
     peak_width_ppm = peak_width_ppm,
@@ -156,10 +158,9 @@ cluster_nmr <- function(
   }
 
   experiments <- c(experiment_raw, experiments_fractions, experiment_ref)
-  regions_to_exclude <- list(
-    lower = c(-Inf, ppm_min),
-    exclude_area = range_exclude_area,
-    upper = c(ppm_max, Inf)
+  regions_to_exclude <- c(
+    list(c(-Inf, ppm_min), c(ppm_max, Inf)),
+    range_exclude_area
   )
 
   dataset <- AlpsNMR::nmr_read_samples(

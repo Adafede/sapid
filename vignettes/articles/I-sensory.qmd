@@ -74,7 +74,7 @@ unique(consistent[, c("taste", "sum_taste", "group")])
 Jurors use the 0--10 scale differently. `normalize_panelists = TRUE` rescales
 each juror's ratings to a common root-mean-square before any summary.
 
-## Detection threshold of the raw extract
+## Detection threshold of the extract
 
 The extract that was fractionated (see `?concentration_afc`) was presented at
 seven concentrations in a 3-alternative forced choice (3-AFC) test.
@@ -108,8 +108,9 @@ whole panel at low concentrations.
 
 Each juror rated the same Chasselas wine before and after tasting a group of
 fractions; the fractions were not added to the wine.
-`plot_chasselas_modulation()` tests the paired differences of every taste in every group with Pratt's signed-rank test, which keeps zero
-differences in the ranking, and adjusts the p-values over all tests
+`plot_chasselas_modulation()` tests the paired differences of every taste in
+every group with Pratt's signed-rank test, which keeps zero differences in the
+ranking, and adjusts the p-values over all tests
 (Benjamini-Hochberg). `test_method = "sign"` and `p_adjust = "none"` give the
 test used in the article.
 
@@ -129,12 +130,11 @@ On the bundled data no adjusted p-value is below 0.05.
 
 `plot_informed_tasting()` draws two treemaps of taste composition:
 
-- **Classical**: the descriptors given to the raw extract at
+- **Classical**: the descriptors given to the extract at
   `raw_concentration` (3.10 mg/L by default). A juror gives one intensity and
   any number of descriptors; the intensity is shared equally between them.
 - **Chemically informed**: for each of the 14 consistent descriptors, the mean
-  rating per juror in each fraction, weighted by the mass of the fraction and
-  summed over fractions.
+  rating per juror in each fraction, summed over fractions.
 
 ```{r}
 #| label: plot-informed
@@ -147,8 +147,8 @@ knitr::include_graphics(fig)
 ```
 
 Only the tasted fractions (17 to 71) enter the second treemap. They were
-presented at concentrations already proportional to their mass, except in two
-sessions, so the mass weight counts the mass twice (see
+presented at concentrations proportional to their mass, so ratings are not
+weighted by mass again; `mass_weighted = TRUE` gives the published version (see
 `?plot_informed_tasting`).
 
 ## Descriptor network

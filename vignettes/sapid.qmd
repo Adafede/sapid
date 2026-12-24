@@ -70,8 +70,8 @@ need raw files that are not distributed with the package.
 |------|-----------|--------|
 | Import panel spreadsheets | `prepare_profiles()`, `prepare_napping()`, `prepare_chasselas()`, `prepare_concentration()` | Tidy tables like the bundled ones |
 | Harmonize free descriptors | `harmonize_terms()`, `harmonize_terms_df()`, `load_consistent_profiles()` | One English vocabulary; descriptors used by a single juror dropped |
-| Raw extract | `plot_concentration()` | 3-AFC detection threshold and descriptors per concentration |
-| Fractions, sensory | `plot_napping()`, `plot_descriptors_network()`, `plot_matrices()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_informed_tasting()` | Sensory maps, wine modulation tests, mass-weighted taste composition |
+| Extract | `plot_concentration()` | 3-AFC detection threshold and descriptors per concentration |
+| Fractions, sensory | `plot_napping()`, `plot_descriptors_network()`, `plot_matrices()`, `plot_chasselas_variation()`, `plot_chasselas_modulation()`, `plot_informed_tasting()` | Sensory maps, wine modulation tests, taste composition |
 | Fractions, chemistry | `cluster_nmr()`, `prepare_chemical_profiles()`, `plot_chromatograms()`, `plot_profiles()` | NMR clusters, chromatograms, chemical class profiles |
 | Linking both | `correlate_ion_taste_intensities()`, `plot_correlations()` | Ion-taste correlations over windows of adjacent fractions |
 
@@ -94,7 +94,7 @@ need raw files that are not distributed with the package.
   from seven concentrations and twelve responses each.
 - **Wine modulation tests** are adjusted over all taste x fraction-group
   tests; on the bundled data none remains below 0.05.
-- **Intensity ratings of the raw extract** exist only for jurors whose 3-AFC
+- **Intensity ratings of the extract** exist only for jurors whose 3-AFC
   answer was correct (see `?concentration_afc`).
 
 ## Differences from the published article
@@ -103,7 +103,8 @@ The defaults were revised after publication. `cluster_nmr()` uses Euclidean
 instead of Canberra distance, `correlate_ion_taste_intensities()` uses
 Kendall's tau for every pair instead of choosing Pearson or Kendall from a
 normality pretest, `plot_chasselas_modulation()` uses an adjusted Pratt
-signed-rank test instead of an unadjusted sign test, and taste intensities are
-means instead of sums. `inst/scripts/reproduce_publication.R` reruns the
-analyses with the article's settings where a switch exists; `NEWS.md` lists
-every change.
+signed-rank test instead of an unadjusted sign test,
+`plot_informed_tasting()` no longer weights ratings by fraction mass, and taste
+intensities are means instead of sums. `inst/scripts/reproduce_publication.R`
+reruns the analyses with the article's settings where a switch exists; `NEWS.md`
+lists every change.

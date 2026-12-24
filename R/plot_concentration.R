@@ -79,6 +79,7 @@ plot_concentration <- function(
     ggplot2::ylab(label = "Intensity (correct answers only)") +
     ggplot2::theme(
       legend.position = "none",
+      plot.margin = ggplot2::margin(t = 5, r = 15, b = 5, l = 5),
       text = ggplot2::element_text(face = "bold")
     )
 

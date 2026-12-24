@@ -251,7 +251,8 @@ plot_correlations <- function(
       strip.text = ggplot2::element_text(color = "#767676"),
       panel.spacing.x = ggplot2::unit(10, "lines"),
       plot.margin = ggplot2::margin(l = 5, t = 5, b = 5, r = 125),
-      legend.position = "bottom"
+      legend.position = "bottom",
+      legend.key.width = ggplot2::unit(3, "lines")
     ),
     ylim_vals = ylim_vals
   )

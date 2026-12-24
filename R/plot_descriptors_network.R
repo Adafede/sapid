@@ -9,7 +9,9 @@
 #' to the same fraction, or when multiple original terms map to the same
 #' harmonized taste) are collapsed into a single weighted directed graph
 #' (`weight` attribute) prior to layout computation (`layout = "stress"`), while
-#' preserving total vertex in-strength (`size`) for node scaling.
+#' preserving total vertex in-strength (`size`) for node scaling. An original
+#' term identical to its harmonized descriptor is a single vertex without a
+#' self-loop, so that each citation is counted once.
 #'
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_3925 Network visualisation
@@ -130,6 +132,11 @@ prepare_descriptors_network_plot_data <- function(input = NULL) {
       stringsAsFactors = FALSE
     )
   )
+  table_edges_raw <- table_edges_raw[
+    table_edges_raw$from != table_edges_raw$to,
+    ,
+    drop = FALSE
+  ]
 
   to_counts <- table(table_edges_raw$to)
   table_edges_size <- data.frame(

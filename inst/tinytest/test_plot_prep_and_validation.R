@@ -598,6 +598,11 @@ e_f1_amer <- net_res$edges[
 expect_identical(e_f1_amer$weight, 2)
 v_amer <- net_res$vertices[net_res$vertices$name == "amer", ]
 expect_identical(v_amer$size, 3)
+# A term already equal to its harmonized descriptor is one citation, not two
+net_same <- net_toy
+net_same$taste_original[net_same$taste_original == "amer"] <- "BITTER"
+net_same_v <- prep_network(net_same)$vertices
+expect_identical(net_same_v$size[net_same_v$name == "BITTER"], 3)
 
 # 5e. prepare_chasselas_modulation_plot_data(): Pratt & BH vs none
 mod_none <- prep_modulation(test_method = "pratt", p_adjust = "none")

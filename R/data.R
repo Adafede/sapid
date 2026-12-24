@@ -48,10 +48,10 @@ NULL
 #' table(chasselas$taste)
 "chasselas"
 
-#' 3-AFC Threshold Test and Intensity Ratings of the Raw Extract
+#' 3-AFC Threshold Test and Intensity Ratings of the Extract
 #'
 #' 3-alternative forced choice (3-AFC) detection test over an ascending
-#' concentration series of the raw extract, with juror intensity ratings and
+#' concentration series of the extract, with juror intensity ratings and
 #' free descriptors at each concentration. AFC counts are panel totals per
 #' concentration and are repeated on every juror row of that concentration.
 #'
@@ -72,7 +72,7 @@ NULL
 #' @concept EDAM:data_2048 Report
 #' @format A data frame with 76 rows and 6 columns:
 #' \describe{
-#'   \item{concentration}{Raw extract concentration in mg/L}
+#'   \item{concentration}{Extract concentration in mg/L}
 #'   \item{jury}{Juror identifier (e.g., `"jury_01"`)}
 #'   \item{taste}{Free descriptor given by the juror, in French
 #'     (e.g., `"amer"`, `"acide"`)}

@@ -74,9 +74,8 @@ knitr::include_graphics(fig)
 
 <img src="man/figures/README-concentration.svg" style="width:100.0%" />
 
-The taste of the raw extract as described by the panel (left), and as
-reconstituted from the tasting of its fractions weighted by their mass
-(right):
+The taste of the extract as described by the panel (left), and as
+reconstituted from the tasting of its fractions (right):
 
 ``` r
 fig <- plot_informed_tasting(output = "man/figures/README-informed-tasting.svg")
@@ -105,11 +104,14 @@ MassIVE (`MSV000096654`).
 
 The defaults were revised after publication:
 
-- `cluster_nmr()` uses Euclidean instead of Canberra distance.
+- `cluster_nmr()` uses Euclidean instead of Canberra distance and
+  excludes the whole DMSO signal and water.
 - `correlate_ion_taste_intensities()` uses Kendall’s tau_b for every
   pair instead of a Shapiro-Wilk pretest choosing Pearson or Kendall.
 - `plot_chasselas_modulation()` uses a BH-adjusted Pratt signed-rank
   test instead of an unadjusted sign test.
+- `plot_informed_tasting()` no longer weights ratings by fraction mass:
+  the concentrations tasted were already proportional to it.
 - Taste intensity of a fraction is the mean rating per juror instead of
   the sum over panels of 9 to 12 jurors. This one has no switch.
 

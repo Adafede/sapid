@@ -32,6 +32,10 @@
   of being counted once per descriptor (`BITTER` goes from 85.7% to 91.6% on
   `concentration_afc`). The raw tasting table needs a `jury` column. New
   `raw_concentration` (default 3.10 mg/L); missing fraction masses warn.
+- `plot_informed_tasting()`: ratings are no longer multiplied by the fraction
+  mass, which the concentrations tasted already followed (`BITTER` goes from
+  40.5% to 37.5% on `profiles`). `mass_weighted = TRUE` gives the published
+  weighting.
 - `cluster_nmr()`:
   - peak positions were merged by chaining neighbors closer than
     `peak_width_ppm`, so a crowded region of any width became one integration
@@ -41,9 +45,11 @@
   - spectral traces were sums over 0.001 ppm bins holding unequal numbers of
     points and oscillated from bin to bin; sums are rescaled to the median bin
     size.
-  - `range_exclude_area` defaults to 2.45--2.55 ppm. The previous 2.5--2.6 ppm
-    cut the residual DMSO signal (2.51 ppm) in two and left 9 to 20% of the
-    normalization area to it. On the study spectra the clusters change.
+  - `range_exclude_area` accepts several ranges and defaults to 2.45--2.55
+    and 3.25--3.45 ppm. The previous 2.5--2.6 ppm cut the residual DMSO signal
+    (2.51 ppm) in two and left water (3.34 ppm) in, so both drove the
+    normalization and the clusters. On the study spectra the clusters change
+    and are closer to the published `groups`, without being identical.
 - `plot_correlations()`: `ylim_vals` defaults to `c(0, 10)`, the scale of the
   mean ratings, instead of `c(0, 100)`, and zooms without dropping points from
   the regression lines.
@@ -75,6 +81,9 @@
   `id_ion`; missing `p_adjusted` or `correlation` are dropped.
 - `plot_napping()`: new `seed = 1L`, with `.Random.seed` and `par()` restored
   on exit; an odd number of coordinate columns is an error.
+- `plot_concentration()`, `plot_informed_tasting()` and the second figure of
+  `plot_correlations()`: axis, title and legend text no longer runs over the
+  figure edge or over other labels.
 - `plot_concentration()`: 3-AFC counts that differ between the rows of a
   concentration are an error; the first row was used.
 - `.xlsx` import: an error cell (e.g. `#N/A`) is missing instead of turning its
@@ -96,8 +105,7 @@
   whose 3-AFC answer was correct.
 - `?profiles`: fractions were tasted at concentrations proportional to their
   mass, diluted 50 times in `session_03` and concentrated 2 times in
-  `session_07`. Ratings are not corrected for it, and the mass weight of
-  `plot_informed_tasting()` counts the mass twice.
+  `session_07`. Ratings are not corrected for the dilution.
 - The Chasselas wine was tasted before and after the fractions, which were not
   added to it.
 - The Zenodo record of the package holds the processed tables. The raw NMR

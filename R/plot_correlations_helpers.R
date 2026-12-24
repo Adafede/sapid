@@ -685,7 +685,7 @@ build_correlation_scatter_panel <- function(
     ggplot2::theme_minimal() +
     theme_extra
   if (!is.null(ylim_vals)) {
-    p <- p + ggplot2::ylim(ylim_vals)
+    p <- p + ggplot2::coord_cartesian(ylim = ylim_vals)
   }
   p
 }

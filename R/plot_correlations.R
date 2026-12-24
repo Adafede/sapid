@@ -91,7 +91,7 @@
 #'   (default `c(BITTER = 300, PUNGENT = 100)`). Set to `NULL` or `numeric(0)`
 #'   to disable scaling.
 #' @param ylim_vals Optional numeric length-2 y-axis limits for the second
-#'   figure (default `c(0, 100)`).
+#'   figure (default `c(0, 10)`, the rating scale).
 #' @param target_class Character pattern matched case-insensitively against
 #'   TIMA class annotations (`best_candidate_3` and `consensus_3`) for the
 #'   second figure (default `"iridoid"`).
@@ -128,7 +128,7 @@ plot_correlations <- function(
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   taste_scales = c(BITTER = 300, PUNGENT = 100),
-  ylim_vals = c(0, 100),
+  ylim_vals = c(0, 10),
   target_class = "iridoid",
   target_taste = "BITTER"
 ) {

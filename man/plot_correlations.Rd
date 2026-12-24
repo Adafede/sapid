@@ -28,7 +28,7 @@ plot_correlations(
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   taste_scales = c(BITTER = 300, PUNGENT = 100),
-  ylim_vals = c(0, 100),
+  ylim_vals = c(0, 10),
   target_class = "iridoid",
   target_taste = "BITTER"
 )
@@ -109,7 +109,7 @@ ion intensities in the third figure so dominant tastes share the y-axis
 to disable scaling.}
 
 \item{ylim_vals}{Optional numeric length-2 y-axis limits for the second
-figure (default \code{c(0, 100)}).}
+figure (default \code{c(0, 10)}, the rating scale).}
 
 \item{target_class}{Character pattern matched case-insensitively against
 TIMA class annotations (\code{best_candidate_3} and \code{consensus_3}) for the

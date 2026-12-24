@@ -129,7 +129,7 @@ div.csl-indent {
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -274,11 +274,11 @@ div.csl-indent {
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># French free descriptors to one English vocabulary</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">harmonize_terms</span>(dictionary_generic, <span class="fu">c</span>(<span class="st">"amer"</span>, <span class="st">"acidité"</span>, <span class="st">"ferreux"</span>))</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "BITTER"   "ACID"     "METALLIC"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Figures are written to a file, in the format given by its extension. The detection threshold of the raw extract, from a 3-AFC test:</p>
+<p>Figures are written to a file, in the format given by its extension. The detection threshold of the extract that was fractionated, from a 3-AFC test:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_concentration</span>(<span class="at">output =</span> <span class="st">"man/figures/README-concentration.svg"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><img src="man/figures/README-concentration.svg" style="width:100.0%"></p>
-<p>The taste of the raw extract as described by the panel (left), and as reconstituted from the tasting of its fractions weighted by their mass (right):</p>
+<p>The taste of the extract as described by the panel (left), and as reconstituted from the tasting of its fractions (right):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig <span class="ot">&lt;-</span> <span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> <span class="st">"man/figures/README-informed-tasting.svg"</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">include_graphics</span>(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><img src="man/figures/README-informed-tasting.svg" style="width:100.0%"></p>
@@ -331,15 +331,16 @@ div.csl-indent {
 </tr>
 </tbody>
 </table>
-<p>The raw LC-MS, CAD and NMR files of the study are too large to bundle and are not in the Zenodo record, which archives the processed tables.</p>
+<p>The raw files of the study are too large to bundle. The NMR spectra are at <a href="https://zenodo.org/records/14414272" class="uri">https://zenodo.org/records/14414272</a> and the LC-MS/CAD files in MassIVE (<code>MSV000096654</code>).</p>
 </section>
 <section id="differences-from-the-published-article" class="level2">
 <h2 class="anchored" data-anchor-id="differences-from-the-published-article">Differences from the published article</h2>
 <p>The defaults were revised after publication:</p>
 <ul>
-<li><code>cluster_nmr()</code> uses Euclidean instead of Canberra distance.</li>
+<li><code>cluster_nmr()</code> uses Euclidean instead of Canberra distance and excludes the whole DMSO signal and water.</li>
 <li><code>correlate_ion_taste_intensities()</code> uses Kendall’s tau_b for every pair instead of a Shapiro-Wilk pretest choosing Pearson or Kendall.</li>
 <li><code>plot_chasselas_modulation()</code> uses a BH-adjusted Pratt signed-rank test instead of an unadjusted sign test.</li>
+<li><code>plot_informed_tasting()</code> no longer weights ratings by fraction mass: the concentrations tasted were already proportional to it.</li>
 <li>Taste intensity of a fraction is the mean rating per juror instead of the sum over panels of 9 to 12 jurors. This one has no switch.</li>
 </ul>
 <p><code>inst/scripts/reproduce_publication.R</code> reruns the analyses with the article’s settings on the study data. Because of these changes and of bug fixes listed in <code>NEWS.md</code>, its outputs are not expected to match the published figures exactly.</p>

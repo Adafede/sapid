@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -190,7 +190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#afc-threshold-test-and-intensity-ratings-of-the-raw-extract" id="toc-afc-threshold-test-and-intensity-ratings-of-the-raw-extract" class="nav-link active" data-scroll-target="#afc-threshold-test-and-intensity-ratings-of-the-raw-extract">3-AFC Threshold Test and Intensity Ratings of the Raw Extract</a>
+  <li><a href="#afc-threshold-test-and-intensity-ratings-of-the-extract" id="toc-afc-threshold-test-and-intensity-ratings-of-the-extract" class="nav-link active" data-scroll-target="#afc-threshold-test-and-intensity-ratings-of-the-extract">3-AFC Threshold Test and Intensity Ratings of the Extract</a>
   <ul class="collapse">
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
@@ -208,11 +208,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 
-<section id="afc-threshold-test-and-intensity-ratings-of-the-raw-extract" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="afc-threshold-test-and-intensity-ratings-of-the-raw-extract">3-AFC Threshold Test and Intensity Ratings of the Raw Extract</h2>
+<section id="afc-threshold-test-and-intensity-ratings-of-the-extract" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="afc-threshold-test-and-intensity-ratings-of-the-extract">3-AFC Threshold Test and Intensity Ratings of the Extract</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>3-alternative forced choice (3-AFC) detection test over an ascending concentration series of the raw extract, with juror intensity ratings and free descriptors at each concentration. AFC counts are panel totals per concentration and are repeated on every juror row of that concentration.</p>
+<p>3-alternative forced choice (3-AFC) detection test over an ascending concentration series of the extract, with juror intensity ratings and free descriptors at each concentration. AFC counts are panel totals per concentration and are repeated on every juror row of that concentration.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -227,7 +227,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 concentration
 </dt>
 <dd>
-Raw extract concentration in mg/L
+Extract concentration in mg/L
 </dd>
 <dt>
 jury
@@ -263,7 +263,8 @@ Panel count of 3-AFC responses at this concentration
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>There is one row per free descriptor: a juror who gave several descriptors at a concentration has the same <code>value</code> on each row, and a juror who gave none has no row, so that juror’s intensity rating at that concentration is not in the table (at 0.01 mg/L, 5 of the 12 jurors have rows). Intensities summarized from this table at low concentrations are therefore those of the jurors who perceived something they could name.</p>
+<p>The extract tasted is the ethanolic fraction of the vacuum liquid chromatography (<code>V_03</code> in fractions), from which the fractions <code>M_01</code> to <code>M_82</code> were made, not the crude extract.</p>
+<p>There is one row per free descriptor: a juror who gave several descriptors at a concentration has the same <code>value</code> on each row. Only jurors whose 3-AFC answer was correct have rows, so the number of jurors at a concentration equals <code>afc_correct</code> (5 of 12 at 0.01 mg/L). Near and below the threshold most correct answers are guesses, and the intensities of the other jurors are not in the table.</p>
 </section>
 <section id="source" class="level3">
 <h3 class="anchored" data-anchor-id="source">Source</h3>

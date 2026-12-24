@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
@@ -269,7 +269,7 @@ window.Quarto = {
   complete_grid = TRUE,
   normalize_panelists = FALSE,
   taste_scales = c(BITTER = 300, PUNGENT = 100),
-  ylim_vals = c(0, 100),
+  ylim_vals = c(0, 10),
   target_class = "iridoid",
   target_taste = "BITTER"
 )
@@ -459,7 +459,7 @@ Named numeric vector of positive divisors applied to ion intensities in the thir
 <code id="ylim_vals">ylim_vals</code>
 </td>
 <td>
-Optional numeric length-2 y-axis limits for the second figure (default <code>c(0, 100)</code>).
+Optional numeric length-2 y-axis limits for the second figure (default <code>c(0, 10)</code>, the rating scale).
 </td>
 </tr>
 <tr>

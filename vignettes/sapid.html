@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Adriano Rutz">
-<meta name="dcterms.date" content="2026-12-23">
+<meta name="dcterms.date" content="2026-12-24">
 
 <title>General comments about the use of SAPID – sapid</title>
 <style>
@@ -124,15 +124,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     document.body.classList.add('hypothesis-enabled');
   });
 </script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 <meta name="citation_title" content="General comments about the use of SAPID">
 <meta name="citation_author" content="Adriano Rutz">
-<meta name="citation_publication_date" content="2026-12-23">
-<meta name="citation_cover_date" content="2026-12-23">
+<meta name="citation_publication_date" content="2026-12-24">
+<meta name="citation_cover_date" content="2026-12-24">
 <meta name="citation_year" content="2026">
-<meta name="citation_online_date" content="2026-12-23">
+<meta name="citation_online_date" content="2026-12-24">
 <meta name="citation_fulltext_html_url" content="https://adafede.github.io/sapid/vignettes/sapid.html">
 <meta name="citation_language" content="en">
 </head>
@@ -242,7 +242,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 23, 2026</p>
+      <p class="date">December 24, 2026</p>
     </div>
   </div>
   
@@ -301,14 +301,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>One English vocabulary; descriptors used by a single juror dropped</td>
 </tr>
 <tr class="odd">
-<td>Raw extract</td>
+<td>Extract</td>
 <td><code>plot_concentration()</code></td>
 <td>3-AFC detection threshold and descriptors per concentration</td>
 </tr>
 <tr class="even">
 <td>Fractions, sensory</td>
 <td><code>plot_napping()</code>, <code>plot_descriptors_network()</code>, <code>plot_matrices()</code>, <code>plot_chasselas_variation()</code>, <code>plot_chasselas_modulation()</code>, <code>plot_informed_tasting()</code></td>
-<td>Sensory maps, wine modulation tests, mass-weighted taste composition</td>
+<td>Sensory maps, wine modulation tests, taste composition</td>
 </tr>
 <tr class="odd">
 <td>Fractions, chemistry</td>
@@ -327,15 +327,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="reading-the-results">Reading the results</h2>
 <ul>
 <li><strong>Taste intensity of a fraction</strong> is the mean rating per juror who tasted it. Panels had 9 to 12 jurors depending on the session, so sums are not comparable between fractions.</li>
+<li><strong>Ratings are not corrected for the concentration tasted.</strong> Fractions were presented in proportion to their mass, 50 times more dilute in <code>session_03</code> and 2 times more concentrated in <code>session_07</code> (see <code>?profiles</code>).</li>
 <li><strong>Ion-taste correlations are a screen.</strong> Every ion is tested against every taste in every window of 5 to 9 adjacent fractions. With the default <code>fdr_scope = "window"</code>, <code>p_adjusted</code> is corrected only within one window and does not control the false discovery rate of the whole analysis; on the study data nothing passes 0.05 under <code>"taste"</code> or <code>"global"</code>. Treat retained ions as candidates to confirm by isolation and tasting.</li>
 <li><strong>The detection threshold</strong> is the concentration at which half of the panel detects the extract beyond guessing (2/3 correct in a 3-AFC test). It comes from seven concentrations and twelve responses each.</li>
 <li><strong>Wine modulation tests</strong> are adjusted over all taste x fraction-group tests; on the bundled data none remains below 0.05.</li>
-<li><strong>Intensity ratings of the raw extract</strong> exist only for jurors who named a descriptor (see <code>?concentration_afc</code>).</li>
+<li><strong>Intensity ratings of the extract</strong> exist only for jurors whose 3-AFC answer was correct (see <code>?concentration_afc</code>).</li>
 </ul>
 </section>
 <section id="differences-from-the-published-article" class="level2">
 <h2 class="anchored" data-anchor-id="differences-from-the-published-article">Differences from the published article</h2>
-<p>The defaults were revised after publication. <code>cluster_nmr()</code> uses Euclidean instead of Canberra distance, <code>correlate_ion_taste_intensities()</code> uses Kendall’s tau for every pair instead of choosing Pearson or Kendall from a normality pretest, <code>plot_chasselas_modulation()</code> uses an adjusted Pratt signed-rank test instead of an unadjusted sign test, and taste intensities are means instead of sums. <code>inst/scripts/reproduce_publication.R</code> reruns the analyses with the article’s settings where a switch exists; <code>NEWS.md</code> lists every change.</p>
+<p>The defaults were revised after publication. <code>cluster_nmr()</code> uses Euclidean instead of Canberra distance, <code>correlate_ion_taste_intensities()</code> uses Kendall’s tau for every pair instead of choosing Pearson or Kendall from a normality pretest, <code>plot_chasselas_modulation()</code> uses an adjusted Pratt signed-rank test instead of an unadjusted sign test, <code>plot_informed_tasting()</code> no longer weights ratings by fraction mass, and taste intensities are means instead of sums. <code>inst/scripts/reproduce_publication.R</code> reruns the analyses with the article’s settings where a switch exists; <code>NEWS.md</code> lists every change.</p>
 
 
 </section>
@@ -343,13 +344,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{rutz2026,
   author = {Rutz, Adriano},
   title = {General Comments about the Use of {SAPID}},
-  date = {2026-12-23},
+  date = {2026-12-24},
   url = {https://adafede.github.io/sapid/vignettes/sapid.html},
   langid = {en}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-rutz2026" class="csl-entry quarto-appendix-citeas" role="listitem">
 Rutz, Adriano. 2026. <span>“General Comments about the Use of
-SAPID.”</span> December 23. <a href="https://adafede.github.io/sapid/vignettes/sapid.html">https://adafede.github.io/sapid/vignettes/sapid.html</a>.
+SAPID.”</span> December 24. <a href="https://adafede.github.io/sapid/vignettes/sapid.html">https://adafede.github.io/sapid/vignettes/sapid.html</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {

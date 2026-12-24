@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
@@ -287,7 +287,7 @@ Integer number of forced-choice alternatives (default <code>3L</code> for 3-AFC,
 <p style="text-align: center;">
 </p><p><code class="reqn">P(c) = + (1 - ), ((_{10} c - )),= 1/m,</code></p>
 <p>fitted by penalized binomial maximum likelihood with penalty <span class="math inline">\(\tfrac{\lambda}{2}(\log\beta)^2\)</span>, <span class="math inline">\(\lambda = 0.05\)</span>, which keeps the slope finite when no concentration lies on the rising part of the curve. The band is the delta-method 95% interval on the linear predictor. The threshold <span class="math inline">\(10^{\mu}\)</span> (vertical line) is the concentration at which <span class="math inline">\(P = (1 + \gamma)/2\)</span>. A warning is raised when it lies outside the tested range.</p>
-<p>The input holds an intensity rating only for jurors who gave a descriptor at that concentration (see concentration_afc), so the intensity panel shows those jurors only and prints their number out of the whole panel above each distribution. At low concentrations it overstates the intensity perceived by the panel.</p>
+<p>The input holds an intensity rating only for jurors whose 3-AFC answer was correct at that concentration (see concentration_afc), so the intensity panel shows those jurors only and prints their number out of the panel above each distribution. At low concentrations it overstates the intensity perceived by the panel, and some of those answers are correct guesses.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>
@@ -302,7 +302,7 @@ Integer number of forced-choice alternatives (default <code>3L</code> for 3-AFC,
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_concentration</span>(<span class="at">output =</span> out)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "/tmp/RtmpJ8YPhP/file1f8c551f23f6.pdf"</code></pre>
+<pre><code>[1] "/tmp/RtmpDIBjsk/file21615a33723a.pdf"</code></pre>
 </div>
 </div>
 

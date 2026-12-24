@@ -75,7 +75,7 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -186,14 +186,20 @@ ul.task-list li input[type="checkbox"] {
 <li><code>correlate_ion_taste_intensities()</code>: new <code>correlation_method</code>, default <code>"kendall"</code> (Kendall’s tau_b for every pair). <code>"auto"</code> is the previous behavior, a Shapiro-Wilk pretest choosing Pearson or Kendall. On the author’s study data (not distributed), rows with per-window adjusted p &lt; 0.05 went from 45048 to 42001.</li>
 <li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>: the <code>min_width</code> detection filter counted runs over MZmine column order instead of adjacent fractions. On the author’s study data, retained feature rows went from 179489 to 195821.</li>
 <li><code>plot_correlations()</code>: the second figure showed, for each ion, the window with the highest correlation among all windows. It now shows the window holding the largest summed area of the ion, chosen without reference to the taste.</li>
-<li><code>plot_chasselas_modulation()</code>: p-values are adjusted over all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> none remains below 0.05. <code>p_adjust = "none"</code> gives the previous stars.</li>
+<li><code>plot_chasselas_modulation()</code>: p-values are adjusted over all taste x group tests (<code>p_adjust = "BH"</code>); on <code>chasselas</code> none remains below 0.05. <code>p_adjust = "none"</code> gives unadjusted p-values.</li>
 <li><code>plot_informed_tasting()</code>: in the classical tasting a juror’s single intensity rating is shared between the descriptors that juror gave instead of being counted once per descriptor (<code>BITTER</code> goes from 85.7% to 91.6% on <code>concentration_afc</code>). The raw tasting table needs a <code>jury</code> column. New <code>raw_concentration</code> (default 3.10 mg/L); missing fraction masses warn.</li>
+<li><code>plot_informed_tasting()</code>: ratings are no longer multiplied by the fraction mass, which the concentrations tasted already followed (<code>BITTER</code> goes from 40.5% to 37.5% on <code>profiles</code>). <code>mass_weighted = TRUE</code> gives the published weighting.</li>
 <li><code>cluster_nmr()</code>:
 <ul>
 <li>peak positions were merged by chaining neighbors closer than <code>peak_width_ppm</code>, so a crowded region of any width became one integration window. Groups now span at most <code>peak_width_ppm</code>.</li>
 <li>fraction labels came from the order of <code>experiments_fractions</code> instead of the spectra, so unsorted input mislabeled clusters.</li>
 <li>spectral traces were sums over 0.001 ppm bins holding unequal numbers of points and oscillated from bin to bin; sums are rescaled to the median bin size.</li>
+<li><code>range_exclude_area</code> accepts several ranges and defaults to 2.45–2.55 and 3.25–3.45 ppm. The previous 2.5–2.6 ppm cut the residual DMSO signal (2.51 ppm) in two and left water (3.34 ppm) in, so both drove the normalization and the clusters. On the study spectra the clusters change and are closer to the published <code>groups</code>, without being identical.</li>
 </ul></li>
+<li><code>plot_correlations()</code>: <code>ylim_vals</code> defaults to <code>c(0, 10)</code>, the scale of the mean ratings, instead of <code>c(0, 100)</code>, and zooms without dropping points from the regression lines.</li>
+<li><code>plot_chasselas_modulation()</code>: Pratt p-values are exact below 50 pairs. The normal approximation could be smaller than any attainable p-value when many differences are zero. On <code>chasselas</code> the smallest adjusted p-value goes from 0.13 to 0.10.</li>
+<li><code>plot_descriptors_network()</code>: a term identical to its harmonized descriptor was counted twice in the node size (<code>VEGETAL</code> 24 instead of 12, <code>BITTER</code> 383 instead of 352).</li>
+<li><code>correlate_ion_taste_intensities()</code> and <code>plot_correlations()</code>: with <code>complete_grid = TRUE</code>, a tasted fraction without any consistent descriptor is kept at the baseline instead of being dropped.</li>
 <li><code>plot_concentration()</code>: taste totals are computed from the raw ratings. A single concentration is an error, a threshold outside the tested range warns, and no confidence band is drawn when the Hessian is singular.</li>
 </ul>
 </section>
@@ -205,6 +211,9 @@ ul.task-list li input[type="checkbox"] {
 <li><code>pkendall_lut()</code>: numerical underflow in the upper tail.</li>
 <li><code>plot_correlations()</code>: no Cartesian join with annotations; resolved isomers are kept apart in the second figure; ties between candidates are broken by <code>id_ion</code>; missing <code>p_adjusted</code> or <code>correlation</code> are dropped.</li>
 <li><code>plot_napping()</code>: new <code>seed = 1L</code>, with <code>.Random.seed</code> and <code>par()</code> restored on exit; an odd number of coordinate columns is an error.</li>
+<li><code>plot_concentration()</code>, <code>plot_informed_tasting()</code> and the second figure of <code>plot_correlations()</code>: axis, title and legend text no longer runs over the figure edge or over other labels.</li>
+<li><code>plot_concentration()</code>: 3-AFC counts that differ between the rows of a concentration are an error; the first row was used.</li>
+<li><code>.xlsx</code> import: an error cell (e.g.&nbsp;<code>#N/A</code>) is missing instead of turning its column into text, which removed that descriptor from the profiles.</li>
 <li>MZmine area columns without <code>_M_&lt;n&gt;</code> in the file name, and sessions outside 1 to 8 in <code>get_session_info()</code>, are errors.</li>
 <li>Unexpected warnings and errors are no longer silenced inside the package.</li>
 </ul>
@@ -214,8 +223,10 @@ ul.task-list li input[type="checkbox"] {
 <ul>
 <li><code>fdr_scope = "window"</code> (default) is a per-window screen, not control of the false discovery rate over the analysis: on the author’s study data (not distributed) no test passes 0.05 under <code>"taste"</code> or <code>"global"</code>. Retained rows are called “screened” instead of “significant”.</li>
 <li><code>plot_correlations()</code>: with <code>greiner_kendall = TRUE</code>, <code>min_corr = 0.95</code> applies to sin(pi / 2 * tau), i.e.&nbsp;to Kendall’s tau &gt; 0.798.</li>
-<li><code>plot_concentration()</code>: the intensity panel prints how many jurors have a rating at each concentration; <code>concentration_afc</code> has no rows for jurors who gave no descriptor.</li>
-<li>The Zenodo record holds the processed tables, not the raw data. AFC means alternative forced choice. The NMR distance is Euclidean on square-root areas, not Hellinger.</li>
+<li><code>plot_concentration()</code>: the intensity panel prints how many jurors have a rating at each concentration; <code>concentration_afc</code> has rows only for jurors whose 3-AFC answer was correct.</li>
+<li><code>?profiles</code>: fractions were tasted at concentrations proportional to their mass, diluted 50 times in <code>session_03</code> and concentrated 2 times in <code>session_07</code>. Ratings are not corrected for the dilution.</li>
+<li>The Chasselas wine was tasted before and after the fractions, which were not added to it.</li>
+<li>The Zenodo record of the package holds the processed tables. The raw NMR spectra are at <a href="https://zenodo.org/records/14414272" class="uri">https://zenodo.org/records/14414272</a>. AFC means alternative forced choice. The NMR distance is Euclidean on square-root areas, not Hellinger.</li>
 <li><code>inst/scripts/reproduce_publication.R</code> reruns the NMR clustering, ion-taste correlation and Chasselas modulation with the article’s settings (Canberra distance, Shapiro-Wilk pretest, unadjusted sign test).</li>
 <li><code>plot_profiles()</code>: the <code>*_extract</code> arguments are deprecated and warn.</li>
 </ul>

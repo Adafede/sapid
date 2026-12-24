@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -212,7 +212,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="unnumbered anchored" data-anchor-id="plot-classical-vs.-chemically-informed-tasting-treemaps">Plot classical vs.&nbsp;chemically informed tasting treemaps</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Compare relative taste descriptor proportions between classical raw extract tasting and mass-weighted chemically informed fraction tasting using side-by-side treemaps.</p>
+<p>Compare relative taste descriptor proportions between the classical tasting of the extract and the chemically informed tasting of its fractions using side-by-side treemaps.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -223,7 +223,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
   normalize_panelists = TRUE,
-  raw_concentration = 3.1
+  raw_concentration = 3.1,
+  mass_weighted = FALSE
 )
 </code></pre>
 </section>
@@ -235,7 +236,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <code id="file_fractions_mass">file_fractions_mass</code>
 </td>
 <td>
-Optional path or <code>data.frame</code> of fraction masses (defaults to built-in fractions).
+Optional path or <code>data.frame</code> of fraction masses (defaults to built-in fractions), used with <code>mass_weighted = TRUE</code>.
 </td>
 </tr>
 <tr>
@@ -275,7 +276,7 @@ Minimum number of distinct jurors required to retain a harmonized taste descript
 <code id="normalize_panelists">normalize_panelists</code>
 </td>
 <td>
-Logical; if <code>TRUE</code> (default), apply RMS juror scaling before mass reconstitution.
+Logical; if <code>TRUE</code> (default), apply RMS juror scaling before averaging.
 </td>
 </tr>
 <tr>
@@ -283,14 +284,23 @@ Logical; if <code>TRUE</code> (default), apply RMS juror scaling before mass rec
 <code id="raw_concentration">raw_concentration</code>
 </td>
 <td>
-Raw extract concentration in mg/L whose free descriptors form the classical tasting panel (default <code>3.10</code>).
+Extract concentration in mg/L whose free descriptors form the classical tasting panel (default <code>3.10</code>).
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="mass_weighted">mass_weighted</code>
+</td>
+<td>
+Logical; if <code>TRUE</code>, weight each fraction by its mass (default <code>FALSE</code>).
 </td>
 </tr>
 </tbody></table>
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>In the classical tasting a juror gives one intensity rating and any number of free descriptors; the rating is shared equally between that juror’s descriptors. In the informed tasting the intensity of a descriptor in a fraction is the mean rating per juror who tasted the fraction, weighted by the fraction mass.</p>
+<p>In the classical tasting a juror gives one intensity rating and any number of free descriptors; the rating is shared equally between that juror’s descriptors. In the informed tasting the intensity of a descriptor in a fraction is the mean rating per juror who tasted the fraction, summed over fractions.</p>
+<p>The bundled profiles were rated on fractions presented at concentrations proportional to their mass, so the ratings already carry the mass and are not weighted by default. <code>mass_weighted = TRUE</code>, the published method, counts it twice on these data; it is meant for fractions all tasted at the same concentration. The dilution of <code>session_03</code> and the concentration of <code>session_07</code> are not corrected.</p>
 </section>
 <section id="value" class="level3">
 <h3 class="anchored" data-anchor-id="value">Value</h3>
@@ -305,7 +315,7 @@ Raw extract concentration in mg/L whose free descriptors form the classical tast
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "/tmp/RtmpI10Sjb/file1e513a0dd9d8.pdf"</code></pre>
+<pre><code>[1] "/tmp/RtmpZ2Zt0Z/file203d76f3c801.pdf"</code></pre>
 </div>
 </div>
 

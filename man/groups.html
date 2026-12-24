@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -212,7 +212,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="unnumbered anchored" data-anchor-id="nmr-cluster-assignments-of-fractions">NMR Cluster Assignments of Fractions</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Cluster of each fraction from <code>cluster_nmr()</code> (Ward linkage on square-root-transformed 1H NMR peak areas, <code>k = 7</code>). The cluster is encoded by its plot color.</p>
+<p>Published cluster of each fraction (Ward linkage on square-root-transformed 1H NMR peak areas, <code>k = 7</code>). The cluster is encoded by its plot color.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -239,7 +239,7 @@ Fraction number (e.g., <code>17</code>)
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>Used by <code>plot_chromatograms()</code> to color fractions.</p>
+<p>Used by <code>plot_chromatograms()</code> to color fractions. These are the clusters of the article, on which the tasting sessions were based; <code>cluster_nmr()</code> does not return the same clusters on the public spectra, with its defaults or with Canberra distance.</p>
 </section>
 <section id="source" class="level3">
 <h3 class="anchored" data-anchor-id="source">Source</h3>

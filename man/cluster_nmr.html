@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -239,7 +239,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   ppm_min = 0,
   ppm_max = 14.85,
   area_min = 0,
-  range_exclude_area = c(2.5, 2.6),
+  range_exclude_area = list(c(2.45, 2.55), c(3.25, 3.45)),
   range_without_peaks = c(0, 0.4),
   ylim = c(0, 5e+10),
   dist_method = c("euclidean", "canberra")
@@ -350,7 +350,7 @@ Minimum integrated peak area threshold (default <code>0</code>).
 <code id="range_exclude_area">range_exclude_area</code>
 </td>
 <td>
-Numeric length-2 ppm range excluded from normalization and clustering.
+Numeric length-2 ppm range, or list of such ranges, excluded from normalization and clustering.
 </td>
 </tr>
 <tr>
@@ -383,7 +383,7 @@ Distance metric on square-root-transformed peak areas: <code>“euclidean”</co
 <h3 class="anchored" data-anchor-id="details">Details</h3>
 <ol>
 <li>
-<p>Spectra are phased and interpolated to a common axis. <code>range_exclude_area</code> (e.g., residual DMSO-d6 at 2.5–2.6 ppm) is removed before each spectrum is normalized to its total area (<code>AlpsNMR::nmr_normalize()</code>), so that the solvent signal does not drive the normalization.</p>
+<p>Spectra are phased and interpolated to a common axis. <code>range_exclude_area</code> (by default the residual DMSO-d6 signal at 2.51 ppm and water at 3.34 ppm) is removed before each spectrum is normalized to its total area (<code>AlpsNMR::nmr_normalize()</code>), so that these signals do not drive the normalization and the clusters. Sugar protons that overlap with water are removed with it.</p>
 </li>
 <li>
 <p>Detected peak positions are grouped in order of chemical shift, a group spanning at most <code>peak_width_ppm</code>, and each group is integrated once over a window centered on its midpoint. Windows of neighboring groups can overlap by up to half of <code>peak_width_ppm</code>.</p>

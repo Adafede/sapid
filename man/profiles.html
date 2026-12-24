@@ -110,7 +110,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+<style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
 
 
 </head>
@@ -264,6 +264,7 @@ Intensity rating on the 0–10 scale
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
 <p><code style="white-space: pre;">session_&lt;k&gt;</code> labels the tasting session of fraction cluster <code>k</code> (<code>session_01</code> = fractions 17–21, …, <code>session_07</code> = fractions 64–71), not the chronological order; see <code>get_session_info()</code>.</p>
+<p>Fractions were not tasted at one concentration. Each was presented at 3 mg/L multiplied by its mass share of the fractionated extract, then diluted 50 times in <code>session_03</code> and concentrated 2 times in <code>session_07</code> (section 4.4.4 of the article). Ratings therefore already depend on the mass of the fraction, they are not corrected for the dilution, and they are not directly comparable between these sessions and the others.</p>
 <p>Missing or empty harmonized values indicate descriptors that could not be consistently mapped across panelists or were deemed non-informative (e.g., <code>“RIEN”</code> meaning <code>“nothing”</code>). Use <code>!is.na(taste_harmonized) &amp; taste_harmonized != ““</code> to filter for valid descriptors in analyses.</p>
 </section>
 <section id="source" class="level3">

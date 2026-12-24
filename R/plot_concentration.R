@@ -17,11 +17,11 @@
 #' \eqn{P = (1 + \gamma)/2}. A warning is raised when it lies outside the
 #' tested range.
 #'
-#' The input holds an intensity rating only for jurors who gave a descriptor at
-#' that concentration (see [concentration_afc]), so the intensity panel shows
-#' those jurors only and prints their number out of the whole panel above each
-#' distribution. At low concentrations it overstates the intensity perceived
-#' by the panel.
+#' The input holds an intensity rating only for jurors whose 3-AFC answer was
+#' correct at that concentration (see [concentration_afc]), so the intensity
+#' panel shows those jurors only and prints their number out of the panel above
+#' each distribution. At low concentrations it overstates the intensity
+#' perceived by the panel, and some of those answers are correct guesses.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_0092 Data visualisation
@@ -76,7 +76,7 @@ plot_concentration <- function(
     scale_color_concentration() +
     ggplot2::theme_minimal() +
     ggplot2::xlab(label = "Concentration [mg/L]") +
-    ggplot2::ylab(label = "Intensity (jurors naming a descriptor)") +
+    ggplot2::ylab(label = "Intensity (correct answers only)") +
     ggplot2::theme(
       legend.position = "none",
       text = ggplot2::element_text(face = "bold")
@@ -201,6 +201,20 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     stop("plot_concentration(): input data is empty.", call. = FALSE)
   }
 
+  conc_num <- as.numeric(prepared$concentration)
+  afc_counts <- unique(data.frame(
+    conc_num,
+    prepared$afc_correct,
+    prepared$afc_total
+  ))
+  if (anyDuplicated(afc_counts$conc_num) > 0L) {
+    stop(
+      "plot_concentration(): 'afc_correct' and 'afc_total' must be panel ",
+      "totals, identical on all rows of a concentration.",
+      call. = FALSE
+    )
+  }
+
   prepared$correct_percent <- ifelse(
     prepared$afc_total > 0,
     prepared$afc_correct / prepared$afc_total,
@@ -229,9 +243,14 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     panel_ratings$concentration,
     function(j) length(unique(j))
   )
+  rated_conc <- as.numeric(names(n_rated))
   panel_n <- data.frame(
-    concentration = as.numeric(names(n_rated)),
-    label = paste0(n_rated, "/", length(unique(prepared$jury))),
+    concentration = rated_conc,
+    label = paste0(
+      n_rated,
+      "/",
+      afc_counts$prepared.afc_total[match(rated_conc, afc_counts$conc_num)]
+    ),
     stringsAsFactors = FALSE
   )
 

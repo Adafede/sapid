@@ -442,29 +442,36 @@ expect_identical(pratt_wilcox_pvalue(c(5, 5, 5), md = 5), 1)
 expect_identical(pratt_wilcox_pvalue(c(0, 0, NA_real_), md = 0), 1)
 
 # Hand-calculated Pratt test with n0 = 2 zeros and 4 non-zero diffs:
-# Expected Pratt (1959) test for c(0, 0, 1, 2, 2, -4):
-# |d| ranks (1.5, 1.5, 3, 4.5, 4.5, 6), positive rank sum 12, mean 9,
-# zero/tie-corrected variance 513/24, continuity-corrected z of 2.5 / sqrt(513/24).
-d_pratt <- c(0, 0, 1, 2, 2, -4)
-expected_p_pratt <- 2 * stats::pnorm(2.5 / sqrt(513 / 24), lower.tail = FALSE)
+# |d| ranks of c(0, 0, 1, 2, 2, -4) are (1.5, 1.5, 3, 4.5, 4.5, 6); 10 of the
+# 16 sign assignments give a positive rank sum as far from 9 as the observed 12.
 expect_equal(
-  pratt_wilcox_pvalue(d_pratt, md = 0),
-  expected_p_pratt,
+  pratt_wilcox_pvalue(c(0, 0, 1, 2, 2, -4)),
+  10 / 16,
+  tolerance = 1e-12
+)
+# Five positive differences cannot give less than 2 / 2^5, whatever the number
+# of zeros.
+expect_equal(
+  pratt_wilcox_pvalue(c(rep(0, 20L), 1:5)),
+  2 / 2^5,
   tolerance = 1e-12
 )
 
-# Independent oracle: conditional on the observed ranks, W+ has mean
-# sum(r) / 2 and variance sum(r^2) / 4 over the non-zero ranks (Pratt 1959),
-# which must equal the closed-form zero and tie corrections.
+# Independent oracles: enumeration of all sign assignments of the non-zero
+# ranks for small panels, and the normal approximation (Pratt 1959) with mean
+# sum(r) / 2 and variance sum(r^2) / 4 for large ones.
 pratt_oracle <- function(d) {
-  r_all <- rank(abs(d), ties.method = "average")
-  r <- r_all[d != 0]
-  z <- (abs(sum(r[d[d != 0] > 0]) - sum(r) / 2) - 0.5) / sqrt(sum(r^2) / 4)
-  if (z <= 0) 1 else 2 * stats::pnorm(-z)
+  r <- rank(abs(d), ties.method = "average")[d != 0]
+  dev <- sum(r[d[d != 0] > 0]) - sum(r) / 2
+  if (length(d) >= 50L) {
+    return(min(1, 2 * stats::pnorm(-(abs(dev) - 0.5) / sqrt(sum(r^2) / 4))))
+  }
+  signs <- as.matrix(expand.grid(rep(list(0:1), length(r))))
+  mean(abs(signs %*% r - sum(r) / 2) >= abs(dev) - 1e-9)
 }
 set.seed(20261126L)
 for (i in 1:50) {
-  d_rand <- round(stats::rnorm(sample(5:30, 1L), mean = 0.3), 0)
+  d_rand <- round(stats::rnorm(sample(c(5:12, 60L), 1L), mean = 0.3), 0)
   if (any(d_rand != 0)) {
     expect_equal(
       pratt_wilcox_pvalue(d_rand),

@@ -140,11 +140,11 @@ plot_chasselas_variation <- function(
 
 #' Plot Chasselas sensory taste modulation
 #'
-#' Compute before/after rating differences (`delta`) for Chasselas sensory
-#' sessions, evaluate two-sided paired tests around median zero using Pratt's
-#' zero-preserving signed-rank test (or exact binomial sign test), adjust the
-#' p-values of all taste x group tests for multiplicity, and save a 2-panel
-#' violin/jitter summary figure.
+#' Compute the rating differences (`delta`) of a Chasselas wine tasted before
+#' and after the fractions of each session, evaluate two-sided paired tests
+#' around median zero using Pratt's zero-preserving signed-rank test (or exact
+#' binomial sign test), adjust the p-values of all taste x group tests for
+#' multiplicity, and save a 2-panel violin/jitter summary figure.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_0092 Data visualisation
@@ -153,7 +153,8 @@ plot_chasselas_variation <- function(
 #'   built-in [chasselas]).
 #' @param output Output PDF file path.
 #' @param test_method Paired test method: `"pratt"` (default, Pratt's
-#'   zero-preserving Wilcoxon signed-rank test) or `"sign"` (binomial sign test).
+#'   zero-preserving Wilcoxon signed-rank test, exact below 50 pairs and by
+#'   normal approximation above) or `"sign"` (binomial sign test).
 #' @param p_adjust Multiplicity adjustment across all taste x group tests,
 #'   passed to [stats::p.adjust()] (default `"BH"`). `"none"` gives
 #'   unadjusted p-values.

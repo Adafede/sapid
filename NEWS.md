@@ -26,7 +26,7 @@
   taste.
 - `plot_chasselas_modulation()`: p-values are adjusted over all taste x group
   tests (`p_adjust = "BH"`); on `chasselas` none remains below 0.05.
-  `p_adjust = "none"` gives the previous stars.
+  `p_adjust = "none"` gives unadjusted p-values.
 - `plot_informed_tasting()`: in the classical tasting a juror's single
   intensity rating is shared between the descriptors that juror gave instead
   of being counted once per descriptor (`BITTER` goes from 85.7% to 91.6% on
@@ -41,6 +41,22 @@
   - spectral traces were sums over 0.001 ppm bins holding unequal numbers of
     points and oscillated from bin to bin; sums are rescaled to the median bin
     size.
+  - `range_exclude_area` defaults to 2.45--2.55 ppm. The previous 2.5--2.6 ppm
+    cut the residual DMSO signal (2.51 ppm) in two and left 9 to 20% of the
+    normalization area to it. On the study spectra the clusters change.
+- `plot_correlations()`: `ylim_vals` defaults to `c(0, 10)`, the scale of the
+  mean ratings, instead of `c(0, 100)`, and zooms without dropping points from
+  the regression lines.
+- `plot_chasselas_modulation()`: Pratt p-values are exact below 50 pairs. The
+  normal approximation could be smaller than any attainable p-value when many
+  differences are zero. On `chasselas` the smallest adjusted p-value goes from
+  0.13 to 0.10.
+- `plot_descriptors_network()`: a term identical to its harmonized descriptor
+  was counted twice in the node size (`VEGETAL` 24 instead of 12, `BITTER` 383
+  instead of 352).
+- `correlate_ion_taste_intensities()` and `plot_correlations()`: with
+  `complete_grid = TRUE`, a tasted fraction without any consistent descriptor
+  is kept at the baseline instead of being dropped.
 - `plot_concentration()`: taste totals are computed from the raw ratings.
   A single concentration is an error, a threshold outside the tested range
   warns, and no confidence band is drawn when the Hessian is singular.
@@ -59,6 +75,10 @@
   `id_ion`; missing `p_adjusted` or `correlation` are dropped.
 - `plot_napping()`: new `seed = 1L`, with `.Random.seed` and `par()` restored
   on exit; an odd number of coordinate columns is an error.
+- `plot_concentration()`: 3-AFC counts that differ between the rows of a
+  concentration are an error; the first row was used.
+- `.xlsx` import: an error cell (e.g. `#N/A`) is missing instead of turning its
+  column into text, which removed that descriptor from the profiles.
 - MZmine area columns without `_M_<n>` in the file name, and sessions outside
   1 to 8 in `get_session_info()`, are errors.
 - Unexpected warnings and errors are no longer silenced inside the package.
@@ -72,9 +92,16 @@
 - `plot_correlations()`: with `greiner_kendall = TRUE`, `min_corr = 0.95`
   applies to sin(pi / 2 \* tau), i.e. to Kendall's tau > 0.798.
 - `plot_concentration()`: the intensity panel prints how many jurors have a
-  rating at each concentration; `concentration_afc` has no rows for jurors who
-  gave no descriptor.
-- The Zenodo record holds the processed tables, not the raw data. AFC means
+  rating at each concentration; `concentration_afc` has rows only for jurors
+  whose 3-AFC answer was correct.
+- `?profiles`: fractions were tasted at concentrations proportional to their
+  mass, diluted 50 times in `session_03` and concentrated 2 times in
+  `session_07`. Ratings are not corrected for it, and the mass weight of
+  `plot_informed_tasting()` counts the mass twice.
+- The Chasselas wine was tasted before and after the fractions, which were not
+  added to it.
+- The Zenodo record of the package holds the processed tables. The raw NMR
+  spectra are at <https://zenodo.org/records/14414272>. AFC means
   alternative forced choice. The NMR distance is Euclidean on square-root
   areas, not Hellinger.
 - `inst/scripts/reproduce_publication.R` reruns the NMR clustering, ion-taste

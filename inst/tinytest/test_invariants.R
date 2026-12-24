@@ -149,6 +149,11 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
   expect_equal(sort(unique(p_flat$data$name)), seq(1, 1.02, by = 0.001))
 }
 
+# The default exclusion covers the residual DMSO-d6 multiplet, centered at
+# 2.51 ppm in the study spectra, on both sides
+excluded <- eval(formals(cluster_nmr)$range_exclude_area)
+expect_true(excluded[1L] <= 2.47 && excluded[2L] >= 2.54)
+
 # 2. utils_stats: validation and Cholesky PD check
 expect_error(
   fit_afc_psychometric(c(1, 2), c(1, 1), c(2, 2), lambda = -0.1),

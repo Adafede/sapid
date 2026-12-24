@@ -7,10 +7,12 @@
 #' @details
 #' \enumerate{
 #'   \item Spectra are phased and interpolated to a common axis.
-#'     `range_exclude_area` (e.g., residual DMSO-d6 at 2.5--2.6 ppm) is removed
-#'     before each spectrum is normalized to its total area
-#'     (`AlpsNMR::nmr_normalize()`), so that the solvent signal does not drive
-#'     the normalization.
+#'     `range_exclude_area` (by default the residual DMSO-d6 signal at 2.51 ppm)
+#'     is removed before each spectrum is normalized to its total area
+#'     (`AlpsNMR::nmr_normalize()`), so that this signal does not drive the
+#'     normalization. Water (3.34 ppm in DMSO-d6) is not removed: it overlaps
+#'     with sugar protons, and in the study spectra it holds 20 to 60% of the
+#'     remaining area, so it influences the normalization and the clusters.
 #'   \item Detected peak positions are grouped in order of chemical shift, a
 #'     group spanning at most `peak_width_ppm`, and each group is integrated
 #'     once over a window centered on its midpoint. Windows of neighboring
@@ -124,7 +126,7 @@ cluster_nmr <- function(
   ppm_min = 0,
   ppm_max = 14.85,
   area_min = 0,
-  range_exclude_area = c(2.5, 2.6),
+  range_exclude_area = c(2.45, 2.55),
   range_without_peaks = c(0, 0.4),
   ylim = c(0, 5E10),
   dist_method = c("euclidean", "canberra")

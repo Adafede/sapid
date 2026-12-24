@@ -80,6 +80,9 @@ need raw files that are not distributed with the package.
 - **Taste intensity of a fraction** is the mean rating per juror who tasted
   it. Panels had 9 to 12 jurors depending on the session, so sums are not
   comparable between fractions.
+- **Ratings are not corrected for the concentration tasted.** Fractions were
+  presented in proportion to their mass, 50 times more dilute in `session_03`
+  and 2 times more concentrated in `session_07` (see `?profiles`).
 - **Ion-taste correlations are a screen.** Every ion is tested against every
   taste in every window of 5 to 9 adjacent fractions. With the default
   `fdr_scope = "window"`, `p_adjusted` is corrected only within one window and
@@ -91,8 +94,8 @@ need raw files that are not distributed with the package.
   from seven concentrations and twelve responses each.
 - **Wine modulation tests** are adjusted over all taste x fraction-group
   tests; on the bundled data none remains below 0.05.
-- **Intensity ratings of the raw extract** exist only for jurors who named a
-  descriptor (see `?concentration_afc`).
+- **Intensity ratings of the raw extract** exist only for jurors whose 3-AFC
+  answer was correct (see `?concentration_afc`).
 
 ## Differences from the published article
 

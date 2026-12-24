@@ -10,8 +10,9 @@ dictionaries for taste-characterization workflows.
 All datasets originate from or are derived from the \emph{Swertia chirayita}
 case study published in \doi{10.1016/j.crfs.2025.101043},
 with these processed tables archived at
-\url{https://zenodo.org/records/14616396}. The raw spreadsheets, LC-MS and NMR
-files are not part of that record.
+\url{https://zenodo.org/records/14616396}. The raw NMR spectra are at
+\url{https://zenodo.org/records/14414272} and the raw LC-MS/CAD files in MassIVE
+(\code{MSV000096654}); the raw spreadsheets are not distributed.
 }
 \concept{EDAM:data_2048 Report}
 \concept{EDAM:topic_0154 Small molecules}

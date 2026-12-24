@@ -11,6 +11,13 @@
 #' fraction is the mean rating per juror who tasted the fraction, weighted by
 #' the fraction mass.
 #'
+#' The bundled [profiles] were rated on fractions presented at concentrations
+#' proportional to their mass, except for a dilution (`session_03`) and a
+#' concentration (`session_07`). With these data the mass weight counts the
+#' mass a second time and neither change of concentration is corrected, so the
+#' proportions follow the published method but are not those of the
+#' reconstituted extract.
+#'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_2942 Treemap visualisation

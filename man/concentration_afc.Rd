@@ -31,12 +31,16 @@ free descriptors at each concentration. AFC counts are panel totals per
 concentration and are repeated on every juror row of that concentration.
 }
 \details{
+The extract tasted is the ethanolic fraction of the vacuum liquid
+chromatography (\code{V_03} in \link{fractions}), from which the fractions \code{M_01} to
+\code{M_82} were made, not the crude extract.
+
 There is one row per free descriptor: a juror who gave several descriptors
-at a concentration has the same \code{value} on each row, and a juror who gave
-none has no row, so that juror's intensity rating at that concentration is
-not in the table (at 0.01 mg/L, 5 of the 12 jurors have rows). Intensities
-summarized from this table at low concentrations are therefore those of the
-jurors who perceived something they could name.
+at a concentration has the same \code{value} on each row. Only jurors whose 3-AFC
+answer was correct have rows, so the number of jurors at a concentration
+equals \code{afc_correct} (5 of 12 at 0.01 mg/L). Near and below the threshold
+most correct answers are guesses, and the intensities of the other jurors
+are not in the table.
 }
 \examples{
 data(concentration_afc)

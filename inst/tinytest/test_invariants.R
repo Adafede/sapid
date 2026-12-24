@@ -56,11 +56,27 @@ pivot_cols_long <- get("pivot_cols_long", envir = ns)
 
 # 1. cluster_nmr helpers: validation, clamping, palette extension, leaf order
 expect_error(
-  validate_cluster_nmr_args(2L, 0.01, 0, 10, c(2, 3), c(0, 1), area_min = -1),
+  validate_cluster_nmr_args(
+    2L,
+    0.01,
+    0,
+    10,
+    list(c(2, 3)),
+    c(0, 1),
+    area_min = -1
+  ),
   "area_min"
 )
 expect_error(
-  validate_cluster_nmr_args(2L, 0.01, 0, 10, c(2, 3), c(0, 1), ylim = c(5, 1)),
+  validate_cluster_nmr_args(
+    2L,
+    0.01,
+    0,
+    10,
+    list(c(2, 3)),
+    c(0, 1),
+    ylim = c(5, 1)
+  ),
   "ylim"
 )
 expect_error(
@@ -82,7 +98,7 @@ meta_neg <- data.frame(
   ppm_3.0 = c(9, 16),
   stringsAsFactors = FALSE
 )
-pmat_neg <- build_nmr_peak_matrix(meta_neg, c(2.5, 2.6), area_min = -10)
+pmat_neg <- build_nmr_peak_matrix(meta_neg, list(c(2.5, 2.6)), area_min = -10)
 expect_true(all(is.finite(pmat_neg)))
 expect_equal(unname(pmat_neg[1L, 1L]), 0)
 expect_equal(unname(pmat_neg[1L, 2L]), 3)
@@ -149,10 +165,16 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
   expect_equal(sort(unique(p_flat$data$name)), seq(1, 1.02, by = 0.001))
 }
 
-# The default exclusion covers the residual DMSO-d6 multiplet, centered at
-# 2.51 ppm in the study spectra, on both sides
+# The default exclusions cover, on both sides, the residual DMSO-d6 multiplet
+# and water, centered at 2.51 and 3.34 ppm in the study spectra
 excluded <- eval(formals(cluster_nmr)$range_exclude_area)
-expect_true(excluded[1L] <= 2.47 && excluded[2L] >= 2.54)
+for (signal in list(c(2.47, 2.54), c(3.30, 3.38))) {
+  expect_true(any(vapply(
+    excluded,
+    function(r) r[1L] <= signal[1L] && r[2L] >= signal[2L],
+    logical(1L)
+  )))
+}
 
 # 2. utils_stats: validation and Cholesky PD check
 expect_error(

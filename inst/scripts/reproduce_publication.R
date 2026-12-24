@@ -21,7 +21,7 @@ if (!requireNamespace("sapid", quietly = TRUE)) {
 
 # Article: clustering on square-root peak areas with Canberra distance.
 # Package default: `dist_method = "euclidean"`. The excluded range is the one
-# of the archived code; it covers only part of the DMSO signal.
+# of the archived code; it covers only part of the DMSO signal and not water.
 sapid::cluster_nmr(
   dist_method = "canberra",
   range_exclude_area = c(2.5, 2.6)

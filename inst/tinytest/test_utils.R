@@ -221,7 +221,7 @@ sheet1_xml <- paste0(
   "</row>",
   "<row r=\"4\">",
   "<c r=\"A4\" t=\"inlineStr\"><is><t>plain &lt;text&gt;</t></is></c>",
-  "<c r=\"B4\"/>",
+  "<c r=\"B4\" t=\"e\"><v>#N/A</v></c>",
   "<c r=\"C4\" t=\"b\"><v>0</v></c>",
   "</row>",
   "</sheetData></worksheet>"

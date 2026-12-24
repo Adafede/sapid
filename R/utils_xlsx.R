@@ -307,7 +307,8 @@ parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
           vals[d_pos[!is_num]] <- unescape_xml(d_raw[!is_num])
         }
       }
-      is_other <- !is_s & !is_b & !is_date
+      # Error cells (t="e", e.g. "#N/A") stay NA so the column keeps its type.
+      is_other <- !is_s & !is_b & !is_date & v_type != "e"
       if (any(is_other)) {
         vals[v_pos[is_other]] <- unescape_xml(v_raw[is_other])
       }

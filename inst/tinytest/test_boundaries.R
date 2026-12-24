@@ -115,6 +115,7 @@ no_match_cap <- capture_warnings(
   tryCatch(
     prepare_informed_tasting_plot_data(
       file_fractions_mass = data.frame(label = "M_99", mass = 1.0),
+      mass_weighted = TRUE,
       file_taste_informed = prof_it,
       min_panelists = 2L
     ),
@@ -133,6 +134,7 @@ expect_error(
       label = c("M_1", "M_2"),
       mass = c(0, 0)
     ),
+    mass_weighted = TRUE,
     file_taste_informed = prof_it,
     min_panelists = 2L
   ),

@@ -85,7 +85,7 @@ expect_error(
     0.01,
     0,
     10,
-    c(2, 3),
+    list(c(2, 3)),
     c(0, 1),
     ylim = c(0, Inf)
   ),
@@ -530,6 +530,7 @@ prof_it_ok <- data.frame(
 expect_error(
   prep_informed(
     file_fractions_mass = data.frame(label = "M_1", mass = -1),
+    mass_weighted = TRUE,
     file_taste_informed = prof_it_ok,
     min_panelists = 2L
   ),

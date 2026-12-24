@@ -204,6 +204,7 @@ expect_error(
 expect_error(
   plot_informed_tasting(
     file_fractions_mass = data.frame(label = character(0), mass = numeric(0)),
+    mass_weighted = TRUE,
     output = tempfile(fileext = ".pdf")
   ),
   "fraction mass table is empty"
@@ -483,7 +484,7 @@ expect_equal(b1$m, 14, tolerance = 1e-12)
 expect_equal(conc_res$afc_fit$gamma, 1 / 3, tolerance = 1e-12)
 expect_equal(conc_res$afc_fit$p_threshold, 2 / 3, tolerance = 1e-12)
 
-# 5c. prepare_informed_tasting_plot_data(): exact mass-weighted reconstitution
+# 5c. prepare_informed_tasting_plot_data(): exact reconstitution
 masses_toy <- data.frame(
   label = c("M_17", "M_18"),
   mass = c(10, 30),
@@ -526,9 +527,18 @@ prof_toy <- data.frame(
   value = c(2, 2, 1, 1, 5, 5),
   stringsAsFactors = FALSE
 )
+# Unweighted by default: BITTER 2 + 5, ASTRINGENT 1, masses not used
+inf_plain <- prep_informed(
+  file_taste_raw = raw_toy,
+  file_taste_informed = prof_toy,
+  normalize_panelists = FALSE
+)$taste_informed
+expect_identical(inf_plain$taste, c("BITTER", "ASTRINGENT"))
+expect_equal(inf_plain$value, c(7, 1) / 8, tolerance = 1e-12)
 inf_warn <- capture_warnings(
   prep_informed(
     file_fractions_mass = masses_toy,
+    mass_weighted = TRUE,
     file_taste_raw = raw_toy,
     file_taste_informed = prof_toy,
     min_panelists = 2L,
@@ -564,6 +574,7 @@ prof_toy_18 <- prof_toy[prof_toy$fraction == "fraction_18", ]
 prof_toy_18$jury <- c("jury_03", "jury_04")
 inf_large <- suppressWarnings(prep_informed(
   file_fractions_mass = masses_toy,
+  mass_weighted = TRUE,
   file_taste_raw = raw_toy,
   file_taste_informed = rbind(prof_toy, prof_toy_18),
   min_panelists = 2L,
@@ -572,8 +583,7 @@ inf_large <- suppressWarnings(prep_informed(
 ))
 expect_equal(inf_large$taste_informed$value, inf_res$taste_informed$value)
 # A juror's single rating is shared between the descriptors that juror gave
-inf_split <- suppressWarnings(prep_informed(
-  file_fractions_mass = masses_toy,
+inf_split <- prep_informed(
   file_taste_raw = data.frame(
     concentration = 3.10,
     jury = c("jury_01", "jury_01", "jury_02"),
@@ -584,7 +594,7 @@ inf_split <- suppressWarnings(prep_informed(
   file_taste_informed = prof_toy,
   min_panelists = 2L,
   raw_concentration = 3.10
-))
+)
 expect_equal(
   inf_split$taste_raw$value[inf_split$taste_raw$taste == "BITTER"],
   0.75,
@@ -683,11 +693,6 @@ expect_false(anyNA(sens_16$sens_colors))
 expect_identical(unname(sens_16$sens_colors["TASTE_01"]), "#777777")
 
 inf_16 <- prep_informed(
-  file_fractions_mass = data.frame(
-    label = "M_17",
-    mass = 10,
-    stringsAsFactors = FALSE
-  ),
   file_taste_raw = raw_toy,
   file_taste_informed = prof_16,
   min_panelists = 2L,

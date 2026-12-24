@@ -44,6 +44,10 @@ sapid::plot_correlations()
 # Package default: Pratt signed-rank test with BH adjustment.
 sapid::plot_chasselas_modulation(test_method = "sign", p_adjust = "none")
 
+# Article: ratings of the fractions weighted by their mass.
+# Package default: `mass_weighted = FALSE`.
+sapid::plot_informed_tasting(mass_weighted = TRUE)
+
 end <- Sys.time()
 
 message("Script finished in ", format(end - start))

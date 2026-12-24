@@ -28,7 +28,9 @@ Duplicate parallel edges (when multiple panelists assign the same descriptor
 to the same fraction, or when multiple original terms map to the same
 harmonized taste) are collapsed into a single weighted directed graph
 (\code{weight} attribute) prior to layout computation (\code{layout = "stress"}), while
-preserving total vertex in-strength (\code{size}) for node scaling.
+preserving total vertex in-strength (\code{size}) for node scaling. An original
+term identical to its harmonized descriptor is a single vertex without a
+self-loop, so that each citation is counted once.
 }
 \examples{
 \donttest{

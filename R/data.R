@@ -6,8 +6,9 @@
 #' All datasets originate from or are derived from the *Swertia chirayita*
 #' case study published in \doi{10.1016/j.crfs.2025.101043},
 #' with these processed tables archived at
-#' <https://zenodo.org/records/14616396>. The raw spreadsheets, LC-MS and NMR
-#' files are not part of that record.
+#' <https://zenodo.org/records/14616396>. The raw NMR spectra are at
+#' <https://zenodo.org/records/14414272> and the raw LC-MS/CAD files in MassIVE
+#' (`MSV000096654`); the raw spreadsheets are not distributed.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0154 Small molecules
@@ -19,8 +20,9 @@ NULL
 
 #' Chasselas Sensory Panel Taste Ratings
 #'
-#' A dataset of sensory panel ratings for Chasselas wine samples,
-#' collected during multiple sessions with multiple jurors.
+#' Ratings of the same Chasselas wine tasted blind at the beginning and at the
+#' end of each session, before and after the fractions of that session. The
+#' fractions were not added to the wine.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:data_2048 Report
@@ -29,7 +31,8 @@ NULL
 #'   \item{date}{ISO 8601 timestamp of the rating session}
 #'   \item{jury}{Juror identifier (e.g., `"jury_01"`)}
 #'   \item{product}{Product identifier
-#'     (`"product_1before"`, `"product_2after"`)}
+#'     (`"product_1before"`, `"product_2after"`), relative to the tasting of
+#'     the fractions}
 #'   \item{session}{Session identifier (e.g., `"session_06"`)}
 #'   \item{taste}{Taste attribute or descriptor
 #'     (e.g., `"sourness"`, `"bitterness"`)}
@@ -53,12 +56,16 @@ NULL
 #' concentration and are repeated on every juror row of that concentration.
 #'
 #' @details
+#' The extract tasted is the ethanolic fraction of the vacuum liquid
+#' chromatography (`V_03` in [fractions]), from which the fractions `M_01` to
+#' `M_82` were made, not the crude extract.
+#'
 #' There is one row per free descriptor: a juror who gave several descriptors
-#' at a concentration has the same `value` on each row, and a juror who gave
-#' none has no row, so that juror's intensity rating at that concentration is
-#' not in the table (at 0.01 mg/L, 5 of the 12 jurors have rows). Intensities
-#' summarized from this table at low concentrations are therefore those of the
-#' jurors who perceived something they could name.
+#' at a concentration has the same `value` on each row. Only jurors whose 3-AFC
+#' answer was correct have rows, so the number of jurors at a concentration
+#' equals `afc_correct` (5 of 12 at 0.01 mg/L). Near and below the threshold
+#' most correct answers are guesses, and the intensities of the other jurors
+#' are not in the table.
 #'
 #' @concept EDAM:topic_3370 Analytical chemistry
 #' @concept EDAM:topic_2269 Statistics and probability
@@ -108,6 +115,13 @@ NULL
 #' `session_<k>` labels the tasting session of fraction cluster `k`
 #' (`session_01` = fractions 17--21, ..., `session_07` = fractions 64--71),
 #' not the chronological order; see [get_session_info()].
+#'
+#' Fractions were not tasted at one concentration. Each was presented at 3 mg/L
+#' multiplied by its mass share of the fractionated extract, then diluted 50
+#' times in `session_03` and concentrated 2 times in `session_07` (section
+#' 4.4.4 of the article). Ratings therefore already depend on the mass of the
+#' fraction, they are not corrected for the dilution, and they are not directly
+#' comparable between these sessions and the others.
 #'
 #' Missing or empty harmonized values indicate descriptors that could not
 #' be consistently mapped across panelists or were deemed non-informative
@@ -224,7 +238,7 @@ NULL
 
 #' NMR Cluster Assignments of Fractions
 #'
-#' Cluster of each fraction from [cluster_nmr()] (Ward linkage on
+#' Published cluster of each fraction (Ward linkage on
 #' square-root-transformed 1H NMR peak areas, `k = 7`). The cluster is
 #' encoded by its plot color.
 #'
@@ -237,7 +251,10 @@ NULL
 #' }
 #'
 #' @details
-#' Used by [plot_chromatograms()] to color fractions.
+#' Used by [plot_chromatograms()] to color fractions. These are the clusters of
+#' the article, on which the tasting sessions were based; [cluster_nmr()] does
+#' not return the same clusters on the public spectra, with its defaults or
+#' with Canberra distance.
 #'
 #' @source \doi{10.1016/j.crfs.2025.101043};
 #'   Zenodo \url{https://zenodo.org/records/14616396}

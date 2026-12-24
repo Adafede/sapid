@@ -80,6 +80,12 @@ fractions, with Benjamini-Hochberg FDR adjustment. The taste intensity of a
 fraction is the mean rating per juror, so that it does not depend on the
 size of the panel that tasted the fraction.
 }
+\details{
+Ion areas and ratings are compared as given. If fractions were tasted at
+other relative concentrations than those injected, as in the bundled
+\link{profiles}, part of a correlation reflects the concentrations tasted, most
+visibly in windows spanning fractions 31/32, 39/40 or 63/64.
+}
 \examples{
 \dontrun{
 correlate_ion_taste_intensities()

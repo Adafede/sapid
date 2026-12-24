@@ -10,7 +10,8 @@ A data frame with 1,314 rows and 6 columns:
 \item{date}{ISO 8601 timestamp of the rating session}
 \item{jury}{Juror identifier (e.g., \code{"jury_01"})}
 \item{product}{Product identifier
-(\code{"product_1before"}, \code{"product_2after"})}
+(\code{"product_1before"}, \code{"product_2after"}), relative to the tasting of
+the fractions}
 \item{session}{Session identifier (e.g., \code{"session_06"})}
 \item{taste}{Taste attribute or descriptor
 (e.g., \code{"sourness"}, \code{"bitterness"})}
@@ -25,8 +26,9 @@ Zenodo \url{https://zenodo.org/records/14616396}
 chasselas
 }
 \description{
-A dataset of sensory panel ratings for Chasselas wine samples,
-collected during multiple sessions with multiple jurors.
+Ratings of the same Chasselas wine tasted blind at the beginning and at the
+end of each session, before and after the fractions of that session. The
+fractions were not added to the wine.
 }
 \examples{
 data(chasselas)

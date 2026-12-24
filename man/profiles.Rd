@@ -33,6 +33,13 @@ This is the main table for sensory-MS correlation analyses.
 (\code{session_01} = fractions 17--21, ..., \code{session_07} = fractions 64--71),
 not the chronological order; see \code{\link[=get_session_info]{get_session_info()}}.
 
+Fractions were not tasted at one concentration. Each was presented at 3 mg/L
+multiplied by its mass share of the fractionated extract, then diluted 50
+times in \code{session_03} and concentrated 2 times in \code{session_07} (section
+4.4.4 of the article). Ratings therefore already depend on the mass of the
+fraction, they are not corrected for the dilution, and they are not directly
+comparable between these sessions and the others.
+
 Missing or empty harmonized values indicate descriptors that could not
 be consistently mapped across panelists or were deemed non-informative
 (e.g., \code{"RIEN"} meaning \code{"nothing"}).

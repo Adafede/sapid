@@ -49,6 +49,13 @@ of free descriptors; the rating is shared equally between that juror's
 descriptors. In the informed tasting the intensity of a descriptor in a
 fraction is the mean rating per juror who tasted the fraction, weighted by
 the fraction mass.
+
+The bundled \link{profiles} were rated on fractions presented at concentrations
+proportional to their mass, except for a dilution (\code{session_03}) and a
+concentration (\code{session_07}). With these data the mass weight counts the
+mass a second time and neither change of concentration is corrected, so the
+proportions follow the published method but are not those of the
+reconstituted extract.
 }
 \examples{
 \donttest{

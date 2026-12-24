@@ -6,6 +6,12 @@
 #' fraction is the mean rating per juror, so that it does not depend on the
 #' size of the panel that tasted the fraction.
 #'
+#' @details
+#' Ion areas and ratings are compared as given. If fractions were tasted at
+#' other relative concentrations than those injected, as in the bundled
+#' [profiles], part of a correlation reflects the concentrations tasted, most
+#' visibly in windows spanning fractions 31/32, 39/40 or 63/64.
+#'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_2269 Statistics and probability
 #' @concept EDAM:operation_3465 Correlation

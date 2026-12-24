@@ -64,7 +64,8 @@ harmonize_terms(dictionary_generic, c("amer", "acidité", "ferreux"))
 ```
 
 Figures are written to a file, in the format given by its extension. The
-detection threshold of the raw extract, from a 3-AFC test:
+detection threshold of the extract that was fractionated, from a 3-AFC
+test:
 
 ``` r
 fig <- plot_concentration(output = "man/figures/README-concentration.svg")
@@ -96,8 +97,9 @@ style="width:100.0%" />
 | LC-MS, CAD and annotations | `prepare_chemical_profiles()`, `correlate_ion_taste_intensities()`, `plot_correlations()`, `plot_profiles()`, `plot_chromatograms()` | MZmine tables, `.mzML`, CAD peaks, TIMA results |
 | NMR clustering | `cluster_nmr()` | Bruker 1D experiments |
 
-The raw LC-MS, CAD and NMR files of the study are too large to bundle
-and are not in the Zenodo record, which archives the processed tables.
+The raw files of the study are too large to bundle. The NMR spectra are
+at <https://zenodo.org/records/14414272> and the LC-MS/CAD files in
+MassIVE (`MSV000096654`).
 
 ## Differences from the published article
 

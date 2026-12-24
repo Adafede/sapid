@@ -19,12 +19,15 @@ Zenodo \url{https://zenodo.org/records/14616396}
 groups
 }
 \description{
-Cluster of each fraction from \code{\link[=cluster_nmr]{cluster_nmr()}} (Ward linkage on
+Published cluster of each fraction (Ward linkage on
 square-root-transformed 1H NMR peak areas, \code{k = 7}). The cluster is
 encoded by its plot color.
 }
 \details{
-Used by \code{\link[=plot_chromatograms]{plot_chromatograms()}} to color fractions.
+Used by \code{\link[=plot_chromatograms]{plot_chromatograms()}} to color fractions. These are the clusters of
+the article, on which the tasting sessions were based; \code{\link[=cluster_nmr]{cluster_nmr()}} does
+not return the same clusters on the public spectra, with its defaults or
+with Canberra distance.
 }
 \examples{
 data(groups)

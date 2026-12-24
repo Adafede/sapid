@@ -76,8 +76,9 @@ each juror's ratings to a common root-mean-square before any summary.
 
 ## Detection threshold of the raw extract
 
-The raw extract was presented at seven concentrations in a 3-alternative
-forced choice (3-AFC) test. `plot_concentration()` fits
+The extract that was fractionated (see `?concentration_afc`) was presented at
+seven concentrations in a 3-alternative forced choice (3-AFC) test.
+`plot_concentration()` fits
 
 $$
 P(c) = \frac{1}{3} + \frac{2}{3}\,\Lambda\left(\beta(\log_{10} c - \mu)\right)
@@ -98,16 +99,16 @@ fig <- plot_concentration(output = file.path(fig_dir, "concentration.svg"))
 knitr::include_graphics(fig)
 ```
 
-The intensity panel of that figure only contains jurors who named a
-descriptor, and prints how many they are at each concentration: 5 of 12 at
+The intensity panel of that figure only contains jurors whose answer was
+correct, and prints how many they are at each concentration: 5 of 12 at
 0.01 mg/L, all 12 from 1.55 mg/L. It overstates the intensity perceived by the
 whole panel at low concentrations.
 
-## Does a fraction change the taste of a wine?
+## Does tasting fractions change the taste of a wine?
 
-Each juror rated a Chasselas wine before and after it was spiked with a group
-of fractions. `plot_chasselas_modulation()` tests the paired differences of
-every taste in every group with Pratt's signed-rank test, which keeps zero
+Each juror rated the same Chasselas wine before and after tasting a group of
+fractions; the fractions were not added to the wine.
+`plot_chasselas_modulation()` tests the paired differences of every taste in every group with Pratt's signed-rank test, which keeps zero
 differences in the ranking, and adjusts the p-values over all tests
 (Benjamini-Hochberg). `test_method = "sign"` and `p_adjust = "none"` give the
 test used in the article.
@@ -145,7 +146,10 @@ fig <- plot_informed_tasting(output = file.path(fig_dir, "informed.svg"))
 knitr::include_graphics(fig)
 ```
 
-Only the tasted fractions (17 to 71) enter the second treemap.
+Only the tasted fractions (17 to 71) enter the second treemap. They were
+presented at concentrations already proportional to their mass, except in two
+sessions, so the mass weight counts the mass twice (see
+`?plot_informed_tasting`).
 
 ## Descriptor network
 

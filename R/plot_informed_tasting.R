@@ -1,40 +1,42 @@
 #' Plot classical vs. chemically informed tasting treemaps
 #'
-#' Compare relative taste descriptor proportions between classical raw extract
-#' tasting and mass-weighted chemically informed fraction tasting using
+#' Compare relative taste descriptor proportions between the classical tasting
+#' of the extract and the chemically informed tasting of its fractions using
 #' side-by-side treemaps.
 #'
 #' @details
 #' In the classical tasting a juror gives one intensity rating and any number
 #' of free descriptors; the rating is shared equally between that juror's
 #' descriptors. In the informed tasting the intensity of a descriptor in a
-#' fraction is the mean rating per juror who tasted the fraction, weighted by
-#' the fraction mass.
+#' fraction is the mean rating per juror who tasted the fraction, summed over
+#' fractions.
 #'
 #' The bundled [profiles] were rated on fractions presented at concentrations
-#' proportional to their mass, except for a dilution (`session_03`) and a
-#' concentration (`session_07`). With these data the mass weight counts the
-#' mass a second time and neither change of concentration is corrected, so the
-#' proportions follow the published method but are not those of the
-#' reconstituted extract.
+#' proportional to their mass, so the ratings already carry the mass and are not
+#' weighted by default. `mass_weighted = TRUE`, the published method, counts it
+#' twice on these data; it is meant for fractions all tasted at the same
+#' concentration. The dilution of `session_03` and the concentration of
+#' `session_07` are not corrected.
 #'
 #' @concept EDAM:topic_3172 Metabolomics
 #' @concept EDAM:topic_0092 Data visualisation
 #' @concept EDAM:operation_2942 Treemap visualisation
 #' @concept EDAM:operation_0337 Visualisation
 #' @param file_fractions_mass Optional path or `data.frame` of fraction masses
-#'   (defaults to built-in [fractions]).
+#'   (defaults to built-in [fractions]), used with `mass_weighted = TRUE`.
 #' @param file_taste_raw Optional path or `data.frame` of concentration AFC data
 #'   (defaults to built-in [concentration_afc]).
 #' @param file_taste_informed Optional path or `data.frame` of fraction sensory
 #'   profiles (defaults to built-in [profiles]).
 #' @param output Output PDF file path.
-#' @param raw_concentration Raw extract concentration in mg/L whose free
+#' @param raw_concentration Extract concentration in mg/L whose free
 #'   descriptors form the classical tasting panel (default `3.10`).
 #' @param min_panelists Minimum number of distinct jurors required to retain a
 #'   harmonized taste descriptor (default `2`).
 #' @param normalize_panelists Logical; if `TRUE` (default), apply RMS juror
-#'   scaling before mass reconstitution.
+#'   scaling before averaging.
+#' @param mass_weighted Logical; if `TRUE`, weight each fraction by its mass
+#'   (default `FALSE`).
 #'
 #' @return Output file path (`output`).
 #' @export
@@ -50,7 +52,8 @@ plot_informed_tasting <- function(
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
   normalize_panelists = TRUE,
-  raw_concentration = 3.10
+  raw_concentration = 3.10,
+  mass_weighted = FALSE
 ) {
   plot_data <- prepare_informed_tasting_plot_data(
     file_fractions_mass = file_fractions_mass,
@@ -58,7 +61,8 @@ plot_informed_tasting <- function(
     file_taste_informed = file_taste_informed,
     min_panelists = min_panelists,
     normalize_panelists = normalize_panelists,
-    raw_concentration = raw_concentration
+    raw_concentration = raw_concentration,
+    mass_weighted = mass_weighted
   )
 
   build_treemap_panel <- function(df, title, grow = FALSE, show_guide = TRUE) {
@@ -88,8 +92,9 @@ plot_informed_tasting <- function(
         text = ggplot2::element_text(
           face = "bold",
           color = "#767676",
-          size = 20
-        )
+          size = 16
+        ),
+        plot.margin = ggplot2::margin(8, 8, 8, 8)
       )
   }
 
@@ -125,7 +130,8 @@ prepare_informed_tasting_plot_data <- function(
   file_taste_informed = NULL,
   min_panelists = 2,
   normalize_panelists = TRUE,
-  raw_concentration = 3.10
+  raw_concentration = 3.10,
+  mass_weighted = FALSE
 ) {
   if (!is_scalar_int_ge(min_panelists, 1L)) {
     stop("'min_panelists' must be a single integer >= 1.", call. = FALSE)
@@ -136,35 +142,6 @@ prepare_informed_tasting_plot_data <- function(
       call. = FALSE
     )
   }
-  raw_fractions <- load_dataset_or_file(file_fractions_mass, "fractions")
-  check_required_cols(
-    raw_fractions,
-    c("label", "mass"),
-    "plot_informed_tasting()"
-  )
-  if (nrow(raw_fractions) == 0L) {
-    stop(
-      "plot_informed_tasting(): fraction mass table is empty.",
-      call. = FALSE
-    )
-  }
-  fraction_masses <- data.frame(
-    fraction = gsub(
-      "M_",
-      "fraction_",
-      as.character(raw_fractions$label),
-      fixed = TRUE
-    ),
-    mass = as.numeric(raw_fractions$mass),
-    stringsAsFactors = FALSE
-  )
-  if (any(!is.finite(fraction_masses$mass) | fraction_masses$mass < 0)) {
-    stop(
-      "plot_informed_tasting(): fraction masses must be finite and non-negative.",
-      call. = FALSE
-    )
-  }
-
   raw_conc <- load_dataset_or_file(file_taste_raw, "concentration_afc")
   check_required_cols(
     raw_conc,
@@ -229,35 +206,14 @@ prepare_informed_tasting_plot_data <- function(
   prof_filtered$value <- prof_filtered$value /
     as.numeric(n_tasters[as.character(prof_filtered$fraction)])
 
-  prof_joined <- merge(
-    prof_filtered,
-    fraction_masses,
-    by = "fraction",
-    all.x = TRUE
-  )
-  no_mass <- unique(prof_joined$fraction[is.na(prof_joined$mass)])
-  if (length(no_mass) > 0L) {
-    warning(
-      "No mass for fraction(s) ",
-      paste(no_mass, collapse = ", "),
-      "; excluded from the informed tasting.",
-      call. = FALSE
-    )
+  if (mass_weighted) {
+    prof_filtered <- weight_by_fraction_mass(prof_filtered, file_fractions_mass)
   }
-  prof_joined <- prof_joined[!is.na(prof_joined$mass), , drop = FALSE]
-  if (nrow(prof_joined) == 0L) {
-    stop(
-      "plot_informed_tasting(): no fractions matched mass table.",
-      call. = FALSE
-    )
-  }
-  prof_joined$weighted <- prof_joined$value * prof_joined$mass
   taste_informed <- stats::aggregate(
-    weighted ~ taste,
-    data = prof_joined,
+    value ~ taste,
+    data = prof_filtered,
     FUN = sum
   )
-  names(taste_informed)[names(taste_informed) == "weighted"] <- "value"
 
   informed_total <- sum(taste_informed$value)
   if (!is.finite(informed_total) || informed_total <= 0) {
@@ -285,4 +241,41 @@ prepare_informed_tasting_plot_data <- function(
     taste_informed = taste_informed,
     colors = col
   )
+}
+
+weight_by_fraction_mass <- function(profiles_df, file_fractions_mass) {
+  masses <- load_dataset_or_file(file_fractions_mass, "fractions")
+  check_required_cols(masses, c("label", "mass"), "plot_informed_tasting()")
+  if (nrow(masses) == 0L) {
+    stop(
+      "plot_informed_tasting(): fraction mass table is empty.",
+      call. = FALSE
+    )
+  }
+  mass <- as.numeric(masses$mass)
+  if (any(!is.finite(mass) | mass < 0)) {
+    stop(
+      "plot_informed_tasting(): fraction masses must be finite and non-negative.",
+      call. = FALSE
+    )
+  }
+  fraction <- sub("M_", "fraction_", as.character(masses$label), fixed = TRUE)
+  weights <- mass[match(profiles_df$fraction, fraction)]
+  no_mass <- unique(profiles_df$fraction[is.na(weights)])
+  if (length(no_mass) > 0L) {
+    warning(
+      "No mass for fraction(s) ",
+      paste(no_mass, collapse = ", "),
+      "; excluded from the informed tasting.",
+      call. = FALSE
+    )
+  }
+  if (all(is.na(weights))) {
+    stop(
+      "plot_informed_tasting(): no fractions matched mass table.",
+      call. = FALSE
+    )
+  }
+  profiles_df$value <- profiles_df$value * weights
+  profiles_df[!is.na(weights), , drop = FALSE]
 }

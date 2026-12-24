@@ -11,12 +11,13 @@ plot_informed_tasting(
   output = "./data/figures/figure_chemically_informed_tasting.pdf",
   min_panelists = 2,
   normalize_panelists = TRUE,
-  raw_concentration = 3.1
+  raw_concentration = 3.1,
+  mass_weighted = FALSE
 )
 }
 \arguments{
 \item{file_fractions_mass}{Optional path or \code{data.frame} of fraction masses
-(defaults to built-in \link{fractions}).}
+(defaults to built-in \link{fractions}), used with \code{mass_weighted = TRUE}.}
 
 \item{file_taste_raw}{Optional path or \code{data.frame} of concentration AFC data
 (defaults to built-in \link{concentration_afc}).}
@@ -30,32 +31,35 @@ profiles (defaults to built-in \link{profiles}).}
 harmonized taste descriptor (default \code{2}).}
 
 \item{normalize_panelists}{Logical; if \code{TRUE} (default), apply RMS juror
-scaling before mass reconstitution.}
+scaling before averaging.}
 
-\item{raw_concentration}{Raw extract concentration in mg/L whose free
+\item{raw_concentration}{Extract concentration in mg/L whose free
 descriptors form the classical tasting panel (default \code{3.10}).}
+
+\item{mass_weighted}{Logical; if \code{TRUE}, weight each fraction by its mass
+(default \code{FALSE}).}
 }
 \value{
 Output file path (\code{output}).
 }
 \description{
-Compare relative taste descriptor proportions between classical raw extract
-tasting and mass-weighted chemically informed fraction tasting using
+Compare relative taste descriptor proportions between the classical tasting
+of the extract and the chemically informed tasting of its fractions using
 side-by-side treemaps.
 }
 \details{
 In the classical tasting a juror gives one intensity rating and any number
 of free descriptors; the rating is shared equally between that juror's
 descriptors. In the informed tasting the intensity of a descriptor in a
-fraction is the mean rating per juror who tasted the fraction, weighted by
-the fraction mass.
+fraction is the mean rating per juror who tasted the fraction, summed over
+fractions.
 
 The bundled \link{profiles} were rated on fractions presented at concentrations
-proportional to their mass, except for a dilution (\code{session_03}) and a
-concentration (\code{session_07}). With these data the mass weight counts the
-mass a second time and neither change of concentration is corrected, so the
-proportions follow the published method but are not those of the
-reconstituted extract.
+proportional to their mass, so the ratings already carry the mass and are not
+weighted by default. \code{mass_weighted = TRUE}, the published method, counts it
+twice on these data; it is meant for fractions all tasted at the same
+concentration. The dilution of \code{session_03} and the concentration of
+\code{session_07} are not corrected.
 }
 \examples{
 \donttest{

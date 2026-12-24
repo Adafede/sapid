@@ -284,7 +284,7 @@ window.Quarto = {
 </header>
 
 
-<p>This article covers the chemistry of the fractions and its link to taste. The code needs the raw NMR, <code>.mzML</code> and annotation files of the study, which are not distributed with the package. The correlation examples therefore run on invented values.</p>
+<p>This article covers the chemistry of the fractions and its link to taste. The code needs the raw NMR, <code>.mzML</code> and annotation files of the study, which are not distributed with the package, so it is shown without being run.</p>
 <section id="clustering-fractions-by-1d-proton-nmr" class="level2">
 <h2 class="anchored" data-anchor-id="clustering-fractions-by-1d-proton-nmr">Clustering fractions by 1D proton NMR</h2>
 <p><code>cluster_nmr()</code> reads Bruker 1D proton spectra with <code>AlpsNMR</code> and groups the fractions:</p>
@@ -318,66 +318,10 @@ Figure&nbsp;1: Dendrogram and spectra of fractions 17 to 71, colored by cluster,
 <li>The correlation is Kendall’s <span class="math inline">\(\tau_b\)</span>, with exact p-values when there are no ties. <code>correlation_method = "auto"</code> reproduces the article (Pearson when both vectors pass a Shapiro-Wilk test, Kendall otherwise), but choosing the test from the data it is applied to does not keep the nominal error rate.</li>
 <li><code>p_adjusted</code> is a Benjamini-Hochberg adjustment within <code>fdr_scope</code>: one taste in one window (<code>"window"</code>, default), one taste (<code>"taste"</code>), or everything (<code>"global"</code>). Only <code>"global"</code> controls the false discovery rate of the analysis. A window of 5 fractions cannot give an exact p-value below 2/120, so few or no tests survive it; the default is a screen.</li>
 </ul>
-<p>The study’s ion table is not bundled, so the example below uses invented values: three ions and two tastes over seven fractions.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fractions_demo <span class="ot">&lt;-</span> <span class="dv">31</span><span class="sc">:</span><span class="dv">37</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>areas_demo <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">2500</span>, <span class="dv">5000</span>, <span class="dv">8200</span>, <span class="dv">4100</span>, <span class="dv">2000</span>, <span class="dv">700</span>),</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="dv">500</span>, <span class="dv">1200</span>, <span class="dv">3100</span>, <span class="dv">6400</span>, <span class="dv">2900</span>, <span class="dv">1400</span>, <span class="dv">600</span>),</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">500</span>, <span class="dv">900</span>, <span class="dv">2100</span>, <span class="dv">3900</span>, <span class="dv">6100</span>, <span class="dv">4400</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(areas_demo) <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"datafile:210619_AR_%02d_M_%d_01.mzML:area"</span>,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">seq_along</span>(fractions_demo),</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  fractions_demo</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>ions_demo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="dv">101</span><span class="sc">:</span><span class="dv">103</span>,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">rt =</span> <span class="fu">c</span>(<span class="fl">4.2</span>, <span class="fl">4.8</span>, <span class="fl">6.1</span>),</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">mz =</span> <span class="fu">c</span>(<span class="fl">359.13</span>, <span class="fl">585.20</span>, <span class="fl">375.13</span>),</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  areas_demo,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>tastes_demo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">fraction =</span> <span class="fu">rep</span>(<span class="fu">paste0</span>(<span class="st">"fraction_"</span>, fractions_demo), <span class="at">each =</span> <span class="dv">2</span>L, <span class="at">times =</span> <span class="dv">2</span>L),</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">session =</span> <span class="st">"session_05"</span>,</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">jury =</span> <span class="fu">c</span>(<span class="st">"jury_01"</span>, <span class="st">"jury_02"</span>),</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">taste_original =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"AMER"</span>, <span class="st">"SUCRE"</span>), <span class="at">each =</span> <span class="dv">14</span>L),</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">taste_harmonized =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"BITTER"</span>, <span class="st">"SWEET"</span>), <span class="at">each =</span> <span class="dv">14</span>L),</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">value =</span> <span class="fu">c</span>(</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">7</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">2</span>),</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">4</span>, <span class="dv">7</span>, <span class="dv">6</span>, <span class="dv">5</span>, <span class="dv">6</span>)</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>demo_dir <span class="ot">&lt;-</span> <span class="fu">tempfile</span>()</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(demo_dir)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>ions_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(demo_dir, <span class="st">"ions.csv"</span>)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>corr_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(demo_dir, <span class="st">"correlations.tsv"</span>)</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(ions_demo, ions_file, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate_ion_taste_intensities</span>(</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> ions_file,</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_tastes =</span> tastes_demo,</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> corr_file,</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">widths =</span> <span class="dv">5</span><span class="sc">:</span><span class="dv">7</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "/tmp/RtmpwZ6kgV/file1ef031b7aecf/correlations.tsv"</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(<span class="fu">read.delim</span>(corr_file), p_adjusted <span class="sc">&lt;</span> <span class="fl">0.01</span>)</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    id_ion id_taste            fractions correlation      p_value  p_adjusted</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 19    101   BITTER    31 32 33 34 35 36           1 0.0027777778 0.008333333</span></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 24    103    SWEET    31 32 33 34 35 36           1 0.0027777778 0.008333333</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 25    101   BITTER    32 33 34 35 36 37           1 0.0027777778 0.008333333</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 30    103    SWEET    32 33 34 35 36 37           1 0.0027777778 0.008333333</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 31    101   BITTER 31 32 33 34 35 36 37           1 0.0003968254 0.001190476</span></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 36    103    SWEET 31 32 33 34 35 36 37           1 0.0003968254 0.001190476</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     method</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 19 kendall</span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 24 kendall</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 25 kendall</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 30 kendall</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 31 kendall</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 36 kendall</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate_ion_taste_intensities</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> <span class="st">"./data/fractions_mzmine/fractions.csv"</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">output =</span> <span class="st">"./data/correlations.tsv"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Fraction numbers are read from <code>_M_&lt;n&gt;</code> in the sample names of the MZmine area columns.</p>
 </section>
 <section id="from-correlations-to-candidate-compounds" class="level2">
@@ -394,86 +338,6 @@ Figure&nbsp;1: Dendrogram and spectra of fractions 17 to 71, colored by cluster,
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> <span class="st">"./data/fractions_mzmine/fractions.csv"</span>,</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">annotation_path_fractions =</span> <span class="st">"./data/processed/241217_130815_fractions/fractions_results.tsv"</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The figures below continue the example with the three invented ions annotated as secoiridoids. They show the layout of the output, not results of the study.</p>
-<div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>annotations_demo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_id =</span> ions_demo<span class="sc">$</span>id,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_mz =</span> ions_demo<span class="sc">$</span>mz,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_rt =</span> ions_demo<span class="sc">$</span>rt,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_inchikey_connectivity_layer =</span> <span class="fu">paste0</span>(<span class="st">"DEMO"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>),</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_smiles_no_stereo =</span> <span class="st">"C"</span>,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_molecular_formula =</span> <span class="cn">NA</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_tax_npc_01pat =</span> <span class="st">"Terpenoids"</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_tax_npc_02sup =</span> <span class="st">"Monoterpenoids"</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_tax_npc_03cla =</span> <span class="st">"Secoiridoid monoterpenoids"</span>,</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_structure_organism_occurrence_closest =</span> <span class="cn">NA</span>,</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_count_similarity_peaks_matched =</span> <span class="dv">8</span>,</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">candidate_score_similarity =</span> <span class="fl">0.8</span>,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">score_initial =</span> <span class="fl">0.8</span>,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">score_biological =</span> <span class="fl">0.8</span>,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">score_chemical =</span> <span class="fl">0.8</span>,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">score_final =</span> <span class="fl">0.8</span>,</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_01pat_val =</span> <span class="st">"Terpenoids"</span>,</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_02sup_val =</span> <span class="st">"Monoterpenoids"</span>,</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_03cla_val =</span> <span class="st">"Secoiridoid monoterpenoids"</span>,</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_01pat_score =</span> <span class="dv">1</span>,</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_02sup_score =</span> <span class="dv">1</span>,</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_pred_tax_npc_03cla_score =</span> <span class="dv">1</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>annotations_file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(demo_dir, <span class="st">"annotations.tsv"</span>)</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="fu">write.table</span>(</span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>  annotations_demo,</span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>  annotations_file,</span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">sep =</span> <span class="st">"</span><span class="sc">\t</span><span class="st">"</span>,</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">quote =</span> <span class="cn">FALSE</span></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>figs <span class="ot">&lt;-</span> <span class="fu">plot_correlations</span>(</span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_correlations =</span> corr_file,</span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_ions =</span> ions_file,</span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">input_tastes =</span> tastes_demo,</span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_1 =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"correlations-1.svg"</span>),</span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_2 =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"correlations-2.svg"</span>),</span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">output_3 =</span> <span class="fu">file.path</span>(fig_dir, <span class="st">"correlations-3.svg"</span>),</span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">annotation_path_fractions =</span> annotations_file,</span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>  <span class="at">widths =</span> <span class="dv">5</span><span class="sc">:</span><span class="dv">7</span>,</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>  <span class="at">taste_scales =</span> <span class="cn">NULL</span></span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-<p>Best candidate per taste:</p>
-<div class="cell">
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><a href="II-correlations_files/figure-html/correlations-1.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="II-correlations_files/figure-html/correlations-1.svg" class="img-fluid figure-img" style="width:100.0%"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<p>All iridoids against bitterness. Ion 103 does not follow it:</p>
-<div class="cell">
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><a href="II-correlations_files/figure-html/correlations-2.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="II-correlations_files/figure-html/correlations-2.svg" class="img-fluid figure-img" style="width:100.0%"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<p>Profiles of the selected tastes and ions across fractions:</p>
-<div class="cell">
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><a href="II-correlations_files/figure-html/correlations-3.svg" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img src="II-correlations_files/figure-html/correlations-3.svg" class="img-fluid figure-img" style="width:100.0%"></a></p>
-</figure>
-</div>
-</div>
-</div>
 
 
 </section>

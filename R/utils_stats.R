@@ -21,13 +21,21 @@ pratt_wilcox_pvalue <- function(x, md = 0) {
   abs_nz <- abs(diffs[nz_idx])
   r_nz <- rank(abs_nz, ties.method = "average") + n0
   w_plus <- sum(r_nz[diffs[nz_idx] > 0])
+  if (n < 50L) {
+    # Exact null distribution of the doubled (integer) rank sum over all sign
+    # assignments, built by convolution.
+    r2 <- as.integer(round(2 * r_nz))
+    prob <- 1
+    for (r in r2) {
+      prob <- (c(prob, numeric(r)) + c(numeric(r), prob)) / 2
+    }
+    dev <- abs(2 * (seq_along(prob) - 1L) - sum(r2))
+    return(min(1, sum(prob[dev >= abs(4 * w_plus - sum(r2)) - 1e-6])))
+  }
   mu_w <- sum(r_nz) / 2
   var_w <- sum(r_nz^2) / 4
   z <- (abs(w_plus - mu_w) - 0.5) / sqrt(var_w)
-  if (z <= 0) {
-    return(1)
-  }
-  2 * stats::pnorm(-z)
+  min(1, 2 * stats::pnorm(-z))
 }
 
 fit_afc_psychometric <- function(

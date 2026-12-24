@@ -18,7 +18,8 @@ built-in \link{chasselas}).}
 \item{output}{Output PDF file path.}
 
 \item{test_method}{Paired test method: \code{"pratt"} (default, Pratt's
-zero-preserving Wilcoxon signed-rank test) or \code{"sign"} (binomial sign test).}
+zero-preserving Wilcoxon signed-rank test, exact below 50 pairs and by
+normal approximation above) or \code{"sign"} (binomial sign test).}
 
 \item{p_adjust}{Multiplicity adjustment across all taste x group tests,
 passed to \code{\link[stats:p.adjust]{stats::p.adjust()}} (default \code{"BH"}). \code{"none"} gives
@@ -28,11 +29,11 @@ unadjusted p-values.}
 Output file path (\code{output}).
 }
 \description{
-Compute before/after rating differences (\code{delta}) for Chasselas sensory
-sessions, evaluate two-sided paired tests around median zero using Pratt's
-zero-preserving signed-rank test (or exact binomial sign test), adjust the
-p-values of all taste x group tests for multiplicity, and save a 2-panel
-violin/jitter summary figure.
+Compute the rating differences (\code{delta}) of a Chasselas wine tasted before
+and after the fractions of each session, evaluate two-sided paired tests
+around median zero using Pratt's zero-preserving signed-rank test (or exact
+binomial sign test), adjust the p-values of all taste x group tests for
+multiplicity, and save a 2-panel violin/jitter summary figure.
 }
 \examples{
 \donttest{

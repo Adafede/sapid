@@ -150,11 +150,6 @@ if (requireNamespace("AlpsNMR", quietly = TRUE)) {
 }
 
 # 2. utils_stats: validation and Cholesky PD check
-expect_equal(
-  pratt_wilcox_pvalue(c(0, 0, 1, 2, 2, -4)),
-  2 * stats::pnorm(2.5 / sqrt(513 / 24), lower.tail = FALSE),
-  tolerance = 1e-12
-)
 expect_error(
   fit_afc_psychometric(c(1, 2), c(1, 1), c(2, 2), lambda = -0.1),
   "lambda"

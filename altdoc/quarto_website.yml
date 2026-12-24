@@ -58,9 +58,10 @@ format:
     linkcolor: "#3377c4"
     respect-user-color-scheme: true
     toc: true
+    lightbox: true
     include-in-header:
       - text: |
-          <style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}</style>
+          <style>.analytics-pixel{position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:1px;block-size:1px;opacity:0;pointer-events:none;}main img{max-height:90vh;object-fit:contain;}</style>
     include-after-body:
       - text: |
           <img

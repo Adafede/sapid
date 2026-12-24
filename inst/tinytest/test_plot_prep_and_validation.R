@@ -460,7 +460,17 @@ expect_equal(
   conc_afc$correct_percent[conc_afc$concentration %in% c(0.01, 0.62)],
   c(5, 9) / 12
 )
-# Jurors without a descriptor have no rating: panel A states how many do
+# Counts within a concentration must agree: they are panel totals
+conc_mixed <- conc_toy
+conc_mixed$afc_correct[2L] <- 1
+expect_error(prep_conc(conc_mixed), "panel totals")
+# A juror never correct has no row, and still counts in the panel of 10
+expect_identical(conc_res$panel_n$label, c("2/10", "2/10"))
+# Ratings exist for correct answers only: panel A states how many there are
+expect_identical(
+  as.integer(sub("/.*", "", prep_conc()$panel_n$label)),
+  prep_conc()$afc_unique$afc_correct
+)
 conc_n <- prep_conc()$panel_n
 expect_identical(conc_n$label[conc_n$concentration == 0.01], "5/12")
 expect_identical(conc_n$label[conc_n$concentration == 6.21], "12/12")

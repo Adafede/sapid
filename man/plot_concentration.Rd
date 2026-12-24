@@ -41,11 +41,11 @@ threshold \eqn{10^{\mu}} (vertical line) is the concentration at which
 \eqn{P = (1 + \gamma)/2}. A warning is raised when it lies outside the
 tested range.
 
-The input holds an intensity rating only for jurors who gave a descriptor at
-that concentration (see \link{concentration_afc}), so the intensity panel shows
-those jurors only and prints their number out of the whole panel above each
-distribution. At low concentrations it overstates the intensity perceived
-by the panel.
+The input holds an intensity rating only for jurors whose 3-AFC answer was
+correct at that concentration (see \link{concentration_afc}), so the intensity
+panel shows those jurors only and prints their number out of the panel above
+each distribution. At low concentrations it overstates the intensity
+perceived by the panel, and some of those answers are correct guesses.
 }
 \examples{
 \donttest{

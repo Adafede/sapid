@@ -178,7 +178,7 @@ prepare_taste_intensities_df <- function(
     }
     names(n_tasters) <- as.integer(jf_lbl)
     grid_df <- expand.grid(
-      fraction = sort(unique(out$fraction)),
+      fraction = sort(as.integer(names(n_tasters))),
       id_taste = unique(out$id_taste),
       KEEP.OUT.ATTRS = FALSE,
       stringsAsFactors = FALSE

@@ -594,6 +594,27 @@ expect_equal(grid_val(2L, "BITTER"), 0.5, tolerance = 1e-12)
 expect_equal(grid_val(1L, "ACID"), 0.5, tolerance = 1e-12)
 expect_equal(grid_val(3L, "BITTER"), (4 + 0.5) / 2, tolerance = 1e-12)
 expect_equal(grid_val(3L, "ACID"), (2 + 0.5) / 2, tolerance = 1e-12)
+# A tasted fraction without any consistent descriptor is at the baseline
+res_grid_none <- prepare_taste_intensities_df(
+  rbind(
+    tastes_grid_in,
+    transform(
+      tastes_grid_in[1:2, ],
+      fraction = "fraction_04",
+      taste_original = "RIEN",
+      taste_harmonized = "",
+      value = 0
+    )
+  ),
+  min_jury = 2L,
+  imputation_factor = 0.25,
+  complete_grid = TRUE
+)
+expect_equal(
+  res_grid_none$intensity_taste[res_grid_none$fraction == 4L],
+  c(0.5, 0.5),
+  tolerance = 1e-12
+)
 # The intensity of a fraction does not depend on how many jurors tasted it
 tastes_grid_large <- tastes_grid_in
 tastes_grid_large$jury <- sub("jury_0", "jury_1", tastes_grid_large$jury)

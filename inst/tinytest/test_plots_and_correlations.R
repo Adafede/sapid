@@ -202,3 +202,22 @@ expect_error(
   ),
   "No ratings at raw_concentration = 99"
 )
+
+# The iridoid panel is drawn on the 0-10 scale of the ratings by default, and
+# its limits zoom without removing points from the regression.
+expect_identical(eval(formals(plot_correlations)$ylim_vals), c(0, 10))
+scatter <- get("build_correlation_scatter_panel", envir = ns)(
+  df = data.frame(ion = 1:4, taste = c(1, 2, 3, 12), fraction = 1:4, id = "a"),
+  mapping = ggplot2::aes(x = ion, y = taste),
+  facet_var = "id",
+  facet_scales = "free_x",
+  ncol = 1,
+  ylab_txt = "Taste intensity",
+  color_scales = NULL,
+  theme_extra = NULL,
+  ylim_vals = c(0, 10)
+)
+expect_equal(
+  range(ggplot2::layer_data(scatter, 2L)$y),
+  range(stats::fitted(stats::lm(c(1, 2, 3, 12) ~ seq_len(4L))))
+)

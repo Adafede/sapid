@@ -207,6 +207,10 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="fixes">Fixes</h2>
 <ul>
 <li><code>harmonize_terms()</code> and <code>prepare_profiles()</code>: lowercase accented descriptors (e.g.&nbsp;<code>"boisé"</code>) were not harmonized in a C locale; UTF-8 text not marked as UTF-8 is accepted.</li>
+<li><code>prepare_profiles()</code>: leading stripped modifiers (e.g.&nbsp;<code>"FINAL ACIDE"</code>) no longer produce empty <code>taste_harmonized</code> rows.</li>
+<li><code>plot_matrices()</code>: both panels share the same fill color limits matching the combined legend.</li>
+<li><code>plot_chromatograms()</code>: each chromatogram file is plotted as its own line instead of merging files without <code>_M_&lt;n&gt;</code> labels into one trace.</li>
+<li><code>plot_napping()</code>: interactive calls with <code>output = NULL</code> and no open graphics device no longer open a stray device or write <code>Rplots.pdf</code>.</li>
 <li><code>cluster_nmr()</code>: peak detection no longer fails when <code>speaq</code> cannot be loaded (<code>speaq</code> 2.7.0 imports functions that <code>rvest</code> 1.1.0 removed); the same algorithm then runs inside <code>sapid</code>.</li>
 <li><code>pkendall_lut()</code>: numerical underflow in the upper tail.</li>
 <li><code>plot_correlations()</code>: no Cartesian join with annotations; resolved isomers are kept apart in the second figure; ties between candidates are broken by <code>id_ion</code>; missing <code>p_adjusted</code> or <code>correlation</code> are dropped.</li>

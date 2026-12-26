@@ -299,7 +299,7 @@ Logical; if <code>TRUE</code>, weight each fraction by its mass (default <code>F
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>In the classical tasting a juror gives one intensity rating and any number of free descriptors; the rating is shared equally between that juror’s descriptors. Free descriptors in <code>file_taste_raw</code> are harmonized with dictionary_specific and dictionary_generic (with accent folding when needed), and the color palette and shared legend span all descriptors present in either panel. In the informed tasting the intensity of a descriptor in a fraction is the mean rating per juror who tasted the fraction, summed over fractions.</p>
+<p>In the classical tasting a juror gives one intensity rating and any number of free descriptors; the rating is shared equally between that juror’s descriptors. Free descriptors in <code>file_taste_raw</code> are harmonized with dictionary_specific and dictionary_generic (with accent folding when needed), and the color palette and shared legend span all descriptors present in either panel. Clauses negated with standard French negation keywords (<code>pas</code>, <code>sans</code>, <code>non</code>, <code>moins</code>, <code>ni</code>, <code>aucun</code>, <code>aucune</code>, <code>ne</code>, <code>rien</code>, <code>jamais</code>) are dropped, and fallback to the uppercased raw text applies only to entries without those keywords and with no dictionary taste match. In the informed tasting the intensity of a descriptor in a fraction is the mean rating per juror who tasted the fraction, summed over fractions.</p>
 <p>The bundled profiles were rated on fractions presented at concentrations proportional to their mass, so the ratings already carry the mass and are not weighted by default. <code>mass_weighted = TRUE</code>, the published method, counts it twice on these data; it is meant for fractions all tasted at the same concentration. The dilution of <code>session_03</code> and the concentration of <code>session_07</code> are not corrected.</p>
 </section>
 <section id="value" class="level3">
@@ -315,7 +315,7 @@ Logical; if <code>TRUE</code>, weight each fraction by its mass (default <code>F
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".pdf"</span>)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_informed_tasting</span>(<span class="at">output =</span> out)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "/tmp/Rtmpxi65T1/file1d23378f72e2.pdf"</code></pre>
+<pre><code>[1] "/tmp/Rtmpx2FT8P/file1d39493e6c5c.pdf"</code></pre>
 </div>
 </div>
 

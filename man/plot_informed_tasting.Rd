@@ -53,7 +53,11 @@ of free descriptors; the rating is shared equally between that juror's
 descriptors. Free descriptors in \code{file_taste_raw} are harmonized with
 \link{dictionary_specific} and \link{dictionary_generic} (with accent folding when
 needed), and the color palette and shared legend span all descriptors
-present in either panel. In the informed tasting the intensity of a
+present in either panel. Clauses negated with standard French negation
+keywords (\code{pas}, \code{sans}, \code{non}, \code{moins}, \code{ni}, \code{aucun}, \code{aucune}, \code{ne},
+\code{rien}, \code{jamais}) are dropped, and fallback to the uppercased raw text
+applies only to entries without those keywords and with no dictionary
+taste match. In the informed tasting the intensity of a
 descriptor in a fraction is the mean rating per juror who tasted the
 fraction, summed over fractions.
 

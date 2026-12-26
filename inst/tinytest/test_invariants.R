@@ -394,6 +394,62 @@ expect_identical(
   levels(pd_low$counted$conc_facet),
   c("0.003 [mg/L]", "0.004 [mg/L]", "0.010 [mg/L]")
 )
+
+# A single positive concentration below 0.005 mg/L never formats as 0.00
+conc_low_single <- data.frame(
+  concentration = c(0.003, 0.01, 0.1),
+  jury = "j1",
+  taste = "amer",
+  value = c(2, 4, 8),
+  afc_correct = c(2, 5, 9),
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+pd_low_s <- prep_conc(conc_low_single)
+expect_identical(
+  levels(pd_low_s$counted$conc_facet),
+  c("0.003 [mg/L]", "0.010 [mg/L]", "0.100 [mg/L]")
+)
+
+# Direct factor calls to fit_afc_psychometric() coerce before filtering
+fit_afc <- get("fit_afc_psychometric", envir = asNamespace("sapid"))
+expect_true(is.finite(
+  fit_afc(
+    factor(c("0.1", "1", "10")),
+    factor(c("2", "5", "9")),
+    factor(c("10", "10", "10"))
+  )$ec50
+))
+
+# 1-ULP IEEE-754 equivalents (seq vs literal, 0.1+0.2 vs 0.3) group identically
+conc_ulp <- data.frame(
+  concentration = c(seq(0.1, 0.5, by = 0.1), 0.3),
+  jury = paste0("j", 1:6),
+  taste = "amer",
+  value = 1:6,
+  afc_correct = c(1L, 2L, 3L, 4L, 5L, 3L),
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+pd_ulp <- prep_conc(conc_ulp)
+expect_identical(nrow(pd_ulp$afc_unique), 5L)
+expect_identical(nrow(pd_ulp$panel_n), 5L)
+expect_identical(nrow(pd_ulp$counted), 5L)
+expect_identical(
+  pd_ulp$panel_n$label[pd_ulp$panel_n$concentration == 0.3],
+  "2/10"
+)
+
+conc_ulp_bad <- data.frame(
+  concentration = c(0.1 + 0.2, 0.3, 1.0),
+  jury = c("j1", "j2", "j1"),
+  taste = "amer",
+  value = c(5, 5, 9),
+  afc_correct = c(2L, 5L, 9L),
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+expect_error(prep_conc(conc_ulp_bad), "afc_correct")
 conc_zero_tot <- conc_edge2
 conc_zero_tot$afc_total[1:2] <- 0
 pd_c0 <- prep_conc(conc_zero_tot)

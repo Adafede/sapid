@@ -35,7 +35,7 @@ id_protected_cols <- c(
 )
 
 is_numeric_string <- function(x) {
-  chr <- trimws(as.character(x))
+  chr <- trimws(mark_utf8(x))
   !is.na(chr) &
     grepl(
       "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
@@ -82,7 +82,7 @@ fct_reorder_base <- function(f, x, fun = stats::median, desc = FALSE) {
 }
 
 order_numeric_labels <- function(x) {
-  chr <- as.character(x)
+  chr <- mark_utf8(x)
   if (length(chr) > 0L && all(is_numeric_string(chr))) {
     num <- as.numeric(trimws(chr))
     u_idx <- !duplicated(chr)

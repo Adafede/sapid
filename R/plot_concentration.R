@@ -202,7 +202,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     stop("plot_concentration(): input data is empty.", call. = FALSE)
   }
 
-  conc_num <- as_num(prepared$concentration)
+  conc_num <- signif(as_num(prepared$concentration), 15L)
   prepared$conc_num <- conc_num
   prepared$value <- as_num(prepared$value)
   if (!is.integer(prepared$afc_correct)) {
@@ -229,17 +229,15 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     prepared$afc_correct / prepared$afc_total,
     NA_real_
   )
+  conc_idx <- match(conc_num, afc_counts$conc_num, incomparables = NA)
   raw_panel_key <- paste(
-    conc_num,
+    conc_idx,
     prepared$jury,
     prepared$value,
     sep = "\r"
   )
-  panel_ratings <- prepared[
-    !duplicated(raw_panel_key) & !is.na(prepared$value),
-    ,
-    drop = FALSE
-  ]
+  keep_panel <- !duplicated(raw_panel_key) & !is.na(prepared$value)
+  panel_ratings <- prepared[keep_panel, , drop = FALSE]
   if (nrow(panel_ratings) == 0L) {
     stop(
       "plot_concentration(): no non-missing panel intensity ratings found.",
@@ -247,14 +245,9 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     )
   }
 
-  conc_idx <- match(
-    panel_ratings$conc_num,
-    afc_counts$conc_num,
-    incomparables = NA
-  )
   n_rated <- tapply(
     panel_ratings$jury,
-    conc_idx,
+    conc_idx[keep_panel],
     function(j) length(unique(j))
   )
   idx <- as.integer(names(n_rated))
@@ -270,7 +263,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   panel_n <- panel_n[order(panel_n$concentration), , drop = FALSE]
   rownames(panel_n) <- NULL
 
-  ct_key <- paste(conc_num, prepared$taste, sep = "\r")
+  ct_key <- paste(conc_idx, prepared$taste, sep = "\r")
   prepared$n <- stats::ave(
     prepared$value,
     ct_key,
@@ -288,7 +281,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   )
 
   dedup_key <- paste(
-    conc_num,
+    conc_idx,
     prepared$taste,
     prepared$value,
     prepared$n,
@@ -305,7 +298,11 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   conc_num_vec <- counted$conc_num
   u_conc <- unique(conc_num_vec[!is.na(conc_num_vec)])
   dec <- 2L
-  while (dec < 15L && anyDuplicated(sprintf("%.*f", dec, u_conc)) > 0L) {
+  while (
+    dec < 15L &&
+      (anyDuplicated(sprintf("%.*f", dec, u_conc)) > 0L ||
+        any(u_conc > 0 & as.numeric(sprintf("%.*f", dec, u_conc)) == 0))
+  ) {
     dec <- dec + 1L
   }
   counted$conc_facet <- fct_reorder_base(

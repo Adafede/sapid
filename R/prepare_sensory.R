@@ -104,7 +104,7 @@ prepare_concentration <- function(
     if (!"concentration" %in% names(df)) {
       stop("Column 'concentration' not found in worksheet.", call. = FALSE)
     }
-    conc_num <- as.numeric(df$concentration)
+    conc_num <- as_num(df$concentration)
     df$concentration <- ifelse(
       is.na(conc_num),
       NA_character_,

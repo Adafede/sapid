@@ -60,7 +60,7 @@ plot_matrices <- function(
         call. = FALSE
       )
     }
-    vals <- as.numeric(sub_df$value)
+    vals <- as_num(sub_df$value)
     if (any(is.na(vals) & !is.na(sub_df$value))) {
       stop("plot_matrices(): non-numeric rating value(s).", call. = FALSE)
     }

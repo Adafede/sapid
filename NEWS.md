@@ -35,7 +35,9 @@
 - `plot_informed_tasting()`: ratings are no longer multiplied by the fraction
   mass, which the concentrations tasted already followed (`BITTER` goes from
   40.5% to 37.5% on `profiles`). `mass_weighted = TRUE` gives the published
-  weighting.
+  weighting. Free descriptors in `file_taste_raw` are harmonized with
+  `dictionary_specific` and `dictionary_generic` across all concentrations, and
+  the palette and shared legend cover descriptors present in either panel.
 - `cluster_nmr()`:
   - peak positions were merged by chaining neighbors closer than
     `peak_width_ppm`, so a crowded region of any width became one integration
@@ -93,7 +95,11 @@
   `plot_correlations()`: axis, title and legend text no longer runs over the
   figure edge or over other labels.
 - `plot_concentration()`: 3-AFC counts that differ between the rows of a
-  concentration are an error; the first row was used.
+  concentration are an error; the first row was used. Panel rating counts and
+  descriptor summaries group by numeric concentration across formatted strings
+  (e.g. `"3.1"` and `"3.10"`), factor columns, and floating-point serial
+  dilutions without losing precision, and facet labels gain decimals when
+  distinct concentrations fall below `0.005` mg/L.
 - `.xlsx` import: an error cell (e.g. `#N/A`) is missing instead of turning its
   column into text, which removed that descriptor from the profiles.
 - MZmine area columns without `_M_<n>` in the file name, and sessions outside

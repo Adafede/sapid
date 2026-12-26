@@ -548,6 +548,216 @@ inf_warn <- capture_warnings(
 )
 expect_true(any(grepl("fraction_19", inf_warn$warnings)))
 inf_res <- inf_warn$value
+
+# Dictionary harmonization works across concentrations and palette/legend cover
+# descriptors present only in taste_raw
+inf_621 <- prep_informed(
+  file_taste_informed = prof_toy,
+  raw_concentration = 6.21,
+  normalize_panelists = FALSE
+)
+expect_identical(sort(inf_621$taste_raw$taste), c("BITTER", "METALLIC"))
+expect_true(all(c("BITTER", "METALLIC") %in% names(inf_621$colors)))
+
+inf_062 <- prep_informed(
+  file_taste_informed = prof_toy,
+  raw_concentration = 0.62,
+  normalize_panelists = FALSE
+)
+expect_identical(sort(inf_062$taste_raw$taste), c("ACID", "BITTER", "VOLUME"))
+c062 <- concentration_afc[
+  abs(concentration_afc$concentration - 0.62) < 1e-9,
+  ,
+  drop = FALSE
+]
+j6_062 <- c062$value[c062$jury == "jury_06"][1L]
+j11_062 <- c062$value[c062$jury == "jury_11"][1L]
+other_bitter <- sum(c062$value[
+  !(c062$jury %in% c("jury_06", "jury_11")) & c062$taste == "amer"
+])
+tot_062 <- other_bitter + j6_062 + j11_062
+expect_equal(
+  inf_062$taste_raw$value[inf_062$taste_raw$taste == "VOLUME"],
+  (j6_062 / 2) / tot_062,
+  tolerance = 1e-12
+)
+expect_equal(
+  inf_062$taste_raw$value[inf_062$taste_raw$taste == "BITTER"],
+  (other_bitter + j6_062 / 2 + j11_062 / 2) / tot_062,
+  tolerance = 1e-12
+)
+
+raw_extra <- data.frame(
+  concentration = c(3.10, 3.10),
+  jury = c("jury_01", "jury_02"),
+  taste = c("amer", "salé"),
+  value = c(2, 2),
+  stringsAsFactors = FALSE
+)
+prof_bitter_only <- prof_toy[
+  prof_toy$taste_harmonized == "BITTER",
+  ,
+  drop = FALSE
+]
+inf_extra <- prep_informed(
+  file_taste_raw = raw_extra,
+  file_taste_informed = prof_bitter_only,
+  normalize_panelists = FALSE
+)
+expect_identical(names(inf_extra$colors)[1L], "BITTER")
+expect_true("SALTY" %in% names(inf_extra$colors))
+expect_false(is.na(inf_extra$colors[["SALTY"]]))
+out_extra_pdf <- tempfile(fileext = ".pdf")
+on.exit(unlink(out_extra_pdf), add = TRUE)
+expect_identical(
+  plot_informed_tasting(
+    file_taste_raw = raw_extra,
+    file_taste_informed = prof_bitter_only,
+    output = out_extra_pdf,
+    normalize_panelists = FALSE
+  ),
+  out_extra_pdf
+)
+expect_true(file.exists(out_extra_pdf) && file.info(out_extra_pdf)$size > 0)
+
+# Custom unmapped descriptor is kept, blanked terms are dropped, and dropping
+# all raw descriptors errors loudly
+raw_custom <- data.frame(
+  concentration = c(3.10, 3.10, 3.10),
+  jury = c("jury_01", "jury_02", "jury_03"),
+  taste = c("MYCUSTOMTASTE", "aqueux", "acqueux"),
+  value = c(2, 2, 2),
+  stringsAsFactors = FALSE
+)
+inf_custom <- prep_informed(
+  file_taste_raw = raw_custom,
+  file_taste_informed = prof_bitter_only,
+  normalize_panelists = FALSE
+)
+expect_identical(inf_custom$taste_raw$taste, "MYCUSTOMTASTE")
+expect_true("MYCUSTOMTASTE" %in% names(inf_custom$colors))
+expect_error(
+  prep_informed(
+    file_taste_raw = raw_custom[2:3, , drop = FALSE],
+    file_taste_informed = prof_bitter_only,
+    normalize_panelists = FALSE
+  ),
+  "no harmonized raw tasting descriptors remain"
+)
+
+# Negated phrases drop their negated term rather than flipping polarity;
+# accent folding works both ways and custom fallback uppercases case variants
+inf_012 <- prep_informed(
+  file_taste_informed = prof_toy,
+  raw_concentration = 0.12,
+  normalize_panelists = FALSE
+)
+expect_identical(sort(inf_012$taste_raw$taste), c("ACID", "BITTER", "VOLUME"))
+expect_false("FATTY" %in% inf_012$taste_raw$taste)
+
+raw_neg_acc <- data.frame(
+  concentration = rep(3.10, 7L),
+  jury = paste0("jury_0", 1:7),
+  taste = c(
+    "pas amer",
+    "pas de gras",
+    "papier mouille",
+    "metalique",
+    "volupte",
+    "custom",
+    "Custom"
+  ),
+  value = rep(2, 7L),
+  stringsAsFactors = FALSE
+)
+inf_na <- prep_informed(
+  file_taste_raw = raw_neg_acc,
+  file_taste_informed = prof_bitter_only,
+  normalize_panelists = FALSE
+)
+expect_identical(
+  sort(inf_na$taste_raw$taste),
+  c("CARTON", "CUSTOM", "METALLIC", "MOUTHFILLING")
+)
+expect_false("BITTER" %in% inf_na$taste_raw$taste)
+expect_equal(
+  inf_na$taste_raw$value[inf_na$taste_raw$taste == "CUSTOM"],
+  4 / 10,
+  tolerance = 1e-12
+)
+
+# Lowercase accented specific terms, unmarked UTF-8, whitespace/partial
+# specific matches, punctuation delimiters, and clause-scoped negations
+harm_cls <- get("harmonize_classical_tastes", envir = asNamespace("sapid"))
+unmarked_spec <- c("PAPIER_MOUILL\u00c9", "tr\u00e8s_amer")
+Encoding(unmarked_spec) <- "unknown"
+pos_cases <- list(
+  list("l\u00e9g\u00e8re_amertume", "BITTER"),
+  list("tr\u00e8s_amer", "BITTER"),
+  list("papier_mouill\u00e9", "CARTON"),
+  list("go\u00fbt_citronn\u00e9", "LEMON"),
+  list(unmarked_spec[[1L]], "CARTON"),
+  list(unmarked_spec[[2L]], "BITTER"),
+  list("  papier mouille  ", "CARTON"),
+  list("tanin et papier mouille", c("ASTRINGENT", "CARTON")),
+  list("amer, astringent", c("BITTER", "ASTRINGENT")),
+  list("amer; acide", c("BITTER", "ACID")),
+  list("amer.", "BITTER"),
+  list("amer/acide", c("BITTER", "ACID")),
+  list("(amer)", "BITTER"),
+  list("amer, pas de gras", "BITTER"),
+  list("pas de gras, amer", "BITTER"),
+  list("amer sans acidite", "BITTER"),
+  list("terre de silice", "MOUTHFILLING")
+)
+for (tc in pos_cases) {
+  df_tc <- data.frame(
+    concentration = 3.10,
+    jury = "jury_01",
+    taste = tc[[1L]],
+    value = 2,
+    stringsAsFactors = FALSE
+  )
+  expect_identical(sort(harm_cls(df_tc)$taste), sort(tc[[2L]]))
+}
+drop_cases <- c(
+  "sans gout amer",
+  "pas de gout amer",
+  "aucun gout amer",
+  "pas vraiment amer",
+  "ne pas sentir amer",
+  "pas beaucoup de volume",
+  "pas assez amer",
+  "pas un peu amer",
+  "pas amer ni acide",
+  "gras aucun",
+  "leger, pas amer",
+  "inconnu pas amer"
+)
+df_drop <- data.frame(
+  concentration = 3.10,
+  jury = paste0("j", seq_along(c("amer", drop_cases))),
+  taste = c("amer", drop_cases),
+  value = 2,
+  stringsAsFactors = FALSE
+)
+expect_identical(harm_cls(df_drop)$taste, "BITTER")
+
+# Factor concentration and value columns match by label, not factor code
+raw_fac <- data.frame(
+  concentration = factor(c("0.1", "1.0", "10.0")),
+  jury = factor(c("jury_01", "jury_02", "jury_03")),
+  taste = factor(c("acide", "amer", "sucre")),
+  value = factor(c("2", "5", "8")),
+  stringsAsFactors = TRUE
+)
+inf_fac <- prep_informed(
+  file_taste_raw = raw_fac,
+  file_taste_informed = prof_bitter_only,
+  raw_concentration = 1.0,
+  normalize_panelists = FALSE
+)
+expect_identical(inf_fac$taste_raw$taste, "BITTER")
 expect_equal(
   inf_res$taste_raw$value[inf_res$taste_raw$taste == "BITTER"],
   0.75,
@@ -699,6 +909,6 @@ inf_16 <- prep_informed(
   normalize_panelists = FALSE,
   raw_concentration = 3.10
 )
-expect_identical(length(inf_16$colors), 16L)
+expect_identical(length(inf_16$colors), 18L)
 expect_false(anyNA(inf_16$colors))
 expect_identical(unname(inf_16$colors["TASTE_01"]), "#777777")

@@ -127,7 +127,7 @@ prepare_taste_intensities_df <- function(
     ))
   }
 
-  val <- as.numeric(prof$value)
+  val <- as_num(prof$value)
   val[!is.finite(val) | val <= 0] <- NA_real_
   pos_vals <- val[!is.na(val)]
   if (length(pos_vals) == 0L) {

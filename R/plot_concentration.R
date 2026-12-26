@@ -51,10 +51,10 @@ plot_concentration <- function(
   boxes <- plot_data$panel_ratings |>
     ggplot2::ggplot(
       mapping = ggplot2::aes(
-        x = as.numeric(concentration),
+        x = conc_num,
         y = value,
-        color = as.numeric(concentration),
-        group = as.numeric(concentration)
+        color = conc_num,
+        group = conc_num
       )
     ) +
     ggplot2::geom_violin() +
@@ -151,7 +151,7 @@ plot_concentration <- function(
     ggplot2::geom_point(
       mapping = ggplot2::aes(
         x = taste,
-        color = as.numeric(concentration),
+        color = conc_num,
         y = m
       ),
       size = 3
@@ -202,7 +202,15 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     stop("plot_concentration(): input data is empty.", call. = FALSE)
   }
 
-  conc_num <- as.numeric(prepared$concentration)
+  conc_num <- as_num(prepared$concentration)
+  prepared$conc_num <- conc_num
+  prepared$value <- as_num(prepared$value)
+  if (!is.integer(prepared$afc_correct)) {
+    prepared$afc_correct <- as_num(prepared$afc_correct)
+  }
+  if (!is.integer(prepared$afc_total)) {
+    prepared$afc_total <- as_num(prepared$afc_total)
+  }
   afc_counts <- unique(data.frame(
     conc_num,
     prepared$afc_correct,
@@ -222,7 +230,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     NA_real_
   )
   raw_panel_key <- paste(
-    prepared$concentration,
+    conc_num,
     prepared$jury,
     prepared$value,
     sep = "\r"
@@ -239,23 +247,30 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
     )
   }
 
+  conc_idx <- match(
+    panel_ratings$conc_num,
+    afc_counts$conc_num,
+    incomparables = NA
+  )
   n_rated <- tapply(
     panel_ratings$jury,
-    panel_ratings$concentration,
+    conc_idx,
     function(j) length(unique(j))
   )
-  rated_conc <- as.numeric(names(n_rated))
+  idx <- as.integer(names(n_rated))
   panel_n <- data.frame(
-    concentration = rated_conc,
+    concentration = afc_counts$conc_num[idx],
     label = paste0(
       n_rated,
       "/",
-      afc_counts$prepared.afc_total[match(rated_conc, afc_counts$conc_num)]
+      afc_counts$prepared.afc_total[idx]
     ),
     stringsAsFactors = FALSE
   )
+  panel_n <- panel_n[order(panel_n$concentration), , drop = FALSE]
+  rownames(panel_n) <- NULL
 
-  ct_key <- paste(prepared$concentration, prepared$taste, sep = "\r")
+  ct_key <- paste(conc_num, prepared$taste, sep = "\r")
   prepared$n <- stats::ave(
     prepared$value,
     ct_key,
@@ -273,7 +288,7 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   )
 
   dedup_key <- paste(
-    prepared$concentration,
+    conc_num,
     prepared$taste,
     prepared$value,
     prepared$n,
@@ -287,14 +302,18 @@ prepare_concentration_plot_data <- function(input = NULL, afc_m = 3L) {
   ]
   counted <- counted[order(counted$m, counted$n, counted$taste), , drop = FALSE]
   counted$taste <- factor(counted$taste, levels = unique(counted$taste))
-  conc_num_vec <- as.numeric(counted$concentration)
+  conc_num_vec <- counted$conc_num
+  u_conc <- unique(conc_num_vec[!is.na(conc_num_vec)])
+  dec <- 2L
+  while (dec < 15L && anyDuplicated(sprintf("%.*f", dec, u_conc)) > 0L) {
+    dec <- dec + 1L
+  }
   counted$conc_facet <- fct_reorder_base(
-    paste(sprintf("%.2f", conc_num_vec), "[mg/L]"),
+    paste(sprintf("%.*f", dec, conc_num_vec), "[mg/L]"),
     conc_num_vec,
     fun = min
   )
 
-  prepared$conc_num <- as.numeric(prepared$concentration)
   afc_unique <- prepared[
     !duplicated(prepared$conc_num),
     c(

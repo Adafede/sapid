@@ -273,9 +273,9 @@ deduplicate_confident_candidates <- function(
 
   candidates <- merge(conf_cand, ion_sums, by = "feature_id", all.x = TRUE)
   rt_col <- if ("rt" %in% names(candidates)) {
-    as.numeric(candidates$rt)
+    as_num(candidates$rt)
   } else if ("feature_rt" %in% names(candidates)) {
-    as.numeric(candidates$feature_rt)
+    as_num(candidates$feature_rt)
   } else {
     warning(
       "No 'rt' or 'feature_rt' column; isomers sharing an InChIKey 2D ",
@@ -383,7 +383,7 @@ select_top_positive_correlations <- function(
   ))
   r_clamped <- pmin(pmax(pos_sub$correlation, -0.9999), 0.9999)
   fisher_z <- atanh(abs(r_clamped)) * sqrt(pmax(1, n_win - 3))
-  s_tima <- as.numeric(pos_sub$score_final)
+  s_tima <- as_num(pos_sub$score_final)
   s_tima_conf <- ifelse(
     !is.na(s_tima) & s_tima >= min_confidence,
     s_tima,

@@ -54,7 +54,7 @@ load_confident_candidates <- function(
   best_cand <- .cascade_keep_best_candidates(ann_dt)
   best_cand[, `:=`(
     species = species,
-    feature_id = as.numeric(feature_id)
+    feature_id = as_num(feature_id)
   )]
   out <- .cascade_make_confident(best_cand, score = min_confidence)
   if (as_df) {

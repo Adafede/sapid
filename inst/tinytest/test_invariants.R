@@ -322,6 +322,78 @@ conc_edge2 <- data.frame(
 pd_c <- prep_conc(conc_edge2)
 expect_identical(nrow(pd_c$afc_unique), 3L)
 expect_false(any(grepl("^ ", as.character(pd_c$counted$conc_facet))))
+expect_identical(nrow(pd_c$panel_n), 3L)
+expect_identical(
+  pd_c$panel_n$label[pd_c$panel_n$concentration == 3.1],
+  "2/10"
+)
+expect_identical(nrow(pd_c$counted), 3L)
+expect_equal(pd_c$counted$n[pd_c$counted$conc_num == 3.1], 2)
+expect_equal(pd_c$counted$m[pd_c$counted$conc_num == 3.1], 12)
+expect_equal(pd_c$counted$value[pd_c$counted$conc_num == 3.1], 6)
+
+# Floating-point serial dilutions keep exact panel counts without "<n>/NA"
+conc_dil3 <- data.frame(
+  concentration = 10 / 3^(0:5),
+  jury = "j1",
+  taste = "amer",
+  value = 1:6,
+  afc_correct = 1:6,
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+pd_dil3 <- prep_conc(conc_dil3)
+expect_identical(pd_dil3$panel_n$label, rep("1/10", 6L))
+
+conc_seq <- data.frame(
+  concentration = seq(0.1, 0.5, by = 0.1),
+  jury = "j1",
+  taste = "amer",
+  value = 1:5,
+  afc_correct = 1:5,
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+pd_seq <- prep_conc(conc_seq)
+expect_identical(pd_seq$panel_n$label, rep("1/10", 5L))
+
+# Factor concentration/value/afc columns parse labels instead of level codes
+conc_fac <- data.frame(
+  concentration = factor(c("0.1", "1.0", "10.0")),
+  jury = factor("j1"),
+  taste = factor("amer"),
+  value = factor(c("2", "5", "8")),
+  afc_correct = factor(c("2", "6", "10")),
+  afc_total = factor(c("10", "10", "10")),
+  stringsAsFactors = TRUE
+)
+pd_fac <- prep_conc(conc_fac)
+expect_equal(pd_fac$afc_unique$conc_num, c(0.1, 1.0, 10.0))
+local({
+  out_fac <- tempfile(fileext = ".pdf")
+  on.exit(unlink(out_fac), add = TRUE)
+  expect_identical(
+    plot_concentration(input = conc_fac, output = out_fac),
+    out_fac
+  )
+  expect_true(file.exists(out_fac) && file.info(out_fac)$size > 0)
+})
+
+# Distinct concentrations below 0.005 mg/L do not collide on %.2f facet labels
+conc_low <- data.frame(
+  concentration = c("0.003", "0.004", "0.01"),
+  jury = c("j1", "j2", "j1"),
+  taste = "amer",
+  value = c(2, 4, 8),
+  afc_correct = c(2, 3, 5),
+  afc_total = 10L,
+  stringsAsFactors = FALSE
+)
+pd_low <- prep_conc(conc_low)
+expect_identical(
+  levels(pd_low$counted$conc_facet),
+  c("0.003 [mg/L]", "0.004 [mg/L]", "0.010 [mg/L]")
+)
 conc_zero_tot <- conc_edge2
 conc_zero_tot$afc_total[1:2] <- 0
 pd_c0 <- prep_conc(conc_zero_tot)

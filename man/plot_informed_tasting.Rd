@@ -50,9 +50,12 @@ side-by-side treemaps.
 \details{
 In the classical tasting a juror gives one intensity rating and any number
 of free descriptors; the rating is shared equally between that juror's
-descriptors. In the informed tasting the intensity of a descriptor in a
-fraction is the mean rating per juror who tasted the fraction, summed over
-fractions.
+descriptors. Free descriptors in \code{file_taste_raw} are harmonized with
+\link{dictionary_specific} and \link{dictionary_generic} (with accent folding when
+needed), and the color palette and shared legend span all descriptors
+present in either panel. In the informed tasting the intensity of a
+descriptor in a fraction is the mean rating per juror who tasted the
+fraction, summed over fractions.
 
 The bundled \link{profiles} were rated on fractions presented at concentrations
 proportional to their mass, so the ratings already carry the mass and are not

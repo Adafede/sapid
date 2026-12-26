@@ -44,6 +44,10 @@ is_numeric_string <- function(x) {
     )
 }
 
+as_num <- function(x) {
+  as.numeric(if (is.factor(x)) as.character(x) else x)
+}
+
 # Strings read as bytes in a non-UTF-8 locale carry encoding "unknown"; PCRE
 # with (*UCP) then rejects them. Valid UTF-8 bytes are declared as such.
 mark_utf8 <- function(x) {

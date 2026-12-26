@@ -75,7 +75,7 @@ load_consistent_profiles <- function(
     return(out)
   }
 
-  out$value <- as.numeric(out$value)
+  out$value <- as_num(out$value)
   if (normalize_panelists) {
     pos_vals <- out$value[is.finite(out$value) & out$value > 0]
     global_rms <- if (length(pos_vals) > 0L) sqrt(mean(pos_vals^2)) else 1

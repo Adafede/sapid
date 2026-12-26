@@ -7,9 +7,12 @@
 #' @details
 #' In the classical tasting a juror gives one intensity rating and any number
 #' of free descriptors; the rating is shared equally between that juror's
-#' descriptors. In the informed tasting the intensity of a descriptor in a
-#' fraction is the mean rating per juror who tasted the fraction, summed over
-#' fractions.
+#' descriptors. Free descriptors in `file_taste_raw` are harmonized with
+#' [dictionary_specific] and [dictionary_generic] (with accent folding when
+#' needed), and the color palette and shared legend span all descriptors
+#' present in either panel. In the informed tasting the intensity of a
+#' descriptor in a fraction is the mean rating per juror who tasted the
+#' fraction, summed over fractions.
 #'
 #' The bundled [profiles] were rated on fractions presented at concentrations
 #' proportional to their mass, so the ratings already carry the mass and are not
@@ -74,7 +77,7 @@ plot_informed_tasting <- function(
       ggplot2::ggplot(
         mapping = ggplot2::aes(area = value, fill = taste, label = label)
       ) +
-      treemapify::geom_treemap() +
+      treemapify::geom_treemap(show.legend = show_guide) +
       treemapify::geom_treemap_text(
         place = "centre",
         grow = grow,
@@ -82,6 +85,8 @@ plot_informed_tasting <- function(
       ) +
       ggplot2::scale_fill_manual(
         values = plot_data$colors,
+        limits = names(plot_data$colors),
+        drop = FALSE,
         na.value = "#777777",
         guide = if (show_guide) "legend" else "none"
       ) +
@@ -148,7 +153,7 @@ prepare_informed_tasting_plot_data <- function(
     c("concentration", "jury", "taste", "value"),
     "plot_informed_tasting()"
   )
-  conc_num <- as.numeric(raw_conc$concentration)
+  conc_num <- as_num(raw_conc$concentration)
   conc_sub <- raw_conc[
     !is.na(conc_num) & abs(conc_num - raw_concentration) < 1e-9,
     ,
@@ -162,20 +167,14 @@ prepare_informed_tasting_plot_data <- function(
       call. = FALSE
     )
   }
-  conc_sub$value <- as.numeric(conc_sub$value)
+  conc_sub$value <- as_num(conc_sub$value)
   if (any(!is.finite(conc_sub$value) | conc_sub$value < 0)) {
     stop(
       "plot_informed_tasting(): raw tasting values must be finite and non-negative.",
       call. = FALSE
     )
   }
-  raw_map <- c(
-    "amer" = "BITTER",
-    "astringence moyenne" = "ASTRINGENT",
-    "beaucoup de volume au depart" = "VOLUME"
-  )
-  mapped <- raw_map[conc_sub$taste]
-  conc_sub$taste <- ifelse(!is.na(mapped), unname(mapped), conc_sub$taste)
+  conc_sub <- harmonize_classical_tastes(conc_sub)
   conc_sub <- unique(conc_sub[, c("jury", "taste", "value"), drop = FALSE])
   conc_sub$value <- conc_sub$value /
     stats::ave(conc_sub$value, conc_sub$jury, FUN = length)
@@ -230,10 +229,13 @@ prepare_informed_tasting_plot_data <- function(
   ]
   rownames(taste_informed) <- NULL
 
-  u_tastes <- unique(taste_informed$taste)
+  u_tastes <- unique(c(
+    as.character(taste_informed$taste),
+    as.character(taste_raw$taste)
+  ))
   col <- stats::setNames(
     discrete_rainbow_14[pmin(seq_along(u_tastes), length(discrete_rainbow_14))],
-    as.character(u_tastes)
+    u_tastes
   )
 
   list(
@@ -241,6 +243,105 @@ prepare_informed_tasting_plot_data <- function(
     taste_informed = taste_informed,
     colors = col
   )
+}
+
+harmonize_classical_tastes <- function(conc_sub) {
+  dict_spec <- load_dataset_or_file(NULL, "dictionary_specific")
+  dict_gen <- load_dataset_or_file(NULL, "dictionary_generic")
+  known_tastes <- unique(c(
+    sub("_.*$", "", as.character(dict_gen$translated_simple)),
+    sub("_.*$", "", as.character(dict_spec$translated_simple))
+  ))
+  known_tastes <- known_tastes[!is.na(known_tastes) & nzchar(known_tastes)]
+
+  fold_accents <- function(x) {
+    chartr(
+      "\u00c0\u00c2\u00c4\u00c7\u00c9\u00c8\u00ca\u00cb\u00ce\u00cf\u00d4\u00d6\u00d9\u00db\u00dc",
+      "AAACEEEEIIOOUUU",
+      toupper_utf8(x)
+    )
+  }
+  dict_spec_fold <- dict_spec
+  dict_spec_fold$original <- fold_accents(dict_spec_fold$original)
+  dict_gen_fold <- dict_gen
+  dict_gen_fold$original <- fold_accents(dict_gen_fold$original)
+
+  neg_words <- c(
+    "MOINS",
+    "PAS",
+    "SANS",
+    "NON",
+    "NI",
+    "AUCUN",
+    "AUCUNE",
+    "NE",
+    "RIEN",
+    "JAMAIS"
+  )
+
+  raw_up <- toupper_utf8(trimws(as.character(conc_sub$taste)))
+  s1 <- harmonize_terms(dict_spec_fold, fold_accents(raw_up))
+  s1 <- gsub("_(LOW|HIGH)\\b", "", as.character(s1))
+
+  rows <- lapply(seq_len(nrow(conc_sub)), function(i) {
+    raw_tok <- raw_up[[i]]
+    spec_val <- s1[[i]]
+    if (is.na(spec_val) || !nzchar(trimws(spec_val))) {
+      return(NULL)
+    }
+    clauses <- unlist(
+      strsplit(spec_val, "[,;.()]+|\\b(MAIS|PUIS|ET)\\b", perl = TRUE)
+    )
+    had_neg <- FALSE
+    kept_clauses <- character(0)
+    for (cl in clauses) {
+      toks <- unlist(strsplit(trimws(gsub("[^[:alnum:]]+", " ", cl)), " +"))
+      toks <- toks[!is.na(toks) & nzchar(toks)]
+      if (length(toks) == 0L) {
+        next
+      }
+      neg_pos <- which(toks %in% neg_words)
+      if (length(neg_pos) > 0L) {
+        had_neg <- TRUE
+        k <- neg_pos[[1L]]
+        toks <- if (toks[[k]] %in% c("AUCUN", "AUCUNE") && k == length(toks)) {
+          character(0)
+        } else {
+          toks[seq_len(k - 1L)]
+        }
+      }
+      if (length(toks) > 0L) {
+        kept_clauses <- c(kept_clauses, paste(toks, collapse = " "))
+      }
+    }
+    if (length(kept_clauses) == 0L) {
+      return(NULL)
+    }
+    g <- harmonize_terms(dict_gen_fold, kept_clauses)
+    g <- g[!is.na(g) & nzchar(trimws(g))]
+    if (length(g) == 0L) {
+      return(NULL)
+    }
+    g_toks <- unlist(strsplit(gsub("_(LOW|HIGH)\\b", "", g), " +"))
+    hits <- unique(g_toks[g_toks %in% known_tastes])
+    if (length(hits) == 0L) {
+      if (had_neg) {
+        return(NULL)
+      }
+      hits <- raw_tok
+    }
+    out_i <- conc_sub[rep.int(i, length(hits)), , drop = FALSE]
+    out_i$taste <- hits
+    out_i
+  })
+  res <- do.call(rbind, rows)
+  if (is.null(res) || nrow(res) == 0L) {
+    stop(
+      "plot_informed_tasting(): no harmonized raw tasting descriptors remain.",
+      call. = FALSE
+    )
+  }
+  res
 }
 
 weight_by_fraction_mass <- function(profiles_df, file_fractions_mass) {
@@ -252,7 +353,7 @@ weight_by_fraction_mass <- function(profiles_df, file_fractions_mass) {
       call. = FALSE
     )
   }
-  mass <- as.numeric(masses$mass)
+  mass <- as_num(masses$mass)
   if (any(!is.finite(mass) | mass < 0)) {
     stop(
       "plot_informed_tasting(): fraction masses must be finite and non-negative.",

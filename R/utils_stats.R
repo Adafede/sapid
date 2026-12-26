@@ -59,9 +59,9 @@ fit_afc_psychometric <- function(
     stop("'n_grid' must be a single integer >= 2.", call. = FALSE)
   }
   valid <- is.finite(conc) & is.finite(k) & is.finite(n) & (conc > 0) & (n > 0)
-  conc <- as.numeric(conc[valid])
-  k <- as.numeric(k[valid])
-  n <- as.numeric(n[valid])
+  conc <- as_num(conc[valid])
+  k <- as_num(k[valid])
+  n <- as_num(n[valid])
   if (length(conc) == 0L) {
     stop(
       "At least one valid positive concentration with n > 0 is required.",

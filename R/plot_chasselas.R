@@ -46,7 +46,7 @@ plot_chasselas_variation <- function(
     stringsAsFactors = FALSE
   )
   names(deltas) <- names(input_data)
-  deltas$value <- as.numeric(deltas$value)
+  deltas$value <- as_num(deltas$value)
 
   deltas_before <- deltas[
     grepl(pattern = "before", x = deltas$product, fixed = TRUE),

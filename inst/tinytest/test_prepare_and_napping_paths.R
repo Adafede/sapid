@@ -257,6 +257,44 @@ withr::with_tempdir({
   expect_identical(df_prof$taste_harmonized, c("BITTER", "BITTER", "ACID"))
   expect_equal(df_prof$value, c(8, 10, 4), tolerance = 1e-12)
 
+  # Leading stripped modifier must not emit a phantom empty harmonized row
+  lead_dict_dir <- file.path(input_dir, "lead_mod")
+  lead_xlsx_dir <- file.path(lead_dict_dir, "20210412_cluster6", "03_files")
+  dir.create(lead_xlsx_dir, recursive = TRUE)
+  lead_sheet <- paste0(
+    "<worksheet><sheetData>",
+    "<row r=\"1\">",
+    "<c r=\"A1\" t=\"inlineStr\"><is><t>ProductName</t></is></c>",
+    "<c r=\"B1\" t=\"inlineStr\"><is><t>CJ</t></is></c>",
+    "<c r=\"C1\" t=\"inlineStr\"><is><t>final acide</t></is></c>",
+    "</row>",
+    "<row r=\"2\">",
+    "<c r=\"A2\" t=\"inlineStr\"><is><t>17</t></is></c>",
+    "<c r=\"B2\" t=\"inlineStr\"><is><t>J_A</t></is></c>",
+    "<c r=\"C2\"><v>5</v></c>",
+    "</row>",
+    "</sheetData></worksheet>"
+  )
+  build_test_xlsx(
+    list(sheet1, sheet2, sheet3, lead_sheet),
+    out_zip = file.path(lead_xlsx_dir, "session.xlsx")
+  )
+  out_lead <- file.path(lead_dict_dir, "out_lead.tsv")
+  prepare_profiles(
+    input_dir = lead_dict_dir,
+    sessions = 1L,
+    output = out_lead
+  )
+  df_lead <- utils::read.delim(
+    out_lead,
+    stringsAsFactors = FALSE,
+    colClasses = c(taste_harmonized = "character")
+  )
+  expect_false(any(
+    !is.na(df_lead$taste_harmonized) & !nzchar(df_lead$taste_harmonized)
+  ))
+  expect_identical(df_lead$taste_harmonized, "ACID")
+
   # Verify prepare_napping happy path
   out_nap_c <- file.path(input_dir, "out_nap_coords.tsv")
   out_nap_d <- file.path(input_dir, "out_nap_desc.tsv")

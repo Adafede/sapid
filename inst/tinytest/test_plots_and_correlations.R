@@ -65,6 +65,39 @@ withr::with_tempdir({
   expect_true(!is.null(ret_matrices))
   expect_valid_pdf(out_matrices)
 
+  # Both panels of plot_matrices() share identical fill limits even when raw
+  # and harmonized subsets span different value ranges.
+  trace_env <- new.env(parent = emptyenv())
+  trace_env$panels <- NULL
+  on.exit(
+    try(untrace(ggpubr::ggarrange), silent = TRUE),
+    add = TRUE
+  )
+  trace(
+    ggpubr::ggarrange,
+    tracer = bquote(
+      base::assign("panels", list(...)[1:2], envir = .(trace_env))
+    ),
+    print = FALSE
+  )
+  mat_df <- data.frame(
+    fraction = c("fraction_1", "fraction_1", "fraction_2"),
+    jury = c("jury_1", "jury_1", "jury_2"),
+    taste_original = c("AMER", "AUTRE", "AUTRE"),
+    taste_harmonized = c("BITTER", "BITTER", "BITTER"),
+    value = c(2, 10, 5),
+    stringsAsFactors = FALSE
+  )
+  plot_matrices(input = mat_df, output = file.path(tmp_dir, "matrices_lim.pdf"))
+  untrace(ggpubr::ggarrange)
+  captured_panels <- trace_env$panels
+  expect_equal(captured_panels[[1L]]$scales$get_scales("fill")$limits, c(2, 10))
+  expect_equal(captured_panels[[2L]]$scales$get_scales("fill")$limits, c(2, 10))
+  mat_na <- mat_df
+  mat_na$value <- NA_real_
+  plot_matrices(input = mat_na, output = file.path(tmp_dir, "matrices_na.pdf"))
+  expect_valid_pdf(file.path(tmp_dir, "matrices_na.pdf"))
+
   data(fractions, package = "sapid")
   data(concentration_afc, package = "sapid")
   data(profiles, package = "sapid")

@@ -890,59 +890,64 @@ expect_error(
   "Duplicate fraction number"
 )
 
-# 8f. correlate_one_taste deduplicates identical (id_ion, id_taste, fractions) before BH
-correlate_one_taste <- get("correlate_one_taste", envir = ns)
-ion_mat_dup <- matrix(
-  c(1, 2, 3, 4),
-  nrow = 4L,
-  ncol = 1L,
-  dimnames = list(c("1", "2", "3", "4"), "10")
-)
-dedup_res <- correlate_one_taste(
-  taste = "BITTER",
-  df_taste_intensities = data.frame(
-    fraction = c(1L, 2L, 3L),
-    id_taste = "BITTER",
-    intensity_taste = c(1, 2, 3),
-    stringsAsFactors = FALSE
-  ),
-  fractions_lists = list(c(1L, 2L, 3L), c(1L, 2L, 3L, 4L)),
-  fractions = c(1L, 2L, 3L, 4L),
-  ion_mat = ion_mat_dup,
-  row_has_any_ion = rep(TRUE, 4L),
-  u_ions = 10L,
-  correlation_method = "kendall",
-  greiner_kendall = FALSE,
-  fdr_scope = "taste",
-  win_cache = new.env(parent = emptyenv()),
-  get_kendall_lut = make_kendall_lut_cache()
-)
-expect_identical(nrow(dedup_res), 1L)
-expect_equal(dedup_res$p_adjusted, dedup_res$p_value, tolerance = 1e-12)
-
-# 9. Error guards
-# 9a. correlate_one_taste returns NULL when no windows produce results
-expect_null(
-  correlate_one_taste(
-    taste = "BITTER",
-    df_taste_intensities = data.frame(
-      fraction = c(1L, 2L, 3L),
-      id_taste = "BITTER",
-      intensity_taste = c(1, 2, 3),
+# 8f. correlate_ion_taste_intensities(..., fdr_scope = "taste") deduplicates
+# identical (id_ion, id_taste, fractions) before BH adjustment
+withr::with_tempdir({
+  in_ion_f <- file.path(getwd(), "ions_fdr.tsv")
+  in_prof_f <- file.path(getwd(), "prof_fdr.tsv")
+  out_fdr_f <- file.path(getwd(), "cor_fdr.tsv")
+  utils::write.table(
+    data.frame(
+      id = 10L,
+      "datafile:a_M_1_01.mzML:area" = 1,
+      "datafile:a_M_2_01.mzML:area" = 2,
+      "datafile:a_M_3_01.mzML:area" = 3,
+      "datafile:a_M_4_01.mzML:area" = 4,
+      check.names = FALSE
+    ),
+    in_ion_f,
+    sep = "\t",
+    row.names = FALSE
+  )
+  utils::write.table(
+    data.frame(
+      fraction = c("fraction_1", "fraction_2", "fraction_3"),
+      session = "session_01",
+      jury = "jury_01",
+      taste_original = "AMER",
+      taste_harmonized = "BITTER",
+      value = c(1, 2, 3),
       stringsAsFactors = FALSE
     ),
-    fractions_lists = list(),
-    fractions = c(1L, 2L, 3L, 4L),
-    ion_mat = ion_mat_dup,
-    row_has_any_ion = rep(TRUE, 4L),
-    u_ions = 10L,
-    correlation_method = "kendall",
-    greiner_kendall = FALSE,
-    fdr_scope = "taste",
-    win_cache = new.env(parent = emptyenv()),
-    get_kendall_lut = make_kendall_lut_cache()
+    in_prof_f,
+    sep = "\t",
+    row.names = FALSE
   )
-)
+  correlate_ion_taste_intensities(
+    input_ions = in_ion_f,
+    input_tastes = in_prof_f,
+    output = out_fdr_f,
+    min_jury = 1L,
+    min_area_ion = 0,
+    widths = 3:4,
+    correlation_method = "kendall",
+    fdr_scope = "taste"
+  )
+  dedup_res <- utils::read.delim(out_fdr_f, stringsAsFactors = FALSE)
+  expect_identical(
+    anyDuplicated(dedup_res[, c("id_ion", "id_taste", "fractions")]),
+    0L
+  )
+  expect_equal(
+    dedup_res$p_adjusted,
+    stats::p.adjust(dedup_res$p_value, method = "BH"),
+    tolerance = 1e-12
+  )
+})
+
+# 9. Error guards
+# 9a. dead helper correlate_one_taste() is removed
+expect_false(exists("correlate_one_taste", envir = ns, inherits = FALSE))
 
 # 9b. assign_rt_clusters assigns 0L to non-finite RT alongside finite RT
 assign_rt_clusters <- get("assign_rt_clusters", envir = ns)
@@ -1094,13 +1099,40 @@ local({
   expect_false(exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
 })
 configure_napping_device <- get("configure_napping_device", envir = ns)
-withr::with_tempdir({
+withr::with_tempdir(local({
   tf <- file.path(getwd(), "par_test.pdf")
   grDevices::pdf(tf)
-  on.exit(grDevices::dev.off(), add = TRUE)
+  dev_id <- grDevices::dev.cur()
+  on.exit(
+    if (dev_id %in% grDevices::dev.list()) grDevices::dev.off(dev_id),
+    add = TRUE
+  )
   graphics::par(mar = c(3, 3, 2, 1))
   restore_dev <- configure_napping_device(output = NULL, is_interactive = TRUE)
   graphics::par(mar = c(6, 6, 4, 4))
   restore_dev()
   expect_equal(graphics::par("mar"), c(3, 3, 2, 1))
+}))
+# Interactive output = NULL with no open device must not open a stray device
+withr::with_tempdir({
+  out_rc <- system2(
+    file.path(R.home("bin"), "Rscript"),
+    c(
+      "--vanilla",
+      "-e",
+      shQuote(
+        paste(
+          "fn <- get('configure_napping_device', envir = asNamespace('sapid'))",
+          "stopifnot(is.null(grDevices::dev.list()))",
+          "r <- fn(output = NULL, is_interactive = TRUE)",
+          "stopifnot(is.null(grDevices::dev.list()))",
+          "r()",
+          "stopifnot(is.null(grDevices::dev.list()))",
+          sep = "; "
+        )
+      )
+    )
+  )
+  expect_identical(out_rc, 0L)
+  expect_false(any(grepl("^Rplots", list.files(getwd()))))
 })

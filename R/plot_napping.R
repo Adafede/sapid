@@ -167,7 +167,7 @@ configure_napping_device <- function(
   old_par <- NULL
   if (use_sink_pdf) {
     old_dev_opt <- options(device = function(...) invisible(NULL))
-  } else {
+  } else if (!is.null(devs_before)) {
     old_par <- graphics::par(no.readonly = TRUE)
   }
   restore <- function() {
@@ -181,7 +181,7 @@ configure_napping_device <- function(
     if (!is.null(tmp_pdf) && file.exists(tmp_pdf)) {
       unlink(tmp_pdf)
     }
-    if (!is.null(old_par)) {
+    if (!is.null(old_par) && !is.null(grDevices::dev.list())) {
       graphics::par(old_par)
     }
     if (!is.null(old_dev_opt)) {

@@ -363,6 +363,11 @@ prepare_profiles <- function(
   tokens <- strsplit(as.character(df$name_2), " ", fixed = TRUE)
   expanded <- df[rep(seq_len(nrow(df)), lengths(tokens)), , drop = FALSE]
   expanded$name_2 <- unlist(tokens, use.names = FALSE)
+  expanded <- expanded[
+    is.na(expanded$name_2) | nzchar(expanded$name_2),
+    ,
+    drop = FALSE
+  ]
   expanded$name_21 <- sub("_.*$", "", expanded$name_2)
   expanded$newName <- harmonize_terms(
     dictionary = dict_gen,

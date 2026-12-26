@@ -200,6 +200,38 @@ withr::with_tempdir({
   expect_identical(ret_chrom, out_chrom)
   expect_true(file.exists(out_chrom) && file.info(out_chrom)$size > 0)
 
+  # Non-_M_<n> filenames must keep distinct polyline groups (no sawtooth merge)
+  mzml_nogroup_dir <- file.path(getwd(), "chrom_nogroup")
+  dir.create(mzml_nogroup_dir)
+  writeLines(mzml_txt, file.path(mzml_nogroup_dir, "sample_a.mzML"))
+  writeLines(mzml_txt, file.path(mzml_nogroup_dir, "sample_b.mzML"))
+  chrom_env <- new.env(parent = emptyenv())
+  chrom_env$plot <- NULL
+  on.exit(
+    try(untrace(ggplot2::ggsave), silent = TRUE),
+    add = TRUE
+  )
+  trace(
+    ggplot2::ggsave,
+    tracer = bquote(base::assign("plot", plot, envir = .(chrom_env))),
+    print = FALSE
+  )
+  plot_chromatograms(
+    input_dir = mzml_nogroup_dir,
+    input_groups = NULL,
+    raw_index = 1L,
+    fractions_indices = 2L,
+    xlim = c(2, 25),
+    output = file.path(getwd(), "figure_chrom_nogroup.pdf")
+  )
+  untrace(ggplot2::ggsave)
+  grp_expr <- chrom_env$plot$mapping$group
+  expect_false(is.null(grp_expr))
+  if (!is.null(grp_expr)) {
+    grp_col <- sub("^~", "", deparse(grp_expr))
+    expect_identical(length(unique(chrom_env$plot$data[[grp_col]])), 2L)
+  }
+
   # Invalid xlim / ylim and mzML with fewer than 3 chromatograms
   expect_error(
     plot_chromatograms(

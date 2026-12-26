@@ -72,6 +72,14 @@
 - `harmonize_terms()` and `prepare_profiles()`: lowercase accented descriptors
   (e.g. `"boisé"`) were not harmonized in a C locale; UTF-8 text not marked as
   UTF-8 is accepted.
+- `prepare_profiles()`: leading stripped modifiers (e.g. `"FINAL ACIDE"`) no
+  longer produce empty `taste_harmonized` rows.
+- `plot_matrices()`: both panels share the same fill color limits matching the
+  combined legend.
+- `plot_chromatograms()`: each chromatogram file is plotted as its own line
+  instead of merging files without `_M_<n>` labels into one trace.
+- `plot_napping()`: interactive calls with `output = NULL` and no open graphics
+  device no longer open a stray device or write `Rplots.pdf`.
 - `cluster_nmr()`: peak detection no longer fails when `speaq` cannot be
   loaded (`speaq` 2.7.0 imports functions that `rvest` 1.1.0 removed); the
   same algorithm then runs inside `sapid`.

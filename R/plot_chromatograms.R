@@ -95,14 +95,19 @@ plot_chromatograms <- function(
   }
 
   data_raw <- as.data.frame(
-    data.table::rbindlist(lapply(files[raw_index], extract_chromatogram_df)),
+    data.table::rbindlist(lapply(seq_along(raw_index), function(i) {
+      out <- extract_chromatogram_df(files[raw_index[[i]]])
+      out$trace <- paste0("raw_", i)
+      out
+    })),
     stringsAsFactors = FALSE
   )
   data_fractions <- as.data.frame(
-    data.table::rbindlist(lapply(
-      files[fractions_indices],
-      extract_chromatogram_df
-    )),
+    data.table::rbindlist(lapply(seq_along(fractions_indices), function(i) {
+      out <- extract_chromatogram_df(files[fractions_indices[[i]]])
+      out$trace <- paste0("frac_", i)
+      out
+    })),
     stringsAsFactors = FALSE
   )
   data_fractions$intensity <- -1 * data_fractions$intensity
@@ -122,7 +127,7 @@ plot_chromatograms <- function(
 
   plot <- ggplot2::ggplot(
     data_full,
-    mapping = ggplot2::aes(x = time, y = intensity, color = id)
+    mapping = ggplot2::aes(x = time, y = intensity, color = id, group = trace)
   ) +
     ggplot2::geom_line(linewidth = 0.2, show.legend = FALSE) +
     ggplot2::scale_color_manual(

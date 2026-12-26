@@ -72,11 +72,11 @@ plot_matrices <- function(
     ))
   }
 
-  build_matrix_plot <- function(df) {
+  build_matrix_plot <- function(df, fill_limits) {
     df |>
       ggplot2::ggplot(mapping = ggplot2::aes(fraction, jury, fill = value)) +
       ggplot2::geom_tile() +
-      scale_fill_batlow() +
+      scale_fill_batlow(limits = fill_limits) +
       ggplot2::labs(fill = "Intensity") +
       ggplot2::xlab("Fraction") +
       ggplot2::ylab("Jury") +
@@ -84,14 +84,17 @@ plot_matrices <- function(
       theme_sapid_bold()
   }
 
-  matrix_original <- build_matrix_plot(extract_matrix_df(
-    "taste_original",
-    "AMER"
-  ))
-  matrix_curated <- build_matrix_plot(extract_matrix_df(
-    "taste_harmonized",
-    "BITTER"
-  ))
+  df_original <- extract_matrix_df("taste_original", "AMER")
+  df_curated <- extract_matrix_df("taste_harmonized", "BITTER")
+  fill_vals <- c(df_original$value, df_curated$value)
+  fill_limits <- if (any(is.finite(fill_vals))) {
+    range(fill_vals[is.finite(fill_vals)])
+  } else {
+    NULL
+  }
+
+  matrix_original <- build_matrix_plot(df_original, fill_limits)
+  matrix_curated <- build_matrix_plot(df_curated, fill_limits)
 
   ensure_dir(dirname(output))
   ggpubr::ggarrange(

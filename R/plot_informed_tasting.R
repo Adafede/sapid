@@ -323,225 +323,50 @@ harmonize_classical_tastes <- function(conc_sub) {
   eval_clauses <- function(txt) {
     m <- gregexpr("\\((?:[^()]++|(?0))*\\)", txt, perl = TRUE)
     spans <- regmatches(txt, m)[[1L]]
-    if (length(spans) > 0L) {
-      ph <- sprintf("\x01%d\x02", seq_along(spans))
-      regmatches(txt, m) <- list(ph)
-    } else {
-      ph <- character(0)
+    nested <- lapply(substr(spans, 2L, nchar(spans) - 1L), eval_clauses)
+    if (length(spans)) {
+      names(nested) <- sprintf("\x01%d\x02", seq_along(spans))
+      regmatches(txt, m) <- list(names(nested))
     }
 
-    is_pure_tail <- function(t_vec) {
-      if (!all(t_vec %in% ph)) {
-        return(FALSE)
-      }
-      for (ptk in t_vec) {
-        idx <- match(ptk, ph)
-        inner <- substr(spans[[idx]], 2L, nchar(spans[[idx]]) - 1L)
-        sr <- eval_clauses(inner)
-        if (length(sr$tastes) > 0L || sr$had_neg) {
-          return(FALSE)
-        }
-      }
-      TRUE
-    }
-
-    had_neg <- FALSE
-    tastes_out <- character(0)
-    saw_other <- FALSE
-    saw_bare_aucun <- FALSE
-    neg_open <- FALSE
-    conj_clauses <- unlist(strsplit(txt, conj_re, perl = TRUE))
-    for (ccl in conj_clauses) {
-      neg_open <- FALSE
-      st <- new.env(parent = emptyenv())
+    st <- new.env(parent = emptyenv())
+    st$had_neg <- FALSE
+    st$saw_other <- FALSE
+    st$saw_bare_aucun <- FALSE
+    st$neg_open <- FALSE
+    conj_clauses <- strsplit(txt, conj_re, perl = TRUE)[[1L]]
+    tastes <- vector("list", length(conj_clauses))
+    for (i in seq_along(conj_clauses)) {
+      # A conjunction ends the scope of negation. A slash can carry
+      # an unsatisfied negation forward to the next descriptor.
+      st$neg_open <- FALSE
       st$cl_tastes <- character(0)
       st$can_pop <- FALSE
       st$at_punct_break <- FALSE
-      st$buf <- character(0)
-      st$in_neg <- FALSE
-      st$neg_satisfied <- FALSE
-      st$had_word <- FALSE
-
-      flush_buf <- function() {
-        if (length(st$buf) > 0L) {
-          nt <- extract_tastes(st$buf)
-          if (st$in_neg) {
-            st$can_pop <- FALSE
-            if (length(nt) > 0L) {
-              st$neg_satisfied <- TRUE
-            }
-          } else if (length(nt) > 0L) {
-            st$cl_tastes <- c(st$cl_tastes, nt)
-            st$can_pop <- TRUE
-          } else {
-            st$can_pop <- FALSE
-          }
-          st$at_punct_break <- FALSE
-          st$buf <- character(0)
-        }
-      }
-
-      punct_clauses <- unlist(strsplit(ccl, punct_re, perl = TRUE))
+      punct_clauses <- strsplit(conj_clauses[[i]], punct_re, perl = TRUE)[[1L]]
       for (s_idx in seq_along(punct_clauses)) {
-        scl <- punct_clauses[[s_idx]]
         if (s_idx > 1L) {
           st$at_punct_break <- TRUE
         }
-        weak_segs <- unlist(strsplit(scl, weak_re, perl = TRUE))
-        n_weak <- length(weak_segs)
-        for (w_idx in seq_len(n_weak)) {
-          cl <- weak_segs[[w_idx]]
-          cl_sep <- gsub("(\x01\\d+\x02)", " \\1 ", cl, perl = TRUE)
-          toks <- unlist(
-            strsplit(trimws(gsub("[^[:alnum:]\x01\x02]+", " ", cl_sep)), " +")
+        parts <- strsplit(punct_clauses[[s_idx]], weak_re, perl = TRUE)[[1L]]
+        for (j in seq_along(parts)) {
+          eval_taste_segment(
+            st,
+            parts[[j]],
+            nested,
+            j == length(parts),
+            neg_words,
+            extract_tastes
           )
-          toks <- toks[!is.na(toks) & nzchar(toks)]
-          if (length(toks) == 0L) {
-            next
-          }
-          if (st$at_punct_break) {
-            neg_open <- FALSE
-          }
-
-          st$in_neg <- neg_open
-          st$neg_satisfied <- FALSE
-          st$had_word <- FALSE
-          st$buf <- character(0)
-          j <- 1L
-          while (j <= length(toks)) {
-            tk <- toks[[j]]
-            if (tk %in% neg_words) {
-              was_in_neg <- st$in_neg
-              flush_buf()
-              had_neg <- TRUE
-              tail_toks <- toks[seq_along(toks) > j]
-              is_aucun <- !was_in_neg &&
-                tk %in% c("AUCUN", "AUCUNE") &&
-                is_pure_tail(tail_toks)
-              can_punct_pop <- !st$at_punct_break || w_idx == n_weak
-              if (
-                is_aucun &&
-                  st$can_pop &&
-                  can_punct_pop &&
-                  length(st$cl_tastes) > 0L
-              ) {
-                saw_other <- TRUE
-                st$cl_tastes <- st$cl_tastes[-length(st$cl_tastes)]
-                st$can_pop <- FALSE
-                st$at_punct_break <- FALSE
-                break
-              } else if (is_aucun && st$had_word) {
-                saw_other <- TRUE
-                st$can_pop <- FALSE
-                st$at_punct_break <- FALSE
-                break
-              } else if (is_aucun && !saw_other) {
-                saw_bare_aucun <- TRUE
-                st$can_pop <- FALSE
-                st$in_neg <- TRUE
-                st$neg_satisfied <- FALSE
-                st$at_punct_break <- FALSE
-                break
-              } else {
-                saw_other <- TRUE
-                st$can_pop <- FALSE
-                st$had_word <- FALSE
-                st$in_neg <- TRUE
-                st$neg_satisfied <- FALSE
-              }
-              st$at_punct_break <- FALSE
-            } else if (tk %in% ph) {
-              flush_buf()
-              idx <- match(tk, ph)
-              inner <- substr(spans[[idx]], 2L, nchar(spans[[idx]]) - 1L)
-              sub_res <- eval_clauses(inner)
-              had_neg <- had_neg || sub_res$had_neg
-              rem_toks <- toks[seq_along(toks) > j]
-              if (st$in_neg) {
-                st$can_pop <- FALSE
-                if (
-                  !(saw_bare_aucun &&
-                    !saw_other &&
-                    length(sub_res$tastes) == 0L &&
-                    !sub_res$had_neg)
-                ) {
-                  saw_other <- TRUE
-                }
-                if (length(sub_res$tastes) > 0L) {
-                  st$neg_satisfied <- TRUE
-                }
-                if (sub_res$neg_open) {
-                  st$neg_satisfied <- FALSE
-                }
-              } else if (sub_res$bare_aucun) {
-                tail_pure <- is_pure_tail(rem_toks)
-                can_punct_pop <- !st$at_punct_break ||
-                  (w_idx == n_weak && tail_pure)
-                if (
-                  st$can_pop &&
-                    can_punct_pop &&
-                    length(st$cl_tastes) > 0L
-                ) {
-                  saw_other <- TRUE
-                  st$cl_tastes <- st$cl_tastes[-length(st$cl_tastes)]
-                  st$can_pop <- FALSE
-                } else if (st$had_word && tail_pure) {
-                  saw_other <- TRUE
-                  st$can_pop <- FALSE
-                  st$at_punct_break <- FALSE
-                  break
-                } else if (!saw_other && tail_pure) {
-                  st$can_pop <- FALSE
-                  saw_bare_aucun <- TRUE
-                  st$in_neg <- TRUE
-                  st$neg_satisfied <- FALSE
-                  st$at_punct_break <- FALSE
-                  break
-                } else {
-                  saw_other <- TRUE
-                  st$can_pop <- FALSE
-                  st$had_word <- FALSE
-                  st$in_neg <- TRUE
-                  st$neg_satisfied <- FALSE
-                }
-              } else {
-                saw_other <- TRUE
-                if (length(sub_res$tastes) > 0L) {
-                  st$cl_tastes <- c(st$cl_tastes, sub_res$tastes)
-                  st$can_pop <- !sub_res$had_neg
-                  st$had_word <- FALSE
-                } else if (sub_res$had_neg || st$at_punct_break) {
-                  st$can_pop <- FALSE
-                  st$had_word <- FALSE
-                }
-                if (sub_res$neg_open) {
-                  st$can_pop <- FALSE
-                  st$had_word <- FALSE
-                  st$in_neg <- TRUE
-                  st$neg_satisfied <- FALSE
-                }
-              }
-              st$at_punct_break <- FALSE
-            } else {
-              saw_other <- TRUE
-              if (!st$in_neg) {
-                st$had_word <- TRUE
-              }
-              st$buf <- c(st$buf, tk)
-            }
-            j <- j + 1L
-          }
-          flush_buf()
-          neg_open <- st$in_neg && !st$neg_satisfied
         }
       }
-      tastes_out <- c(tastes_out, st$cl_tastes)
+      tastes[[i]] <- st$cl_tastes
     }
     list(
-      tastes = tastes_out,
-      had_neg = had_neg,
-      bare_aucun = saw_bare_aucun && !saw_other,
-      neg_open = neg_open
+      tastes = unlist(tastes, use.names = FALSE),
+      had_neg = st$had_neg,
+      bare_aucun = st$saw_bare_aucun && !st$saw_other,
+      neg_open = st$neg_open
     )
   }
 
@@ -588,6 +413,120 @@ harmonize_classical_tastes <- function(conc_sub) {
     )
   }
   res
+}
+
+eval_taste_segment <- function(
+  st,
+  text,
+  nested,
+  last,
+  neg_words,
+  extract_tastes
+) {
+  separated <- gsub("(\x01\\d+\x02)", " \\1 ", text, perl = TRUE)
+  words <- trimws(gsub("[^[:alnum:]\x01\x02]+", " ", separated))
+  toks <- strsplit(words, " +")[[1L]]
+  if (!length(toks)) {
+    return(invisible(NULL))
+  }
+  st$in_neg <- st$neg_open && !st$at_punct_break
+  st$neg_satisfied <- FALSE
+  st$had_word <- FALSE
+  # Match a phrase as a unit so multi-word dictionary entries survive.
+  special <- which(toks %in% c(neg_words, names(nested)))
+  start <- 1L
+  for (j in c(special, length(toks) + 1L)) {
+    if (j > start) {
+      st$saw_other <- TRUE
+      hits <- extract_tastes(toks[start:(j - 1L)])
+      st$can_pop <- !st$in_neg && length(hits) > 0L
+      if (st$in_neg) {
+        st$neg_satisfied <- st$neg_satisfied || length(hits) > 0L
+      } else {
+        st$had_word <- TRUE
+        st$cl_tastes <- c(st$cl_tastes, hits)
+      }
+      st$at_punct_break <- FALSE
+    }
+    if (j > length(toks)) {
+      break
+    }
+    start <- j + 1L
+    tk <- toks[[j]]
+    sub <- nested[[tk]]
+    if (!is.null(sub) && (st$in_neg || !sub$bare_aucun)) {
+      merge_taste_parenthesis(st, sub)
+      st$at_punct_break <- FALSE
+      next
+    }
+
+    st$had_neg <- TRUE
+    # A trailing "aucun" cancels the preceding taste. Parentheses
+    # containing only qualifiers do not interrupt that relationship.
+    aucun <- !st$in_neg && (!is.null(sub) || tk %in% c("AUCUN", "AUCUNE"))
+    bare <- aucun &&
+      all(vapply(
+        toks[seq_along(toks) > j],
+        function(tok) {
+          item <- nested[[tok]]
+          !is.null(item) && !length(item$tastes) && !item$had_neg
+        },
+        logical(1L)
+      ))
+    pop <- st$can_pop &&
+      (bare || !is.null(sub)) &&
+      (!st$at_punct_break || (last && bare))
+    st$can_pop <- FALSE
+    st$at_punct_break <- FALSE
+    if (pop) {
+      st$saw_other <- TRUE
+      st$cl_tastes <- st$cl_tastes[-length(st$cl_tastes)]
+      if (is.null(sub)) {
+        break
+      }
+    } else if (bare && st$had_word) {
+      st$saw_other <- TRUE
+      break
+    } else {
+      st$in_neg <- TRUE
+      st$neg_satisfied <- FALSE
+      if (bare && !st$saw_other) {
+        st$saw_bare_aucun <- TRUE
+        break
+      }
+      st$saw_other <- TRUE
+      st$had_word <- FALSE
+    }
+  }
+  st$neg_open <- st$in_neg && !st$neg_satisfied
+}
+
+merge_taste_parenthesis <- function(st, sub) {
+  st$had_neg <- st$had_neg || sub$had_neg
+  if (st$in_neg) {
+    st$can_pop <- FALSE
+    if (!st$saw_bare_aucun || length(sub$tastes) || sub$had_neg) {
+      st$saw_other <- TRUE
+    }
+    st$neg_satisfied <- !sub$neg_open &&
+      (st$neg_satisfied || length(sub$tastes) > 0L)
+  } else {
+    st$saw_other <- TRUE
+    if (length(sub$tastes) > 0L) {
+      st$cl_tastes <- c(st$cl_tastes, sub$tastes)
+      st$can_pop <- !sub$had_neg
+      st$had_word <- FALSE
+    } else if (sub$had_neg || st$at_punct_break) {
+      st$can_pop <- FALSE
+      st$had_word <- FALSE
+    }
+    if (sub$neg_open) {
+      st$can_pop <- FALSE
+      st$had_word <- FALSE
+      st$in_neg <- TRUE
+      st$neg_satisfied <- FALSE
+    }
+  }
 }
 
 weight_by_fraction_mass <- function(profiles_df, file_fractions_mass) {

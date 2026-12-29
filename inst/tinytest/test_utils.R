@@ -743,6 +743,10 @@ local({
     read_serials(c(1, 59, 61), "false"),
     c("1900-01-01", "1900-02-28", "1900-03-01")
   )
+  expect_identical(
+    read_serials("45292.0006944444", "0"),
+    "2024-01-01 00:01:00"
+  )
   expect_error(read_serials(60.5, "0"), "1900-02-29")
 })
 

@@ -156,7 +156,9 @@ format_excel_serial_date <- function(num_v, date1904) {
     format(as.Date(round(num_v), origin = origin), "%Y-%m-%d")
   } else {
     format(
-      as.POSIXct(num_v * 86400, origin = origin, tz = "UTC"),
+      # Excel serials can land microseconds below a whole second. Match
+      # readxl's millisecond precision before formatting truncates fractions.
+      as.POSIXct(round(num_v * 86400, 3), origin = origin, tz = "UTC"),
       "%Y-%m-%d %H:%M:%S"
     )
   }

@@ -707,7 +707,44 @@ expect_identical(by_name$dt_custom, "2024-01-02 12:00:00")
 expect_identical(by_name$val, 12.5)
 expect_identical(read_xlsx_base(xlsx_adv_file, sheet = 1L), data.frame())
 expect_error(read_xlsx_base(xlsx_adv_file, sheet = "Missing"), "not found")
+expect_error(read_xlsx_base(xlsx_adv_file, sheet = 1.5), "not found")
 unlink(xlsx_adv_file)
+
+local({
+  read_serials <- function(serials, flag) {
+    sheet <- paste0(
+      "<worksheet><sheetData><row><c><v>date</v></c></row>",
+      paste0('<row><c s="1"><v>', serials, "</v></c></row>", collapse = ""),
+      "</sheetData></worksheet>"
+    )
+    path <- build_test_xlsx(
+      sheets_xml = list(sheet),
+      extra_xml = list(
+        "xl/workbook.xml" = paste0(
+          '<workbook><workbookPr date1904="',
+          flag,
+          '"/></workbook>'
+        ),
+        "xl/styles.xml" = paste0(
+          '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/>',
+          "</cellXfs></styleSheet>"
+        )
+      )
+    )
+    on.exit(unlink(path))
+    read_xlsx_base(path)$date
+  }
+  expect_identical(
+    read_serials(c(0, 43830.5), "1"),
+    c("1904-01-01", "2024-01-01 12:00:00")
+  )
+  expect_identical(read_serials(1, "true"), "1904-01-02")
+  expect_identical(
+    read_serials(c(1, 59, 61), "false"),
+    c("1900-01-01", "1900-02-28", "1900-03-01")
+  )
+  expect_error(read_serials(60.5, "0"), "1900-02-29")
+})
 
 # 17. fit_afc_psychometric and sigmoid validation + generic _M_ ion column parsing
 expect_error(

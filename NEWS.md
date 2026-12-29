@@ -2,6 +2,9 @@
 
 ## Results that change
 
+- Excel imports use the workbook's 1900 or 1904 date system and correctly
+  date the first 59 days of 1900. Invalid sheet and shared string references
+  and the nonexistent date 1900-02-29 raise an error.
 - Integer parameters outside R's integer range and fractional counts of
   alternatives in psychometric fits now raise an error.
 - Taste intensity of a fraction is the mean rating per juror instead of the

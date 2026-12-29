@@ -103,6 +103,11 @@ expect_identical(
   )
 )
 
+expect_error(
+  parse_xlsx_row_cells('<row><c t="s"><v>2</v></c></row>', shared, date_styles),
+  "Invalid shared string index"
+)
+
 # All missing r= attributes
 row_no_r <- paste0(
   "<row>",

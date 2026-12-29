@@ -252,6 +252,16 @@ withr::with_tempdir({
     "Sheet S1 not found"
   )
 
+  z_no_ids <- build_test_xlsx(
+    sheets_xml = list(sheet_min),
+    extra_xml = list(
+      "xl/workbook.xml" = '<workbook><sheets><sheet name="S1"/></sheets></workbook>',
+      "xl/_rels/workbook.xml.rels" = '<Relationships><Relationship Target="worksheets/sheet1.xml"/></Relationships>'
+    ),
+    out_zip = file.path(getwd(), "missing_ids.xlsx")
+  )
+  expect_error(read_xlsx_base(z_no_ids, sheet = "S1"), "Sheet S1 not found")
+
   # 8b. Relationship points to nonexistent worksheet XML file
   z_missing_file <- build_test_xlsx(
     sheets_xml = list(sheet_min),

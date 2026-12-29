@@ -19,17 +19,15 @@ extract_xml_attr <- function(tags, attr, unescape = FALSE) {
   out
 }
 
-resolve_xlsx_sheet_file <- function(tmp, sheet, path) {
+resolve_xlsx_sheet_file <- function(tmp, sheet, path, wb_xml) {
   sheet_not_found <- function() {
     stop("Sheet ", sheet, " not found in ", path, call. = FALSE)
   }
-  wb_file <- file.path(tmp, "xl", "workbook.xml")
+  if (!is.character(sheet) && !is_scalar_int_ge(sheet)) {
+    sheet_not_found()
+  }
   rels_file <- file.path(tmp, "xl", "_rels", "workbook.xml.rels")
-  if (file.exists(wb_file) && file.exists(rels_file)) {
-    wb_xml <- paste(
-      readLines(wb_file, warn = FALSE, encoding = "UTF-8"),
-      collapse = ""
-    )
+  if (nzchar(wb_xml) && file.exists(rels_file)) {
     rels_xml <- paste(
       readLines(rels_file, warn = FALSE, encoding = "UTF-8"),
       collapse = ""
@@ -50,17 +48,16 @@ resolve_xlsx_sheet_file <- function(tmp, sheet, path) {
       idx <- if (is.character(sheet)) {
         match(sheet[1L], s_names)
       } else {
-        s_idx <- as.integer(sheet[1L])
-        if (!is.na(s_idx) && s_idx >= 1L && s_idx <= length(sheet_tags)) {
-          s_idx
-        } else {
-          NA_integer_
-        }
+        as.integer(sheet)
       }
-      if (is.na(idx)) {
+      if (is.na(idx) || idx > length(sheet_tags)) {
         sheet_not_found()
       }
-      target <- rel_targets[match(s_rids[[idx]], rel_ids)]
+      target <- rel_targets[match(
+        s_rids[[idx]],
+        rel_ids,
+        incomparables = NA_character_
+      )]
       if (is.na(target) || !nzchar(target)) {
         sheet_not_found()
       }
@@ -143,12 +140,23 @@ parse_xlsx_date_styles <- function(tmp) {
   as.integer(extract_xml_attr(xf_tags, "numFmtId")) %in% date_ids
 }
 
-format_excel_serial_date <- function(num_v) {
+format_excel_serial_date <- function(num_v, date1904) {
+  # ECMA-376 Part 1, 18.17.4.1. Excel reserves serial 60 for 1900-02-29.
+  if (!date1904 && floor(num_v) == 60) {
+    stop("Invalid Excel date: 1900-02-29 does not exist.", call. = FALSE)
+  }
+  origin <- if (date1904) {
+    "1904-01-01"
+  } else if (num_v < 60) {
+    "1899-12-31"
+  } else {
+    "1899-12-30"
+  }
   if (abs(num_v - round(num_v)) < 1e-6) {
-    format(as.Date(round(num_v), origin = "1899-12-30"), "%Y-%m-%d")
+    format(as.Date(round(num_v), origin = origin), "%Y-%m-%d")
   } else {
     format(
-      as.POSIXct(num_v * 86400, origin = "1899-12-30", tz = "UTC"),
+      as.POSIXct(num_v * 86400, origin = origin, tz = "UTC"),
       "%Y-%m-%d %H:%M:%S"
     )
   }
@@ -190,7 +198,43 @@ read_xlsx_shared_strings <- function(tmp) {
   extract_xlsx_text_runs(si_matches)
 }
 
-parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
+decode_xlsx_values <- function(
+  cells,
+  types,
+  styles,
+  shared,
+  date_styles,
+  date1904
+) {
+  raw <- sub(".*<v>([\\s\\S]*?)</v>.*", "\\1", cells, perl = TRUE)
+  vals <- unescape_xml(raw)
+  vals[types == "e"] <- NA_character_
+  is_s <- types == "s"
+  if (any(is_s)) {
+    idx <- raw[is_s]
+    if (
+      !all(grepl("^[0-9]+$", idx)) || any(as.numeric(idx) >= length(shared))
+    ) {
+      stop("Invalid shared string index in workbook.", call. = FALSE)
+    }
+    vals[is_s] <- shared[as.integer(idx) + 1L]
+  }
+  is_b <- types == "b"
+  vals[is_b] <- ifelse(raw[is_b] == "1", "TRUE", "FALSE")
+  dates <- types == "n" & styles %in% (which(date_styles) - 1L)
+  if (any(dates)) {
+    numeric_dates <- which(dates)[is_numeric_string(raw[dates])]
+    vals[numeric_dates] <- vapply(
+      as.numeric(trimws(raw[numeric_dates])),
+      format_excel_serial_date,
+      character(1L),
+      date1904 = date1904
+    )
+  }
+  vals
+}
+
+parse_xlsx_row_cells <- function(r_xml, shared, date_styles, date1904 = FALSE) {
   col_to_int <- function(col_str) {
     vapply(
       col_str,
@@ -254,65 +298,16 @@ parse_xlsx_row_cells <- function(r_xml, shared, date_styles) {
     }
   }
 
-  non_inline_idx <- which(!is_inline)
-  if (length(non_inline_idx) > 0L) {
-    ni_cells <- cells[non_inline_idx]
-    has_v <- grepl("<v>([\\s\\S]*?)</v>", ni_cells, perl = TRUE)
-    if (any(has_v)) {
-      v_pos <- non_inline_idx[has_v]
-      v_raw <- sub(
-        ".*<v>([\\s\\S]*?)</v>.*",
-        "\\1",
-        ni_cells[has_v],
-        perl = TRUE
-      )
-      v_type <- ctype[v_pos]
-      v_s <- s_idx[v_pos]
-
-      is_s <- v_type == "s"
-      if (any(is_s)) {
-        vals[v_pos[is_s]] <- shared[as.integer(v_raw[is_s]) + 1L]
-      }
-      is_b <- v_type == "b"
-      if (any(is_b)) {
-        vals[v_pos[is_b]] <- ifelse(v_raw[is_b] == "1", "TRUE", "FALSE")
-      }
-      n_ds <- length(date_styles)
-      is_date <- rep(FALSE, length(v_pos))
-      if (n_ds > 0L) {
-        cand_date <- v_type == "n" &
-          !is.na(v_s) &
-          v_s >= 0L &
-          (v_s + 1L) <= n_ds
-        if (any(cand_date)) {
-          is_date[cand_date] <- vapply(
-            date_styles[v_s[cand_date] + 1L],
-            isTRUE,
-            logical(1L)
-          )
-        }
-      }
-      if (any(is_date)) {
-        d_raw <- v_raw[is_date]
-        d_pos <- v_pos[is_date]
-        is_num <- is_numeric_string(d_raw)
-        if (any(is_num)) {
-          vals[d_pos[is_num]] <- vapply(
-            as.numeric(trimws(d_raw[is_num])),
-            format_excel_serial_date,
-            character(1L)
-          )
-        }
-        if (!all(is_num)) {
-          vals[d_pos[!is_num]] <- unescape_xml(d_raw[!is_num])
-        }
-      }
-      # Error cells (t="e", e.g. "#N/A") stay NA so the column keeps its type.
-      is_other <- !is_s & !is_b & !is_date & v_type != "e"
-      if (any(is_other)) {
-        vals[v_pos[is_other]] <- unescape_xml(v_raw[is_other])
-      }
-    }
+  has_v <- !is_inline & grepl("<v>.*?</v>", cells, perl = TRUE)
+  if (any(has_v)) {
+    vals[has_v] <- decode_xlsx_values(
+      cells[has_v],
+      ctype[has_v],
+      s_idx[has_v],
+      shared,
+      date_styles,
+      date1904
+    )
   }
   list(cols = cols, vals = vals)
 }
@@ -327,7 +322,18 @@ read_xlsx_base <- function(path, sheet = 1L) {
   utils::unzip(path, exdir = tmp)
 
   shared <- read_xlsx_shared_strings(tmp)
-  sheet_file <- resolve_xlsx_sheet_file(tmp, sheet, path)
+  wb_file <- file.path(tmp, "xl", "workbook.xml")
+  wb_xml <- if (file.exists(wb_file)) {
+    paste(readLines(wb_file, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  } else {
+    ""
+  }
+  date1904 <- grepl(
+    "<workbookPr\\b[^>]*\\sdate1904\\s*=\\s*['\"](1|true)['\"]",
+    wb_xml,
+    perl = TRUE
+  )
+  sheet_file <- resolve_xlsx_sheet_file(tmp, sheet, path, wb_xml)
   date_styles <- parse_xlsx_date_styles(tmp)
   xml <- paste(
     readLines(sheet_file, warn = FALSE, encoding = "UTF-8"),
@@ -346,7 +352,8 @@ read_xlsx_base <- function(path, sheet = 1L) {
     rows_xml,
     parse_xlsx_row_cells,
     shared = shared,
-    date_styles = date_styles
+    date_styles = date_styles,
+    date1904 = date1904
   )
   row_cols <- lapply(parsed_rows, `[[`, "cols")
   all_cols <- unlist(row_cols, use.names = FALSE)

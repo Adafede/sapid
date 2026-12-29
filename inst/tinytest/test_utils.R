@@ -715,10 +715,6 @@ expect_error(
   "same length"
 )
 expect_error(
-  fit_afc_psychometric(c(1, 2), c(1, 2), c(5, 5), m = 1),
-  ">= 2"
-)
-expect_error(
   fit_afc_psychometric(c(1, 2), c(6, 2), c(5, 5), m = 3L),
   "0 <= k <= n"
 )

@@ -49,8 +49,8 @@ fit_afc_psychometric <- function(
   if (length(conc) != length(k) || length(conc) != length(n)) {
     stop("'conc', 'k', and 'n' must have the same length.", call. = FALSE)
   }
-  if (!is_scalar_finite(m) || m < 2) {
-    stop("'m' must be a single numeric value >= 2.", call. = FALSE)
+  if (!is_scalar_int_ge(m, 2L)) {
+    stop("'m' must be a single integer >= 2.", call. = FALSE)
   }
   if (!is_scalar_finite(lambda) || lambda < 0) {
     stop("'lambda' must be a single non-negative finite number.", call. = FALSE)

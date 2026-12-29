@@ -185,10 +185,6 @@ expect_error(
   fit_afc_psychometric(c(1, 2), c(1, 1), c(2, 2), n_grid = 1L),
   "n_grid"
 )
-expect_error(
-  fit_afc_psychometric(c(1, 2), c(1, 1), c(2, 2), m = Inf),
-  "m"
-)
 fit_inf <- fit_afc_psychometric(
   conc = c(Inf, 0.2, 1, 5),
   k = c(1, 2, 6, 9),

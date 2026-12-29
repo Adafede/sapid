@@ -228,7 +228,10 @@ is_scalar_finite <- function(x) {
 }
 
 is_scalar_int_ge <- function(x, min_val = 1L) {
-  is_scalar_finite(x) && x >= min_val && x == floor(x)
+  is_scalar_finite(x) &&
+    x >= min_val &&
+    x <= .Machine$integer.max &&
+    x == floor(x)
 }
 
 is_finite_range2 <- function(x) {

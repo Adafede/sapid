@@ -2,6 +2,8 @@
 
 ## Results that change
 
+- Integer parameters outside R's integer range and fractional counts of
+  alternatives in psychometric fits now raise an error.
 - Taste intensity of a fraction is the mean rating per juror instead of the
   sum over jurors, in `correlate_ion_taste_intensities()`,
   `plot_correlations()`, `plot_profiles()` and `plot_informed_tasting()`.

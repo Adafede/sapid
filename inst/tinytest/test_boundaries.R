@@ -516,13 +516,15 @@ expect_identical(irid_boundary$fraction, 32:34)
 expect_identical(unique(irid_boundary$id_ion), 101L)
 
 # 10g. Psychometric argument guards, zero-warning fit, and non-symmetric CI bounds
+for (m in list("3", c(3, 4), 2.5, Inf, 1L)) {
+  expect_error(
+    fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), m = m),
+    "'m' must be a single integer >= 2"
+  )
+}
 expect_error(
-  fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), m = "3"),
-  "'m' must be a single numeric value >= 2\\."
-)
-expect_error(
-  fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), m = c(3, 4)),
-  "'m' must be a single numeric value >= 2\\."
+  fit_afc_psychometric(c(1, 2), c(1, 2), c(2, 2), n_grid = 2^31),
+  "n_grid"
 )
 expect_error(
   fit_afc_psychometric(c(1, 2), c(1, NA_real_), c(3, 3)),

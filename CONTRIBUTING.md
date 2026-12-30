@@ -31,7 +31,7 @@ temporary library:
 
 ```sh
 export TMP=$(mktemp -d)
-R CMD build --no-build-vignettes --no-manual .
+R CMD build --no-manual .
 mv sapid_*.tar.gz "$TMP/"
 mkdir -p "$TMP/lib" "$TMP/pkg"
 R CMD INSTALL -l "$TMP/lib" "$TMP"/sapid_*.tar.gz

@@ -131,7 +131,13 @@ for (n in sample_sizes) {
           invokeRestart("muffleWarning")
         }
       )
-      if (any(grepl("cannot compute exact p-value with ties", ref_env$warns))) {
+      if (
+        any(grepl(
+          "cannot compute exact p-value with ties",
+          ref_env$warns,
+          ignore.case = TRUE
+        ))
+      ) {
         any_ref_warn <- TRUE
       }
       expect_equal(
@@ -148,7 +154,11 @@ for (n in sample_sizes) {
       )
     }
     expect_equal(
-      any(grepl("cannot compute exact p-value with ties", k_env$warns)),
+      any(grepl(
+        "cannot compute exact p-value with ties",
+        k_env$warns,
+        ignore.case = TRUE
+      )),
       any_ref_warn,
       info = sprintf("n=%d y=%s warn parity", n, yt)
     )

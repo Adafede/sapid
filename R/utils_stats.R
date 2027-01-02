@@ -1,3 +1,13 @@
+#' Exact two-sided binomial sign test p-value around a hypothesized median
+#'
+#' Drops missing values and exact ties at `md`, then evaluates the two-sided
+#' exact test under \eqn{H_0: P(X > \text{md}) = 1/2}{H0: P(X > md) = 1/2}.
+#'
+#' @param x Numeric vector of paired differences.
+#' @param md Hypothesized median (default `0`).
+#'
+#' @return Scalar two-sided p-value in \eqn{[0, 1]}.
+#' @noRd
 sign_test_pvalue <- function(x, md = 0) {
   diffs <- x[!is.na(x)] - md
   nz <- diffs[diffs != 0]
@@ -7,6 +17,18 @@ sign_test_pvalue <- function(x, md = 0) {
   stats::binom.test(sum(nz > 0), length(nz), p = 0.5)$p.value
 }
 
+#' Pratt zero-preserving Wilcoxon signed-rank test p-value
+#'
+#' Ranks \eqn{|x_i - \text{md}|}{|x_i - md|} including zeros, discards the zero
+#' ranks after ranking, and computes the exact null distribution of
+#' \eqn{W^+}{W+} by sign-assignment convolution for \eqn{n < 50} or the
+#' continuity-corrected normal approximation for \eqn{n \ge 50}{n >= 50}.
+#'
+#' @param x Numeric vector of paired differences.
+#' @param md Hypothesized median (default `0`).
+#'
+#' @return Scalar two-sided p-value in \eqn{[0, 1]}.
+#' @noRd
 pratt_wilcox_pvalue <- function(x, md = 0) {
   diffs <- x[!is.na(x)] - md
   n <- length(diffs)
@@ -38,6 +60,30 @@ pratt_wilcox_pvalue <- function(x, md = 0) {
   min(1, 2 * stats::pnorm(-z))
 }
 
+#' Fit a penalized m-AFC logistic psychometric curve
+#'
+#' Maximizes the ridge-penalized binomial log-likelihood for an
+#' \eqn{m}-alternative forced-choice (\eqn{m}-AFC) curve on
+#' \eqn{x = \log_{10}(\text{conc})}{x = log10(conc)}:
+#' \deqn{P(x) = \gamma + (1 - \gamma) \sigma\!\left(e^{\ell}(x - \mu)\right),
+#'       \quad \gamma = \frac{1}{m}}{
+#'       P(x) = gamma + (1 - gamma) * plogis(exp(ell) * (x - mu)), gamma = 1/m}
+#' with penalty \eqn{\frac{\lambda}{2} \ell^2}{lambda * ell^2 / 2} on the
+#' log-slope \eqn{\ell}{ell}. Uses an exact two-parameter analytic gradient in
+#' BFGS optimization and computes Wald confidence bands on the linear predictor
+#' via the delta method.
+#'
+#' @param conc Positive numeric vector of tested concentrations.
+#' @param k Integer vector of correct response counts (`0 <= k <= n`).
+#' @param n Integer vector of trial counts (`n > 0`).
+#' @param m Integer number of forced-choice alternatives (`m >= 2`, default
+#'   `3L`).
+#' @param lambda Non-negative ridge penalty on `log(slope)` (default `0.05`).
+#' @param n_grid Number of evaluation points on the fitted curve (default `200L`).
+#'
+#' @return List with `curve` (`data.frame` of `x`, `y`, `ymin`, `ymax`), `mu`,
+#'   `slope`, `ec50`, `gamma`, and `p_threshold = (1 + gamma) / 2`.
+#' @noRd
 fit_afc_psychometric <- function(
   conc,
   k,
@@ -96,9 +142,26 @@ fit_afc_psychometric <- function(
     -sum(k * log(p) + (n - k) * log(1 - p)) + 0.5 * lambda * (log_slope^2)
   }
 
+  neg_ll_gr <- function(par) {
+    mu <- par[1L]
+    log_slope <- par[2L]
+    slope <- exp(log_slope)
+    eta <- slope * (x - mu)
+    q <- stats::plogis(eta)
+    p_raw <- gamma + (1 - gamma) * q
+    active <- p_raw > 1e-12 & p_raw < (1 - 1e-12)
+    # In the interior, 1 - p = (1 - gamma)(1 - q) cancels dp/d(eta).
+    d_eta <- numeric(length(x))
+    if (any(active)) {
+      d_eta[active] <- (n[active] - k[active] / p_raw[active]) * q[active]
+    }
+    c(-slope * sum(d_eta), sum(d_eta * eta) + lambda * log_slope)
+  }
+
   opt <- stats::optim(
     par = c(mean(x), log(2)),
     fn = neg_ll,
+    gr = neg_ll_gr,
     method = "BFGS",
     hessian = TRUE
   )

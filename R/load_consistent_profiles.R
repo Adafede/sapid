@@ -91,16 +91,19 @@ load_consistent_profiles <- function(
   }
 
   frac_taste_key <- paste(out$fraction, out$taste, sep = "\r")
-  out$sum <- stats::ave(
-    out$value,
-    frac_taste_key,
-    FUN = function(x) sum(x, na.rm = TRUE)
+  u_ft_key <- unique(frac_taste_key)
+  ft_id <- match(frac_taste_key, u_ft_key)
+  ft_sum <- as.numeric(
+    rowsum(out$value, ft_id, reorder = TRUE, na.rm = TRUE)[, 1L]
   )
-  out$sum_taste <- stats::ave(
-    out$value,
-    out$taste,
-    FUN = function(x) sum(x, na.rm = TRUE)
+  out$sum <- ft_sum[ft_id]
+
+  u_t_key <- unique(out$taste)
+  t_id <- match(out$taste, u_t_key)
+  t_sum <- as.numeric(
+    rowsum(out$value, t_id, reorder = TRUE, na.rm = TRUE)[, 1L]
   )
+  out$sum_taste <- t_sum[t_id]
 
   out <- out[order(-out$sum_taste, out$taste), , drop = FALSE]
   out$group <- match(out$taste, unique(out$taste))

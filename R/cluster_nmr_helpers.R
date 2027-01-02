@@ -57,6 +57,18 @@ validate_cluster_nmr_args <- function(
   }
 }
 
+#' Group sorted NMR peak positions within `peak_width_ppm` and return midpoints
+#'
+#' Starts a new group whenever the chemical shift exceeds the current group's
+#' anchor by more than `peak_width_ppm` (plus IEEE 754 tolerance), then
+#' computes each group's midpoint directly from its boundary elements as
+#' \eqn{(p_{\min} + p_{\max}) / 2}{(p_first + p_last) / 2}.
+#'
+#' @param raw_ppm Numeric vector of detected peak chemical shifts (ppm).
+#' @param peak_width_ppm Non-negative maximum span per group (ppm).
+#'
+#' @return Numeric vector of sorted merged peak centers (ppm).
+#' @noRd
 merge_nmr_peaks <- function(raw_ppm, peak_width_ppm) {
   raw_ppm <- sort(unique(as.numeric(raw_ppm)))
   raw_ppm <- raw_ppm[is.finite(raw_ppm)]
@@ -76,7 +88,10 @@ merge_nmr_peaks <- function(raw_ppm, peak_width_ppm) {
     }
     groups[i] <- cur
   }
-  as.numeric(tapply(raw_ppm, groups, function(p) (p[1L] + p[length(p)]) / 2))
+  n_p <- length(raw_ppm)
+  is_start <- c(TRUE, groups[-n_p] != groups[-1L])
+  is_end <- c(groups[-n_p] != groups[-1L], TRUE)
+  (raw_ppm[is_start] + raw_ppm[is_end]) / 2
 }
 
 build_nmr_peak_matrix <- function(meta_df, range_exclude_area, area_min) {
@@ -172,6 +187,22 @@ cluster_nmr_matrix <- function(peak_mat, k, dist_method) {
   list(dend = dend, groups = groups)
 }
 
+#' Build stacked 1D NMR spectra plot binned to 0.001 ppm resolution
+#'
+#' Maps chemical shifts onto integer milli-ppm bins via
+#' `round(axis * 1000)`, counts points per bin with `tabulate()`, sums spectral
+#' rows with `rowsum()`, and rescales each bin by
+#' \eqn{\mathrm{median}(n_b) / n_b}{median(bin_size) / bin_size} so uneven bin
+#' occupancies do not introduce baseline oscillation.
+#'
+#' @param dataset_fractions Normalized `AlpsNMR` dataset.
+#' @param groups Cluster assignment table with `rowname` and `group`.
+#' @param ppm_min,ppm_max Plot x-axis bounds in ppm.
+#' @param ylim Length-2 y-axis limits.
+#' @param leaf_order Optional dendrogram leaf order for vertical stacking.
+#'
+#' @return A `ggplot2` object.
+#' @noRd
 build_nmr_spectra_plot <- function(
   dataset_fractions,
   groups,
@@ -180,14 +211,19 @@ build_nmr_spectra_plot <- function(
   ylim,
   leaf_order = NULL
 ) {
-  axis_ppm <- round(as.numeric(dataset_fractions$axis), digits = 3L)
+  axis_int <- as.integer(round(as.numeric(dataset_fractions$axis) * 1000))
+  min_bin <- min(axis_int)
+  bin_idx <- axis_int - min_bin + 1L
+  bin_counts <- tabulate(bin_idx, nbins = max(bin_idx))
+  present <- bin_counts > 0L
+  bin_size <- as.numeric(bin_counts[present])
+  compact_idx <- cumsum(present)[bin_idx]
   data_mat <- as.matrix(dataset_fractions$data_1r)
-  summed_mat <- rowsum(t(data_mat), axis_ppm, reorder = TRUE, na.rm = TRUE)
+  summed_mat <- rowsum(t(data_mat), compact_idx, reorder = TRUE, na.rm = TRUE)
   # 0.001 ppm bins hold unequal numbers of points; sums are rescaled to the
   # median bin size so the traces do not oscillate from bin to bin.
-  bin_size <- as.numeric(table(axis_ppm))
   summed_mat <- summed_mat * (stats::median(bin_size) / bin_size)
-  ppm_vals <- as.numeric(rownames(summed_mat))
+  ppm_vals <- (which(present) - 1L + min_bin) / 1000
   n_ppm <- length(ppm_vals)
   spectra_short <- gsub(
     "proton_",
@@ -257,10 +293,23 @@ build_nmr_dendrogram_plot <- function(dend) {
     )
 }
 
-# speaq 2.7.0 imports html_session(), set_values() and submit_form() from rvest,
-# which rvest 1.1.0 removed, so speaq can no longer be loaded. AlpsNMR only
-# needs speaq::detectSpecPeaks() for peak detection, which is reproduced below
-# (same algorithm, MassSpecWavelet-based) and used when speaq fails to load.
+#' Detect spectral peaks via windowed MassSpecWavelet CWT
+#'
+#' Pure-R replacement for `speaq::detectSpecPeaks()` used when `speaq` cannot
+#' be loaded due to removed `rvest` imports. Preallocates the per-window peak
+#' list across `nDivRange` before flattening, sorting, deduplicating, and
+#' thresholding by `baselineThresh`.
+#'
+#' @param X Numeric matrix of spectra (samples x points).
+#' @param nDivRange Window division width(s) (default `128`).
+#' @param scales Wavelet scales passed to `MassSpecWavelet::peakDetectionCWT()`.
+#' @param baselineThresh Minimum intensity required to keep a detected peak.
+#' @param SNR.Th Signal-to-noise threshold; negative values use
+#'   `max(scales) * 0.05`.
+#' @param verbose Logical; kept for signature compatibility with `speaq`.
+#'
+#' @return List of integer peak-index vectors (or `NULL`), one per row of `X`.
+#' @noRd
 detect_spec_peaks <- function(
   X,
   nDivRange = 128,
@@ -274,9 +323,15 @@ detect_spec_peaks <- function(
   if (SNR.Th < 0) {
     SNR.Th <- max(scales) * 0.05
   }
+  max_windows <- as.integer(sum(vapply(
+    nDivRange,
+    function(div_r) max(trunc(n_fea / div_r) - 3, 0),
+    numeric(1L)
+  )))
   lapply(seq_len(nrow(X)), function(i) {
     spec <- X[i, ]
-    peaks_list <- list()
+    peaks_list <- vector("list", max_windows)
+    n_peaks_grp <- 0L
     for (div_r in nDivRange) {
       for (j in seq_len(max(trunc(n_fea / div_r) - 3, 0))) {
         start_r <- min((j - 1) * div_r + 1, n_fea)
@@ -301,14 +356,13 @@ detect_spec_peaks <- function(
           error = function(e) NULL
         )
         if (length(major$peakIndex) > 0L) {
-          peaks_list[[length(peaks_list) + 1L]] <- major$peakIndex +
-            start_r -
-            1
+          n_peaks_grp <- n_peaks_grp + 1L
+          peaks_list[[n_peaks_grp]] <- major$peakIndex + start_r - 1
         }
       }
     }
-    peaks <- if (length(peaks_list) > 0L) {
-      unlist(peaks_list, use.names = FALSE)
+    peaks <- if (n_peaks_grp > 0L) {
+      unlist(peaks_list[seq_len(n_peaks_grp)], use.names = FALSE)
     } else {
       NULL
     }

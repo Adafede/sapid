@@ -1,3 +1,17 @@
+#' Reshape and filter LC-MS feature peak areas by contiguous fraction runs
+#'
+#' Sorts `:area` columns by parsed fraction number, skips row deduplication
+#' when feature IDs are already unique, and computes bidirectional contiguous
+#' run lengths in integer arithmetic so only observations belonging to runs of
+#' length at least `min_width` with finite area `>= min_area_ion` are retained.
+#'
+#' @param input_ions Path or `data.frame` of MZmine feature areas.
+#' @param min_width Minimum contiguous fraction run length.
+#' @param min_area_ion Minimum positive finite peak area threshold.
+#'
+#' @return Long `data.frame` with columns `fraction`, `id_ion`, and
+#'   `intensity_ion`.
+#' @noRd
 prepare_ion_intensities_df <- function(
   input_ions,
   min_width,
@@ -30,7 +44,12 @@ prepare_ion_intensities_df <- function(
     intersect(c("id", "rt", "mz"), names(raw_ions)),
     area_cols
   ))
-  sub_ions <- unique(raw_ions[, keep_cols, drop = FALSE])
+  sub_raw <- raw_ions[, keep_cols, drop = FALSE]
+  sub_ions <- if (anyDuplicated(sub_raw$id) > 0L) {
+    unique(sub_raw)
+  } else {
+    sub_raw
+  }
 
   frac_nums <- extract_fraction_number(area_cols)
   bad_m <- is.na(frac_nums)
@@ -71,19 +90,13 @@ prepare_ion_intensities_df <- function(
     if (n_fracs > 1L) {
       for (j in 2L:n_fracs) {
         adj <- frac_nums[j] == frac_nums[j - 1L] + 1L
-        fwd[, j] <- ifelse(
-          valid_mat[, j],
-          if (adj) fwd[, j - 1L] + 1L else 1L,
-          0L
-        )
+        fwd[, j] <- as.integer(valid_mat[, j]) *
+          (if (adj) fwd[, j - 1L] + 1L else 1L)
       }
       for (j in seq.int(n_fracs - 1L, 1L, by = -1L)) {
         adj <- frac_nums[j + 1L] == frac_nums[j] + 1L
-        bwd[, j] <- ifelse(
-          valid_mat[, j],
-          if (adj) bwd[, j + 1L] + 1L else 1L,
-          0L
-        )
+        bwd[, j] <- as.integer(valid_mat[, j]) *
+          (if (adj) bwd[, j + 1L] + 1L else 1L)
       }
     }
   }
@@ -105,6 +118,28 @@ prepare_ion_intensities_df <- function(
   out[order(out$fraction), , drop = FALSE]
 }
 
+#' Aggregate panel-consistent sensory taste ratings as juror means
+#'
+#' Imputes zero or non-finite ratings to `imputation_factor` times the smallest
+#' positive rating, then sums ratings and counts distinct jurors per
+#' `(fraction, taste)` using `rowsum()` and `tabulate()`. Because panel size
+#' varies across fractions, intensities are always averaged over jurors rather
+#' than summed:
+#' \deqn{\bar{y}_{ft} = \frac{1}{N_f} \sum_{j=1}^{N_f} y_{fjt}}{
+#'       y_bar[f,t] = (1 / N_f) * sum_j y[f,j,t]}
+#' when `complete_grid = TRUE`, or over the jurors who named descriptor `t`
+#' when `complete_grid = FALSE`.
+#'
+#' @param input_tastes Optional path or `data.frame` of sensory profiles.
+#' @param min_jury Minimum number of distinct jurors required for a descriptor.
+#' @param imputation_factor Multiplier applied to the smallest positive rating.
+#' @param complete_grid Logical; impute unnamed descriptors for all tasters of
+#'   a fraction when `TRUE`.
+#' @param normalize_panelists Logical; apply RMS juror scaling before averaging.
+#'
+#' @return Long `data.frame` with columns `fraction`, `id_taste`, and
+#'   `intensity_taste`.
+#' @noRd
 prepare_taste_intensities_df <- function(
   input_tastes,
   min_jury,
@@ -150,16 +185,21 @@ prepare_taste_intensities_df <- function(
     )
   }
   frac_taste_key <- paste(prof$fraction, prof$taste, sep = "\r")
-  sum_val <- stats::ave(prof$value, frac_taste_key, FUN = sum)
+  u_ft_idx <- which(!duplicated(frac_taste_key))
+  u_ft_key <- frac_taste_key[u_ft_idx]
+  ft_id <- match(frac_taste_key, u_ft_key)
+  sum_vals <- as.numeric(rowsum(prof$value, ft_id, reorder = TRUE)[, 1L])
+  # Count distinct jurors per (fraction, taste) in a single vectorized pass.
+  ft_jury_dedup <- !duplicated(paste(ft_id, prof$jury, sep = "\r"))
+  n_raters_vals <- as.numeric(tabulate(
+    ft_id[ft_jury_dedup],
+    nbins = length(u_ft_key)
+  ))
   out <- unique(data.frame(
-    fraction = as.integer(frac_lbl),
-    id_taste = as.character(prof$taste),
-    intensity_taste = as.numeric(sum_val),
-    n_raters = as.numeric(stats::ave(
-      seq_along(prof$jury),
-      frac_taste_key,
-      FUN = function(i) length(unique(prof$jury[i]))
-    )),
+    fraction = as.integer(frac_lbl[u_ft_idx]),
+    id_taste = as.character(prof$taste[u_ft_idx]),
+    intensity_taste = sum_vals,
+    n_raters = n_raters_vals,
     stringsAsFactors = FALSE
   ))
 

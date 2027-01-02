@@ -24,6 +24,87 @@ plot_chasselas_variation <- function(
   output_jury = "./data/figures/figure_variation_jury.pdf",
   output_session = "./data/figures/figure_variation_session.pdf"
 ) {
+  prep <- prepare_chasselas_variation_data(input = input)
+  deltas_3 <- prep$data
+
+  build_variation_panel <- function(
+    mapping,
+    facet_formula,
+    colour_label,
+    color_scale
+  ) {
+    deltas_3 |>
+      ggplot2::ggplot(mapping = mapping) +
+      ggplot2::scale_x_discrete() +
+      color_scale +
+      ggplot2::geom_violin() +
+      ggplot2::geom_jitter(
+        position = ggplot2::position_jitter(width = 0.05, seed = 1L),
+        alpha = 0.5
+      ) +
+      ggplot2::facet_wrap(facets = facet_formula, ncol = 3) +
+      ggplot2::theme_minimal() +
+      ggplot2::ylab(label = "Intensity") +
+      ggplot2::coord_cartesian(ylim = c(0, 10)) +
+      ggplot2::labs(colour = colour_label) +
+      theme_sapid_violin()
+  }
+
+  make_pal_scale <- function(n_vals, base_pal) {
+    ggplot2::scale_color_manual(
+      values = resolve_discrete_palette(n_vals, base_pal)
+    )
+  }
+  taste_scale <- ggplot2::scale_color_brewer(palette = "Paired")
+
+  p_1 <- build_variation_panel(
+    mapping = ggplot2::aes(x = jury, y = value, colour = jury),
+    facet_formula = ~ as.character(taste),
+    colour_label = "Jury",
+    color_scale = make_pal_scale(prep$n_jury, discrete_rainbow_14)
+  )
+  p_2 <- build_variation_panel(
+    mapping = ggplot2::aes(x = taste, y = value, colour = taste),
+    facet_formula = ~ as.character(jury),
+    colour_label = "Taste",
+    color_scale = taste_scale
+  )
+  p_3 <- build_variation_panel(
+    mapping = ggplot2::aes(x = session, y = value, colour = session),
+    facet_formula = ~ as.character(taste),
+    colour_label = "Session",
+    color_scale = make_pal_scale(prep$n_sess, discrete_rainbow_7)
+  )
+  p_4 <- build_variation_panel(
+    mapping = ggplot2::aes(x = taste, y = value, colour = taste),
+    facet_formula = ~ as.character(session),
+    colour_label = "Taste",
+    color_scale = taste_scale
+  )
+
+  save_variation_pair <- function(p_a, p_b, out_path) {
+    ensure_dir(dirname(out_path))
+    ggpubr::ggarrange(p_a, p_b, nrow = 2, labels = "AUTO", align = "hv") |>
+      ggplot2::ggsave(filename = out_path, width = 9, height = 12)
+  }
+  save_variation_pair(p_1, p_2, output_jury)
+  save_variation_pair(p_3, p_4, output_session)
+
+  list(jury = output_jury, session = output_session)
+}
+
+#' Prepare baseline Chasselas variation data for plotting
+#'
+#' Validates input ratings, restricts rows to baseline (`before`) samples and
+#' Chasselas taste descriptors, and keeps juror-by-taste groups with at least
+#' three finite baseline ratings so violin densities are well-defined.
+#'
+#' @param input Optional path or `data.frame` of Chasselas ratings (defaults to
+#'   built-in `chasselas`).
+#'
+#' @return List with `data` (filtered `data.frame`), `n_jury`, and `n_sess`.
+#' @noRd
+prepare_chasselas_variation_data <- function(input = NULL) {
   input_data <- load_dataset_or_file(input, "chasselas")
   check_required_cols(
     input_data,
@@ -70,72 +151,11 @@ plot_chasselas_variation <- function(
     )
   }
 
-  build_variation_panel <- function(
-    mapping,
-    facet_formula,
-    colour_label,
-    color_scale
-  ) {
-    deltas_3 |>
-      ggplot2::ggplot(mapping = mapping) +
-      ggplot2::scale_x_discrete() +
-      color_scale +
-      ggplot2::geom_violin() +
-      ggplot2::geom_jitter(
-        position = ggplot2::position_jitter(width = 0.05, seed = 1L),
-        alpha = 0.5
-      ) +
-      ggplot2::facet_wrap(facets = facet_formula, ncol = 3) +
-      ggplot2::theme_minimal() +
-      ggplot2::ylab(label = "Intensity") +
-      ggplot2::coord_cartesian(ylim = c(0, 10)) +
-      ggplot2::labs(colour = colour_label) +
-      theme_sapid_violin()
-  }
-
-  make_pal_scale <- function(n_vals, base_pal) {
-    ggplot2::scale_color_manual(
-      values = resolve_discrete_palette(n_vals, base_pal)
-    )
-  }
-  n_jury <- length(unique(deltas_3$jury))
-  n_sess <- length(unique(deltas_3$session))
-  taste_scale <- ggplot2::scale_color_brewer(palette = "Paired")
-
-  p_1 <- build_variation_panel(
-    mapping = ggplot2::aes(x = jury, y = value, colour = jury),
-    facet_formula = ~ as.character(taste),
-    colour_label = "Jury",
-    color_scale = make_pal_scale(n_jury, discrete_rainbow_14)
+  list(
+    data = deltas_3,
+    n_jury = length(unique(deltas_3$jury)),
+    n_sess = length(unique(deltas_3$session))
   )
-  p_2 <- build_variation_panel(
-    mapping = ggplot2::aes(x = taste, y = value, colour = taste),
-    facet_formula = ~ as.character(jury),
-    colour_label = "Taste",
-    color_scale = taste_scale
-  )
-  p_3 <- build_variation_panel(
-    mapping = ggplot2::aes(x = session, y = value, colour = session),
-    facet_formula = ~ as.character(taste),
-    colour_label = "Session",
-    color_scale = make_pal_scale(n_sess, discrete_rainbow_7)
-  )
-  p_4 <- build_variation_panel(
-    mapping = ggplot2::aes(x = taste, y = value, colour = taste),
-    facet_formula = ~ as.character(session),
-    colour_label = "Taste",
-    color_scale = taste_scale
-  )
-
-  save_variation_pair <- function(p_a, p_b, out_path) {
-    ensure_dir(dirname(out_path))
-    ggpubr::ggarrange(p_a, p_b, nrow = 2, labels = "AUTO", align = "hv") |>
-      ggplot2::ggsave(filename = out_path, width = 9, height = 12)
-  }
-  save_variation_pair(p_1, p_2, output_jury)
-  save_variation_pair(p_3, p_4, output_session)
-
-  list(jury = output_jury, session = output_session)
 }
 
 #' Plot Chasselas sensory taste modulation

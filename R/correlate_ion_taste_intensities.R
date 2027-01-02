@@ -111,12 +111,30 @@ correlate_ion_taste_intensities <- function(
   names(taste_subs) <- tastes
 
   # Iterate over windows outside tastes so only one window's matrices remain
-  # cached in memory at a time.
+  # cached in memory at a time. Track effective fraction rows per taste to skip
+  # redundant evaluations when missing ratings collapse distinct windows.
+  seen_taste_rows <- new.env(parent = emptyenv())
+  for (t_nm in tastes) {
+    assign(t_nm, character(0), envir = seen_taste_rows)
+  }
   all_corrs <- unlist(
     lapply(fractions_lists, function(fl) {
       win_cache <- new.env(parent = emptyenv())
       res_w <- lapply(tastes, function(t_nm) {
         ts <- taste_subs[[t_nm]]
+        in_win <- ts$fraction %in% fl
+        f_rows <- match(ts$fraction[in_win], fractions)
+        valid_f <- !is.na(f_rows) &
+          is.finite(ts$intensity_taste[in_win]) &
+          row_has_any_ion[f_rows]
+        if (any(valid_f)) {
+          f_key <- window_rows_key(f_rows[valid_f])
+          t_seen <- get(t_nm, envir = seen_taste_rows, inherits = FALSE)
+          if (f_key %in% t_seen) {
+            return(NULL)
+          }
+          assign(t_nm, c(t_seen, f_key), envir = seen_taste_rows)
+        }
         correlate_window_for_taste(
           fractions_list = fl,
           taste = t_nm,

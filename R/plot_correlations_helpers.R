@@ -259,17 +259,46 @@ assign_rt_clusters <- function(ik, rt, rt_window) {
   clusters
 }
 
+#' Deduplicate confident candidate annotations within InChIKey 2D RT clusters
+#'
+#' Aggregates total ion intensity per feature using `rowsum()`, assigns
+#' retention-time cluster bins per 2D InChIKey, and retains the most intense
+#' representative feature within each cluster.
+#'
+#' @param conf_cand Confident candidate annotation table.
+#' @param df_ion_intensities Long ion intensity table from
+#'   `prepare_ion_intensities_df()`.
+#' @param rt_window Retention time clustering width (minutes).
+#'
+#' @return Filtered candidate `data.frame`.
+#' @noRd
 deduplicate_confident_candidates <- function(
   conf_cand,
   df_ion_intensities,
   rt_window
 ) {
-  ion_sums <- stats::aggregate(
-    intensity_ion ~ id_ion,
-    data = df_ion_intensities,
-    FUN = sum
-  )
-  names(ion_sums)[names(ion_sums) == "id_ion"] <- "feature_id"
+  ok <- !is.na(df_ion_intensities$id_ion) &
+    !is.na(df_ion_intensities$intensity_ion)
+  if (any(ok)) {
+    ion_ids_ok <- df_ion_intensities$id_ion[ok]
+    u_ion <- ion_ids_ok[!duplicated(ion_ids_ok)]
+    ion_rs <- rowsum(
+      df_ion_intensities$intensity_ion[ok],
+      match(ion_ids_ok, u_ion),
+      reorder = FALSE
+    )
+    ion_sums <- data.frame(
+      feature_id = u_ion,
+      intensity_ion = as.numeric(ion_rs[, 1L]),
+      stringsAsFactors = FALSE
+    )
+  } else {
+    ion_sums <- data.frame(
+      feature_id = df_ion_intensities$id_ion[0L],
+      intensity_ion = numeric(0),
+      stringsAsFactors = FALSE
+    )
+  }
 
   candidates <- merge(conf_cand, ion_sums, by = "feature_id", all.x = TRUE)
   rt_col <- if ("rt" %in% names(candidates)) {
@@ -296,6 +325,19 @@ deduplicate_confident_candidates <- function(
   )
 }
 
+#' Build a sparse binary overlap filter between ions and fraction windows
+#'
+#' Uses a single global `order(id_ion, -intensity_ion)` and run-length group
+#' ranking to extract each ion's top `min_width` most intense fractions, then
+#' computes ion-by-window overlap counts via matrix multiplication.
+#'
+#' @param df_ion_intensities Long ion intensity table.
+#' @param u_wins Character vector of unique space-delimited window keys.
+#' @param min_width Minimum window width used for top-fraction selection.
+#' @param min_intense_ions_ratio Minimum overlap ratio in `[0, 1]`.
+#'
+#' @return List with `ion_ids_int` and closure `filter(df)`.
+#' @noRd
 build_window_overlap_filter <- function(
   df_ion_intensities,
   u_wins,
@@ -303,38 +345,37 @@ build_window_overlap_filter <- function(
   min_intense_ions_ratio
 ) {
   min_min_width <- min_width * min_intense_ions_ratio
-  ion_splits <- split(df_ion_intensities, df_ion_intensities$id_ion)
-  top_fracs_map <- lapply(ion_splits, function(sub_df) {
-    ord <- order(sub_df$intensity_ion, decreasing = TRUE)
-    top_n <- sub_df[ord[seq_len(min(nrow(sub_df), min_width))], , drop = FALSE]
-    sort(as.character(top_n$fraction))
-  })
+  ord_all <- order(
+    df_ion_intensities$id_ion,
+    -df_ion_intensities$intensity_ion
+  )
+  id_ord <- df_ion_intensities$id_ion[ord_all]
+  frac_ord <- as.character(df_ion_intensities$fraction[ord_all])
+  r_id <- rle(id_ord)
+  keep_top <- sequence(r_id$lengths) <= min_width
 
-  ion_ids_int <- as.integer(names(top_fracs_map))
+  ion_ids_int <- as.integer(r_id$values)
+  ion_group_idx <- rep.int(seq_along(r_id$values), r_id$lengths)[keep_top]
+  ion_tokens <- frac_ord[keep_top]
+
   win_splits <- strsplit(u_wins, " ", fixed = TRUE)
-  ion_tokens <- unlist(top_fracs_map, use.names = FALSE)
   win_tokens <- unlist(win_splits, use.names = FALSE)
   all_frac_tokens <- unique(c(ion_tokens, win_tokens))
 
   m_ion <- matrix(
     0,
-    nrow = length(top_fracs_map),
+    nrow = length(ion_ids_int),
     ncol = length(all_frac_tokens)
   )
   if (length(ion_tokens) > 0L) {
-    m_ion[
-      cbind(
-        rep(seq_along(top_fracs_map), lengths(top_fracs_map)),
-        match(ion_tokens, all_frac_tokens)
-      )
-    ] <- 1
+    m_ion[cbind(ion_group_idx, match(ion_tokens, all_frac_tokens))] <- 1
   }
   m_win <- matrix(0, nrow = length(all_frac_tokens), ncol = length(u_wins))
   if (length(win_tokens) > 0L) {
     m_win[
       cbind(
         match(win_tokens, all_frac_tokens),
-        rep(seq_along(win_splits), lengths(win_splits))
+        rep.int(seq_along(win_splits), lengths(win_splits))
       )
     ] <- 1
   }
@@ -352,6 +393,24 @@ build_window_overlap_filter <- function(
   list(ion_ids_int = ion_ids_int, filter = filter_fn)
 }
 
+#' Select the top positive ion-taste correlation window per descriptor
+#'
+#' Ranks candidate pairs by the composite Fisher-transformed correlation and
+#' TIMA confidence score
+#' \deqn{S = \operatorname{sign}(r) \tanh\!\left(\frac{z_F}{3}\right)
+#'       s_{\mathrm{TIMA}}}{
+#'       S = sign(r) * tanh(z_F / 3) * s_TIMA}
+#' where \eqn{z_F = \operatorname{atanh}(|r|)\sqrt{\max(1, n_{\mathrm{win}}-3)}}{
+#' z_F = atanh(|r|) * sqrt(max(1, n_win - 3))}. Computes window lengths once
+#' on unique window keys.
+#'
+#' @param corr_sig Filtered significant correlation rows.
+#' @param candidates Deduplicated confident candidate annotations.
+#' @param min_corr Minimum correlation threshold.
+#' @param min_confidence Minimum TIMA score threshold for full weight.
+#'
+#' @return Long `data.frame` of `(id_ion, id_taste, fraction)` pairs.
+#' @noRd
 select_top_positive_correlations <- function(
   corr_sig,
   candidates,
@@ -376,11 +435,11 @@ select_top_positive_correlations <- function(
     by.y = "feature_id",
     all.x = TRUE
   )
-  n_win <- lengths(strsplit(
-    as.character(pos_sub$fractions),
-    " ",
-    fixed = TRUE
-  ))
+  fr_chr <- as.character(pos_sub$fractions)
+  u_fr <- unique(fr_chr)
+  u_n_win <- lengths(strsplit(u_fr, " ", fixed = TRUE))
+  n_win <- u_n_win[match(fr_chr, u_fr)]
+  pos_sub$.n_win <- n_win
   r_clamped <- pmin(pmax(pos_sub$correlation, -0.9999), 0.9999)
   fisher_z <- atanh(abs(r_clamped)) * sqrt(pmax(1, n_win - 3))
   s_tima <- as_num(pos_sub$score_final)
@@ -417,8 +476,7 @@ select_top_positive_correlations <- function(
         drop = FALSE
       ]
     }
-    n_win_s <- lengths(strsplit(as.character(s$fractions), " ", fixed = TRUE))
-    s <- s[n_win_s == max(n_win_s, na.rm = TRUE), , drop = FALSE]
+    s <- s[s$.n_win == max(s$.n_win, na.rm = TRUE), , drop = FALSE]
     if (nrow(s) > 1L) {
       s <- s[
         order(s$id_ion, as.character(s$fractions))[1L],
@@ -435,6 +493,7 @@ select_top_positive_correlations <- function(
       call. = FALSE
     )
   }
+  top_pos$.n_win <- NULL
 
   pos_pairs <- unique(
     top_pos[, c("id_ion", "id_taste", "fractions"), drop = FALSE]
@@ -452,6 +511,23 @@ select_top_positive_correlations <- function(
   )
 }
 
+#' Select one ion-signal-maximizing window per annotated target-class ion
+#'
+#' Chooses each ion's window strictly from ion signal intensity (independent of
+#' the displayed taste outcome) using a single flattened `match()` against
+#' `ion_key` followed by `rowsum()` in exact left-to-right token order.
+#'
+#' @param correlations Full correlation table.
+#' @param candidates Deduplicated confident candidate annotations.
+#' @param ion_ids_int Integer vector of eligible ion IDs.
+#' @param filter_overlap Window overlap filter closure.
+#' @param min_consistency Minimum taxonomic consistency score.
+#' @param df_ion_intensities Long ion intensity table.
+#' @param target_class Target chemical class substring (default `"iridoid"`).
+#' @param target_taste Target taste descriptor (default `"BITTER"`).
+#'
+#' @return Long `data.frame` with one window expanded per selected ion.
+#' @noRd
 select_bitter_iridoid_correlations <- function(
   correlations,
   candidates,
@@ -517,21 +593,23 @@ select_bitter_iridoid_correlations <- function(
   }
 
   # One window per ion, chosen without looking at the taste: the one holding
-  # the largest share of the ion's signal.
+  # the largest share of the ion's signal. Flatten tokens once to build a single
+  # hash lookup instead of rebuilding the match table per row.
   win_tokens <- strsplit(as.character(bitter_irid$fractions), " ", fixed = TRUE)
   ion_key <- paste(df_ion_intensities$id_ion, df_ion_intensities$fraction)
-  win_signal <- vapply(
-    seq_along(win_tokens),
-    function(i) {
-      sum(
-        df_ion_intensities$intensity_ion[
-          match(paste(bitter_irid$id_ion[i], win_tokens[[i]]), ion_key)
-        ],
-        na.rm = TRUE
-      )
-    },
-    numeric(1L)
-  )
+  row_rep <- rep.int(seq_along(win_tokens), lengths(win_tokens))
+  flat_tokens <- unlist(win_tokens, use.names = FALSE)
+  win_signal <- numeric(length(win_tokens))
+  if (length(row_rep) > 0L) {
+    matched_idx <- match(
+      paste(bitter_irid$id_ion[row_rep], flat_tokens),
+      ion_key
+    )
+    matched_sig <- df_ion_intensities$intensity_ion[matched_idx]
+    matched_sig[is.na(matched_sig)] <- 0
+    row_sum <- rowsum(matched_sig, row_rep, reorder = FALSE)
+    win_signal[as.integer(rownames(row_sum))] <- row_sum[, 1L]
+  }
   bitter_irid <- bitter_irid[
     order(bitter_irid$id_ion, -win_signal, as.character(bitter_irid$fractions)),
     ,

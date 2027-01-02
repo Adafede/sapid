@@ -28,7 +28,24 @@
 #' harmonize_terms(dictionary = dictionary_generic, x = "amer")
 harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   mode <- match.arg(mode, c("word", "substring", "fixed"))
+  compiled <- compile_harmonize_dict(dictionary, mode = mode)
+  apply_compiled_dict(compiled, x, fallback = fallback)
+}
 
+#' Compile a descriptor harmonization dictionary for repeated matching
+#'
+#' Validates required columns, drops empty patterns, orders entries by
+#' decreasing character length (longest-match-first), builds Unicode-aware
+#' PCRE or literal patterns, and precomputes literal prefilter metadata so
+#' repeated calls avoid recompiling the same dictionary.
+#'
+#' @param dictionary Path to a dictionary file or `data.frame` with `original`
+#'   and `translated` (or `translated_simple`) columns.
+#' @param mode Matching mode: `"word"`, `"substring"`, or `"fixed"`.
+#'
+#' @return List containing compiled dictionary metadata.
+#' @noRd
+compile_harmonize_dict <- function(dictionary, mode = "word") {
   dict_df <- if (is.character(dictionary)) {
     data.table::fread(dictionary, data.table = FALSE)
   } else {
@@ -44,12 +61,8 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   valid_rows <- !is.na(dict_df$original) &
     nzchar(as.character(dict_df$original))
   dict_df <- dict_df[valid_rows, , drop = FALSE]
-
-  u_x <- unique(x)
-  u_proc <- toupper_utf8(u_x)
-  x_map <- match(x, u_x)
-  if (length(x) == 0L || nrow(dict_df) == 0L) {
-    return(u_proc[x_map])
+  if (nrow(dict_df) == 0L) {
+    return(list(empty = TRUE, mode = mode))
   }
 
   orig_chr <- mark_utf8(dict_df$original)
@@ -65,10 +78,6 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   } else {
     mark_utf8(prepared_dict$translated)
   }
-
-  u_str <- unique(u_proc)
-  u_out <- u_str
-  placeholders <- encode_placeholder_ids(seq_along(patterns))
 
   match_patterns <- if (mode == "word") {
     escaped <- gsub(
@@ -87,17 +96,72 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   } else {
     patterns
   }
-  use_fixed <- mode == "fixed"
+
+  has_newline <- grepl("\n", patterns, fixed = TRUE)
+  if (mode == "substring") {
+    has_meta <- grepl("([][{}()+*^$|\\\\?.])", patterns, perl = TRUE)
+    is_ascii <- !grepl("[^\\x00-\\x7F]", patterns, perl = TRUE)
+    can_prefilter <- !has_meta & !has_newline & is_ascii
+    prefilter_pats <- ifelse(can_prefilter, toupper_utf8(patterns), patterns)
+  } else {
+    can_prefilter <- !has_newline
+    prefilter_pats <- patterns
+  }
+
+  list(
+    empty = FALSE,
+    mode = mode,
+    patterns = patterns,
+    prefilter_pats = prefilter_pats,
+    can_prefilter = can_prefilter,
+    replacement = replacement,
+    match_patterns = match_patterns,
+    use_fixed = mode == "fixed"
+  )
+}
+
+#' Apply a compiled harmonization dictionary using lazy base-4 placeholders
+#'
+#' Deduplicates inputs before uppercasing in UTF-8, replaces matched spans with
+#' lazily allocated base-4 placeholders delimited by `\x01` and `\x02` so
+#' earlier translations are never re-matched, and substitutes target strings in
+#' a single final pass.
+#'
+#' @param compiled Compiled dictionary list from `compile_harmonize_dict()`.
+#' @param x Character vector to harmonize.
+#' @param fallback Logical; replace `NA` outputs with uppercased input.
+#'
+#' @return Character vector aligned to `x`.
+#' @noRd
+apply_compiled_dict <- function(compiled, x, fallback = FALSE) {
+  u_x <- unique(x)
+  u_proc <- toupper_utf8(u_x)
+  x_map <- match(x, u_x)
+  if (length(x) == 0L || isTRUE(compiled$empty)) {
+    return(u_proc[x_map])
+  }
+
+  mode <- compiled$mode
+  patterns <- compiled$patterns
+  prefilter_pats <- compiled$prefilter_pats
+  can_prefilter <- compiled$can_prefilter
+  replacement <- compiled$replacement
+  match_patterns <- compiled$match_patterns
+  use_fixed <- compiled$use_fixed
+
+  u_str <- unique(u_proc)
+  u_out <- u_str
   non_na <- !is.na(u_out)
   haystack <- paste(u_out[non_na], collapse = "\n")
-  matched_idx <- integer(length(match_patterns))
-  matched_hits <- vector("list", length(match_patterns))
+  n_pats <- length(match_patterns)
+  matched_idx <- integer(n_pats)
+  matched_ph <- character(n_pats)
+  matched_hits <- vector("list", n_pats)
   n_matched <- 0L
-  for (i in seq_along(match_patterns)) {
+  for (i in seq_len(n_pats)) {
     if (
-      mode != "substring" &&
-        !grepl("\n", patterns[[i]], fixed = TRUE) &&
-        !grepl(patterns[[i]], haystack, fixed = TRUE)
+      can_prefilter[[i]] &&
+        !grepl(prefilter_pats[[i]], haystack, fixed = TRUE)
     ) {
       next
     }
@@ -120,28 +184,31 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
       )
     }
     if (length(hits) > 0L) {
+      n_matched <- n_matched + 1L
+      ph <- encode_placeholder_ids(n_matched)
       u_out[hits] <- gsub(
         pattern = match_patterns[[i]],
-        replacement = placeholders[[i]],
+        replacement = ph,
         x = u_out[hits],
         fixed = use_fixed,
         perl = !use_fixed
       )
-      n_matched <- n_matched + 1L
       matched_idx[n_matched] <- i
+      matched_ph[n_matched] <- ph
       matched_hits[[n_matched]] <- hits
     }
   }
 
   for (k in seq_len(n_matched)) {
     i <- matched_idx[k]
+    ph <- matched_ph[k]
     h <- matched_hits[[k]]
     if (is.na(replacement[[i]])) {
-      has_ph <- grepl(placeholders[[i]], u_out[h], fixed = TRUE)
+      has_ph <- grepl(ph, u_out[h], fixed = TRUE)
       u_out[h[has_ph]] <- NA_character_
     } else {
       u_out[h] <- gsub(
-        pattern = placeholders[[i]],
+        pattern = ph,
         replacement = replacement[[i]],
         x = u_out[h],
         fixed = TRUE
@@ -158,6 +225,15 @@ harmonize_terms <- function(dictionary, x, mode = "word", fallback = FALSE) {
   out
 }
 
+#' Encode 1-based integer IDs as collision-free base-4 control placeholders
+#'
+#' Maps each integer ID \eqn{k \ge 1}{k >= 1} to a base-4 string over the
+#' control-byte alphabet `\x03..\x06` wrapped in `\x01` and `\x02`.
+#'
+#' @param ids Integer vector of positive placeholder indices.
+#'
+#' @return Character vector of delimited placeholder tokens.
+#' @noRd
 encode_placeholder_ids <- function(ids) {
   tokens <- c("\x03", "\x04", "\x05", "\x06")
   vapply(

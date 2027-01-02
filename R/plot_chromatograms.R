@@ -34,6 +34,66 @@ plot_chromatograms <- function(
   ylim = c(-32, 32),
   output = "./data/figures/figure_chromatograms.pdf"
 ) {
+  plot_data <- prepare_chromatograms_plot_data(
+    input_dir = input_dir,
+    input_groups = input_groups,
+    raw_index = raw_index,
+    fractions_indices = fractions_indices,
+    xlim = xlim,
+    ylim = ylim
+  )
+
+  plot <- ggplot2::ggplot(
+    plot_data$data,
+    mapping = ggplot2::aes(x = time, y = intensity, color = id, group = trace)
+  ) +
+    ggplot2::geom_line(linewidth = 0.2, show.legend = FALSE) +
+    ggplot2::scale_color_manual(
+      values = plot_data$color_values,
+      na.value = "#767676"
+    ) +
+    ggplot2::xlim(xlim) +
+    ggplot2::ylim(ylim) +
+    ggplot2::xlab("Time [min]") +
+    ggplot2::ylab("Intensity") +
+    ggplot2::theme_minimal() +
+    theme_sapid_bold()
+
+  ensure_dir(dirname(output))
+  ggplot2::ggsave(
+    filename = output,
+    plot = plot,
+    width = 16,
+    height = 12
+  )
+  output
+}
+
+#' Prepare mirrored chromatogram traces and cluster color mapping
+#'
+#' Validates axis limits, file indices, and group table; loads and
+#' baseline-corrects the selected `.mzML` chromatogram objects via `cascade`;
+#' negates fraction intensities for mirrored display; and maps each fraction
+#' identifier to its NMR cluster color.
+#'
+#' @param input_dir Directory containing `.mzML` files.
+#' @param input_groups Optional path or `data.frame` of sample cluster groups.
+#' @param raw_index Integer index vector of raw extract `.mzML` files.
+#' @param fractions_indices Integer index vector of fraction `.mzML` files.
+#' @param xlim Finite length-2 retention time range in minutes.
+#' @param ylim Finite length-2 mirrored intensity axis limits.
+#'
+#' @return List with `data` (`data.frame` of trace points) and `color_values`
+#'   (named character vector mapping fraction IDs to cluster colors).
+#' @noRd
+prepare_chromatograms_plot_data <- function(
+  input_dir = "./data/20210619",
+  input_groups = NULL,
+  raw_index = 7,
+  fractions_indices = 12:65,
+  xlim = c(2, 25),
+  ylim = c(-32, 32)
+) {
   if (!is_finite_range2(xlim)) {
     stop(
       "'xlim' must be a finite length-2 numeric vector with min <= max.",
@@ -125,28 +185,5 @@ plot_chromatograms <- function(
   id_group_pairs <- unique(data_full[, c("id", "group"), drop = FALSE])
   color_values <- stats::setNames(id_group_pairs$group, id_group_pairs$id)
 
-  plot <- ggplot2::ggplot(
-    data_full,
-    mapping = ggplot2::aes(x = time, y = intensity, color = id, group = trace)
-  ) +
-    ggplot2::geom_line(linewidth = 0.2, show.legend = FALSE) +
-    ggplot2::scale_color_manual(
-      values = color_values,
-      na.value = "#767676"
-    ) +
-    ggplot2::xlim(xlim) +
-    ggplot2::ylim(ylim) +
-    ggplot2::xlab("Time [min]") +
-    ggplot2::ylab("Intensity") +
-    ggplot2::theme_minimal() +
-    theme_sapid_bold()
-
-  ensure_dir(dirname(output))
-  ggplot2::ggsave(
-    filename = output,
-    plot = plot,
-    width = 16,
-    height = 12
-  )
-  output
+  list(data = data_full, color_values = color_values)
 }

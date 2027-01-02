@@ -74,6 +74,18 @@ build_fraction_windows <- function(fractions, widths) {
   )
 }
 
+#' Compute the exact two-sided null distribution of Kendall's statistic
+#'
+#' Builds the exact discrete distribution of the inversion count
+#' \eqn{Q = \frac{n(n-1)}{4}(1 - \tau)}{Q = n(n - 1)(1 - tau) / 4} by dynamic
+#' programming convolution over \eqn{k = 2, \dots, n}{k = 2, ..., n} using
+#' prefix sums, then returns two-sided exact p-values indexed by \eqn{Q + 1}.
+#'
+#' @param n Integer sample size (`n >= 2`).
+#'
+#' @return Numeric vector of length `n * (n - 1) / 2 + 1` with exact two-sided
+#'   p-values.
+#' @noRd
 pkendall_lut <- function(n) {
   max_q <- as.integer(n * (n - 1L) / 2L)
   dp <- 1
@@ -101,6 +113,19 @@ make_kendall_lut_cache <- function() {
   }
 }
 
+#' Compute tie multiplicity moments for Hollander-Wolfe Kendall variance
+#'
+#' For tied group sizes \eqn{\{t_r\}}, returns the flag and the three exact
+#' power-sum moments:
+#' \deqn{s_1 = \sum_r t_r (t_r - 1), \quad
+#'       s_2 = \sum_r t_r (t_r - 1)(2 t_r + 5), \quad
+#'       s_3 = \sum_r t_r (t_r - 1)(t_r - 2).}{
+#'       s1 = sum t(t - 1), s2 = sum t(t - 1)(2t + 5), s3 = sum t(t - 1)(t - 2).}
+#'
+#' @param v Numeric vector.
+#'
+#' @return Length-4 numeric vector `c(has_ties, s1, s2, s3)`.
+#' @noRd
 tie_stats_vec <- function(v) {
   dup_v <- v[duplicated(v)]
   if (anyNA(dup_v)) {
@@ -130,6 +155,40 @@ kendall_pair_indices <- function(n) {
   )
 }
 
+#' Build a compact RLE key identifying an ordered vector of row indices
+#'
+#' @param f_rows Non-empty integer vector of row indices.
+#'
+#' @return Character scalar key (safe for arbitrarily large windows).
+#' @noRd
+window_rows_key <- function(f_rows) {
+  if (length(f_rows) == 1L) {
+    return(as.character(f_rows[1L]))
+  }
+  r_d <- rle(diff(f_rows))
+  paste(
+    f_rows[1L],
+    paste0(r_d$values, "x", r_d$lengths, collapse = "_"),
+    sep = ":"
+  )
+}
+
+#' Precompute and cache per-window ion metadata across tastes
+#'
+#' Filters ion columns with all-finite values in `f_rows`, computes exact tie
+#' moments, and caches the double-precision pairwise sign matrix (`n <= 40`) for
+#' zero-copy BLAS `dgemv` calls in `crossprod()`. For `n > 40`, only tie
+#' moments are precomputed and concordance evaluation is delegated to compiled
+#' C `stats::cor(..., method = "kendall")`.
+#'
+#' @param ion_mat Numeric matrix (fractions x ions).
+#' @param u_ions Integer vector of ion IDs matching columns of `ion_mat`.
+#' @param f_rows Integer row indices of the effective fraction window.
+#' @param need_shapiro Logical; compute Shapiro-Wilk flags when `TRUE`.
+#' @param win_cache Per-window environment cache.
+#'
+#' @return List containing cached window metadata.
+#' @noRd
 compute_window_info <- function(
   ion_mat,
   u_ions,
@@ -137,12 +196,7 @@ compute_window_info <- function(
   need_shapiro,
   win_cache
 ) {
-  r_d <- rle(diff(f_rows))
-  key <- paste(
-    f_rows[1L],
-    paste0(r_d$values, "x", r_d$lengths, collapse = "_"),
-    sep = ":"
-  )
+  key <- window_rows_key(f_rows)
   if (!exists(key, envir = win_cache, inherits = FALSE)) {
     sub_mat <- ion_mat[f_rows, , drop = FALSE]
     complete_mask <- colSums(!is.finite(sub_mat)) == 0L
@@ -156,13 +210,13 @@ compute_window_info <- function(
       x_const <- colSums(comp_mat != rep(comp_mat[1L, ], each = n)) == 0L
       t_mat <- matrix(0, nrow = 4L, ncol = n_c)
       dx_mat <- NULL
-      if (n >= 2L && n <= 25L) {
+      if (n >= 2L && n <= 40L) {
         pairs <- kendall_pair_indices(n)
+        # Keep double storage so crossprod(dy, dx) hits BLAS dgemv directly.
         dx_mat <- sign(
           comp_mat[pairs$i, , drop = FALSE] - comp_mat[pairs$j, , drop = FALSE]
         )
-        storage.mode(dx_mat) <- "integer"
-        t1_v <- colSums(dx_mat == 0L)
+        t1_v <- colSums(dx_mat == 0)
         eq1 <- which(t1_v == 1)
         if (length(eq1) > 0L) {
           t_mat[, eq1] <- c(1, 2, 18, 0)
@@ -229,6 +283,31 @@ compute_pearson_block <- function(comp_mat, taste_vec, is_p, n) {
   list(cor = r_p, pval = p_p)
 }
 
+#' Evaluate Kendall's tau_b and exact or asymptotic p-values for a block
+#'
+#' Computes exact integer \eqn{S = C - D} via BLAS `crossprod()` for
+#' \eqn{2 \le n \le 40}{2 <= n <= 40} and delegates \eqn{\tau_b}{tau_b} to
+#' compiled C `stats::cor(..., method = "kendall")` for \eqn{n > 40}. Exact
+#' p-values are retrieved from `pkendall_lut()` when \eqn{n < 50} without
+#' ties. Otherwise, the three-term Hollander-Wolfe
+#' tie-corrected variance is used:
+#' \deqn{\mathrm{Var}(S) =
+#'   \frac{v_0 - v_t - v_u}{18} +
+#'   \frac{v_1}{2 n (n - 1)} +
+#'   \frac{v_2}{9 n (n - 1)(n - 2)}}{
+#'   Var(S) = (v0 - vt - vu) / 18 + v1 / (2n(n-1)) + v2 / (9n(n-1)(n-2))}
+#' matching `stats::cor.test(..., method = "kendall")`.
+#'
+#' @param comp_mat Numeric matrix of complete ion columns.
+#' @param taste_vec Numeric target vector of length `n`.
+#' @param info Cached window metadata from `compute_window_info()`.
+#' @param is_k Logical mask of columns to evaluate with Kendall.
+#' @param n Integer sample size.
+#' @param greiner_kendall Logical; apply \eqn{\sin(\frac{\pi}{2}\tau_b)}.
+#' @param get_kendall_lut Memoized lookup function for `pkendall_lut()`.
+#'
+#' @return List with numeric vectors `cor` and `pval`.
+#' @noRd
 compute_kendall_block <- function(
   comp_mat,
   taste_vec,
@@ -244,7 +323,7 @@ compute_kendall_block <- function(
   has_ties <- info$x_ties[k_idx] | y_ties | (n >= 50L)
 
   s_all <- NULL
-  if (n >= 2L && n <= 25L) {
+  if (n >= 2L && n <= 40L) {
     pairs <- kendall_pair_indices(n)
     dy <- sign(taste_vec[pairs$i] - taste_vec[pairs$j])
     dx <- if (length(k_idx) == ncol(info$dx_mat)) {

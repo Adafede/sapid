@@ -298,6 +298,7 @@ harmonize_classical_tastes <- function(conc_sub) {
   dict_spec_fold <- dict_spec_fold[!blank_neg, , drop = FALSE]
   dict_gen_fold <- dict_gen
   dict_gen_fold$original <- fold_accents(dict_gen_fold$original)
+  dict_gen_compiled <- compile_harmonize_dict(dict_gen_fold, mode = "word")
 
   pre_neg_alt <- paste(
     setdiff(neg_words, c("AUCUN", "AUCUNE")),
@@ -313,7 +314,7 @@ harmonize_classical_tastes <- function(conc_sub) {
   )
 
   extract_tastes <- function(word_vec) {
-    g <- harmonize_terms(dict_gen_fold, paste(word_vec, collapse = " "))
+    g <- apply_compiled_dict(dict_gen_compiled, paste(word_vec, collapse = " "))
     gt <- unlist(
       strsplit(gsub("_(LOW|HIGH)\\b", "", as.character(g)), " +")
     )
@@ -395,7 +396,7 @@ harmonize_classical_tastes <- function(conc_sub) {
       if (ev$had_neg || raw_had_neg[[i]]) {
         return(NULL)
       }
-      g_raw <- harmonize_terms(dict_gen_fold, spec_val)
+      g_raw <- apply_compiled_dict(dict_gen_compiled, spec_val)
       if (is.na(g_raw) || !nzchar(trimws(gsub("[^[:alnum:]]+", " ", g_raw)))) {
         return(NULL)
       }
